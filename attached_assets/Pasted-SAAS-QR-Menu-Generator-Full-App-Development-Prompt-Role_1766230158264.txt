@@ -1,0 +1,201 @@
+SAAS QR Menu Generator – Full App Development Prompt
+Role & Objective
+
+You are a senior full-stack SaaS engineer. Build a production-ready SaaS web application that allows restaurants and cafes to create QR-code–based digital menus. End users (customers) scan a QR code and instantly view the menu. Business owners can log in, manage menus, and update items in real time.
+
+The application must be scalable, secure, mobile-first, and suitable for monetization.
+
+Core Use Case
+
+Restaurant owner signs up
+
+Creates a restaurant profile
+
+Adds categories (Starters, Main Course, Drinks, etc.)
+
+Adds products with:
+
+Name
+
+Description
+
+Price
+
+Image
+
+Availability toggle
+
+System generates a unique QR code per restaurant
+
+Scanning QR opens a public menu page (no login required)
+
+Owner can edit menu anytime and changes reflect instantly
+
+Tech Stack (Mandatory)
+Frontend
+
+React (Vite or Next.js preferred)
+
+JavaScript (ES6+)
+
+Tailwind CSS (or modern CSS framework)
+
+Responsive, mobile-first UI
+
+Backend / Database
+
+Supabase
+
+Authentication (email + password)
+
+PostgreSQL database
+
+Storage (for product images)
+
+Row Level Security (RLS)
+
+Other
+
+QR code generation library (client or server side)
+
+REST or Supabase client APIs
+
+Environment variables for keys
+
+Deployed-ready architecture
+
+Application Architecture
+Authentication
+
+Email & password sign-up / login
+
+Protected dashboard routes
+
+Public menu routes (no auth)
+
+User Roles
+
+owner (default)
+
+No admin panel required initially
+
+Database Schema (Supabase)
+users (managed by Supabase Auth)
+restaurants
+
+id (uuid, primary key)
+
+owner_id (uuid, FK → auth.users)
+
+restaurant_name
+
+logo_url
+
+created_at
+
+categories
+
+id (uuid)
+
+restaurant_id (uuid)
+
+name
+
+order_index
+
+products
+
+id (uuid)
+
+restaurant_id (uuid)
+
+category_id (uuid)
+
+name
+
+description
+
+price (numeric)
+
+image_url
+
+is_available (boolean)
+
+created_at
+
+qr_codes
+
+id (uuid)
+
+restaurant_id (uuid)
+
+qr_url
+
+created_at
+
+Pages & Features
+1. Landing Page
+
+Product explanation
+
+CTA: “Create Your QR Menu”
+
+Pricing placeholder (Free / Pro)
+
+2. Auth Pages
+
+Login
+
+Register
+
+Forgot password
+
+3. Dashboard (Protected)
+
+Restaurant profile setup
+
+Category CRUD
+
+Product CRUD with image upload
+
+Toggle product availability
+
+Auto-generated QR code display
+
+Button to download QR as PNG/SVG
+
+4. Public Menu Page
+
+URL format: /menu/{restaurantId}
+
+Mobile-optimized
+
+Categories with expandable items
+
+Product images
+
+Price clearly shown
+
+Availability reflected live
+
+QR Code Behavior
+
+Generate QR pointing to the public menu URL
+
+QR code auto-updates when menu changes
+
+No regeneration needed per edit
+
+UI / UX Requirements
+
+Clean, modern SaaS design
+
+Fast load on low-end mobile devices
+
+Skeleton loaders
+
+Empty states
+
+Error handling
+
+Toast notifications
