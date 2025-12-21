@@ -1,8 +1,38 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { QrCode, ChefHat, LayoutDashboard, Menu, User, LogOut } from "lucide-react";
+import {
+  QrCode,
+  ChefHat,
+  LayoutDashboard,
+  Menu,
+  User,
+  LogOut,
+} from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/hooks/use-toast";
 
 export function Sidebar() {
+  const { signOut } = useAuth();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      setLocation("/");
+      toast({
+        title: "Signed out",
+        description: "You have been signed out successfully.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to sign out",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="h-screen w-64 border-r bg-card flex flex-col fixed left-0 top-0">
       <div className="p-6 border-b flex items-center gap-2">
@@ -40,18 +70,22 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 border-t">
-        <Link href="/">
-          <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive">
-            <LogOut className="h-4 w-4" />
-            Sign Out
-          </Button>
-        </Link>
+        <Button
+          variant="ghost"
+          className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
+          onClick={handleSignOut}
+        >
+          <LogOut className="h-4 w-4" />
+          Sign Out
+        </Button>
       </div>
     </div>
   );
 }
 
 export function Navbar() {
+  const { user } = useAuth();
+
   return (
     <header className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b h-16">
       <div className="container mx-auto px-4 h-full flex items-center justify-between">
@@ -63,20 +97,40 @@ export function Navbar() {
         </div>
 
         <nav className="hidden md:flex items-center gap-8">
-          <a href="/#features" className="text-sm font-medium text-muted-foreground hover:text-foreground">Features</a>
+          <a
+            href="/#features"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Features
+          </a>
           <Link href="/pricing">
-            <span className="text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer">Pricing</span>
+            <span className="text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer">
+              Pricing
+            </span>
           </Link>
-          <a href="/menu/demo" className="text-sm font-medium text-muted-foreground hover:text-foreground">Demo</a>
+          <a
+            href="/menu/demo"
+            className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            Demo
+          </a>
         </nav>
 
         <div className="flex items-center gap-4">
-          <Link href="/auth">
-            <Button variant="ghost">Log In</Button>
-          </Link>
-          <Link href="/auth?mode=register">
-            <Button>Get Started</Button>
-          </Link>
+          {user ? (
+            <Link href="/dashboard">
+              <Button>Dashboard</Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/auth">
+                <Button variant="ghost">Log In</Button>
+              </Link>
+              <Link href="/auth?mode=register">
+                <Button>Get Started</Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>
