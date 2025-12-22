@@ -127,7 +127,8 @@ export async function createProduct(restaurantId: string, productData: {
   name: string;
   description?: string;
   price: number;
-  image_url?: string;
+  image_url?: string | null;
+  is_veg?: boolean;
 }): Promise<Product> {
   const { data, error } = await supabase
     .from('products')

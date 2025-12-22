@@ -76,6 +76,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_available: boolean
+          is_veg: boolean
           name: string
           price: number
           restaurant_id: string
@@ -87,6 +88,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_veg?: boolean
           name: string
           price: number
           restaurant_id: string
@@ -98,6 +100,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_available?: boolean
+          is_veg?: boolean
           name?: string
           price?: number
           restaurant_id?: string
@@ -143,35 +146,6 @@ export type Database = {
           logo_url?: string | null
           name?: string
           owner_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "restaurants_owner_id_fkey"
-            columns: ["owner_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      users: {
-        Row: {
-          created_at: string
-          id: string
-          password: string
-          username: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          password: string
-          username: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          password?: string
-          username?: string
         }
         Relationships: []
       }

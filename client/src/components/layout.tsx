@@ -61,7 +61,7 @@ export function Sidebar() {
             QR Codes
           </div>
         </Link>
-        <Link href="/dashboard/settings">
+        <Link href="/dashboard/profile">
           <div className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md hover:bg-secondary cursor-pointer">
             <User className="h-4 w-4" />
             Restaurant Profile

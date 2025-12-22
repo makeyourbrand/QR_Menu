@@ -9,6 +9,8 @@ import NotFound from "@/pages/not-found";
 import LandingPage from "@/pages/landing";
 import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
+import ProfilePage from "@/pages/profile";
+import MenuManagement from "@/pages/menu-management";
 import PublicMenu from "@/pages/public-menu";
 import PricingPage from "@/pages/pricing";
 
@@ -47,13 +49,13 @@ function Router() {
         <ProtectedRoute component={Dashboard} />
       </Route>
       <Route path="/dashboard/menu">
-        <ProtectedRoute component={Dashboard} />
+        <ProtectedRoute component={MenuManagement} />
       </Route>
       <Route path="/dashboard/qr">
         <ProtectedRoute component={Dashboard} />
       </Route>
-      <Route path="/dashboard/settings">
-        <ProtectedRoute component={Dashboard} />
+      <Route path="/dashboard/profile">
+        <ProtectedRoute component={ProfilePage} />
       </Route>
 
       {/* Public Menu Route */}

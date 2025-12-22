@@ -114,39 +114,6 @@ export default function Dashboard() {
     },
   });
 
-  // Create initial categories if restaurant exists but has no categories
-  useEffect(() => {
-    const initializeCategories = async () => {
-      if (user && restaurant && categories.length === 0) {
-        try {
-          // Create default categories
-          await api.createCategory(restaurant.id, {
-            name: "Popular",
-            order_index: 0,
-          });
-          await api.createCategory(restaurant.id, {
-            name: "Starters",
-            order_index: 1,
-          });
-          await api.createCategory(restaurant.id, {
-            name: "Mains",
-            order_index: 2,
-          });
-          await api.createCategory(restaurant.id, {
-            name: "Drinks",
-            order_index: 3,
-          });
-
-          queryClient.invalidateQueries({ queryKey: ["categories"] });
-        } catch (error) {
-          console.error("Failed to initialize categories:", error);
-        }
-      }
-    };
-
-    initializeCategories();
-  }, [user, restaurant, categories.length]);
-
   const handleToggle = (id: string) => {
     toggleMutation.mutate(id);
   };
@@ -225,10 +192,6 @@ export default function Dashboard() {
             >
               <ExternalLink className="mr-2 h-4 w-4" />
               View Live Menu
-            </Button>
-            <Button variant="outline" onClick={handleSignOut}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Sign Out
             </Button>
           </div>
         </header>
