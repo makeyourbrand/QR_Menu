@@ -114,42 +114,38 @@ export default function Dashboard() {
     },
   });
 
-  // Create initial restaurant and categories if they don't exist
+  // Create initial categories if restaurant exists but has no categories
   useEffect(() => {
-    const initializeRestaurant = async () => {
-      if (user && !restaurantsLoading && restaurants.length === 0) {
+    const initializeCategories = async () => {
+      if (user && restaurant && categories.length === 0) {
         try {
-          const newRestaurant = await createRestaurantMutation.mutateAsync({
-            name: "My Restaurant",
-          });
-
           // Create default categories
-          await api.createCategory(newRestaurant.id, {
+          await api.createCategory(restaurant.id, {
             name: "Popular",
             order_index: 0,
           });
-          await api.createCategory(newRestaurant.id, {
+          await api.createCategory(restaurant.id, {
             name: "Starters",
             order_index: 1,
           });
-          await api.createCategory(newRestaurant.id, {
+          await api.createCategory(restaurant.id, {
             name: "Mains",
             order_index: 2,
           });
-          await api.createCategory(newRestaurant.id, {
+          await api.createCategory(restaurant.id, {
             name: "Drinks",
             order_index: 3,
           });
 
           queryClient.invalidateQueries({ queryKey: ["categories"] });
         } catch (error) {
-          console.error("Failed to initialize restaurant:", error);
+          console.error("Failed to initialize categories:", error);
         }
       }
     };
 
-    initializeRestaurant();
-  }, [user, restaurantsLoading, restaurants.length]);
+    initializeCategories();
+  }, [user, restaurant, categories.length]);
 
   const handleToggle = (id: string) => {
     toggleMutation.mutate(id);

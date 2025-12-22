@@ -1,5 +1,8 @@
 import { supabase, type Restaurant, type Category, type Product } from './supabase';
 
+// Export supabase client for direct access when needed
+export { supabase };
+
 // Auth helpers
 export async function getCurrentUser() {
   const { data: { user } } = await supabase.auth.getUser();
