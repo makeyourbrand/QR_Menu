@@ -13,8 +13,23 @@ import { Link, useLocation } from "wouter";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
-import burgerImage from "@assets/generated_images/gourmet_burger.png";
 import { assets } from "@/assets/assets";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  QrCode,
+  Smartphone,
+  Edit3,
+  TrendingUp,
+  Check,
+  ArrowRight,
+  Sparkles,
+  Shield,
+  Zap,
+  ChefHat,
+  Coffee,
+  UtensilsCrossed,
+  Star,
+} from "lucide-react";
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
@@ -129,7 +144,6 @@ export default function AuthPage() {
 
     setLoading(true);
     try {
-      // Sign up the user
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
@@ -144,9 +158,7 @@ export default function AuthPage() {
 
       if (authError) throw authError;
 
-      // Check if user was created and session exists (auto-confirmed)
       if (authData.user && authData.session) {
-        // User is auto-confirmed, create restaurant
         const { error: restaurantError } = await supabase
           .from("restaurants")
           .insert({
@@ -167,7 +179,6 @@ export default function AuthPage() {
           setLocation("/dashboard");
         }, 500);
       } else if (authData.user && !authData.session) {
-        // Email confirmation is required - inform user
         toast({
           title: "Check your email",
           description:
@@ -198,185 +209,510 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex">
-      {/* Left Side - Image */}
-      <div className="hidden lg:flex w-1/2 bg-black relative overflow-hidden">
-        <div className="absolute inset-0 bg-primary/20 mix-blend-overlay z-10" />
-        <img
-          src={burgerImage}
-          alt="Login Visual"
-          className="absolute inset-0 w-full h-full object-cover opacity-80"
-        />
-        <div className="relative z-20 p-12 flex flex-col justify-end h-full text-white">
-          <h2 className="text-4xl font-heading font-bold mb-4">
-            Manage your restaurant with elegance.
-          </h2>
-          <p className="text-lg opacity-90">
-            Join 10,000+ restaurant owners who trust us for their digital
-            presence.
-          </p>
+    <div className="min-h-screen w-full flex bg-gradient-to-br from-stone-50 via-white to-stone-50">
+      {/* Left Side - Animated Showcase */}
+      <div className="hidden lg:flex w-1/2 relative overflow-hidden bg-gradient-to-br from-[#2C5F2D] via-[#234a24] to-[#1a3a1b]">
+        {/* Background Pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `radial-gradient(circle at 2px 2px, white 1px, transparent 0)`,
+              backgroundSize: "40px 40px",
+            }}
+          />
+        </div>
+
+        {/* Gradient Orbs */}
+        <div className="absolute top-20 left-20 w-72 h-72 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 right-20 w-96 h-96 bg-white/5 rounded-full blur-3xl" />
+
+        <div className="relative z-10 p-12 flex flex-col h-full w-full">
+          {/* Logo */}
+          <Link href="/">
+            <img
+              src={assets.logo}
+              alt="Logo"
+              className="h-16 w-auto brightness-0 invert"
+            />
+          </Link>
+
+          {/* Main Content */}
+          <div className="flex-1 flex items-center justify-center">
+            <AuthShowcase />
+          </div>
+
+          {/* Bottom Text */}
+          <div className="text-white/80 text-sm">
+            <p>Trusted by 500+ restaurants across India</p>
+          </div>
         </div>
       </div>
 
       {/* Right Side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 bg-background">
-        <Card className="w-full max-w-md border-0 shadow-none bg-transparent">
-          <CardHeader className="space-y-1 px-0">
-            <CardTitle className="text-3xl font-heading font-bold">
-              {isRegister ? "Create your restaurant account" : "Welcome back"}
-            </CardTitle>
-            <CardDescription>
-              {isRegister
-                ? "Enter your details below to get started with your digital menu"
-                : "Enter your email to sign in to your account"}
-            </CardDescription>
-          </CardHeader>
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12">
+        <div className="w-full max-w-md">
+          {/* Mobile Logo */}
+          <div className="lg:hidden mb-8 text-center">
+            <Link href="/">
+              <img
+                src={assets.logo}
+                alt="Logo"
+                className="h-14 w-auto mx-auto"
+              />
+            </Link>
+          </div>
 
-          {isRegister ? (
-            <form onSubmit={handleSignUp}>
-              <CardContent className="grid gap-4 px-0">
-                <div className="grid gap-2">
-                  <Label htmlFor="ownerName">Your Name *</Label>
-                  <Input
-                    id="ownerName"
-                    type="text"
-                    placeholder="John Doe"
-                    value={ownerName}
-                    onChange={(e) => setOwnerName(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="restaurantName">Restaurant Name *</Label>
-                  <Input
-                    id="restaurantName"
-                    type="text"
-                    placeholder="My Amazing Restaurant"
-                    value={restaurantName}
-                    onChange={(e) => setRestaurantName(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="signupEmail">Email *</Label>
-                  <Input
-                    id="signupEmail"
-                    type="email"
-                    placeholder="john@restaurant.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="signupPassword">Password *</Label>
-                  <Input
-                    id="signupPassword"
-                    type="password"
-                    placeholder="At least 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                    minLength={6}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    placeholder="Confirm your password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-col gap-4 px-0">
-                <Button
-                  type="submit"
-                  className="w-full h-11 text-base"
-                  disabled={loading}
-                >
-                  {loading ? "Creating account..." : "Create Account"}
-                </Button>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
+              <CardHeader className="space-y-2 pb-6">
+                <div className="flex items-center gap-2 mb-2"></div>
+                <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
+                  {isRegister ? "Create your account" : "Welcome back"}
+                </CardTitle>
+                <CardDescription className="text-base text-stone-500">
+                  {isRegister
+                    ? "Start your digital menu journey in minutes"
+                    : "Sign in to manage your restaurant menu"}
+                </CardDescription>
+              </CardHeader>
 
-                <div className="text-center text-sm">
-                  Already have an account?{" "}
-                  <span
-                    onClick={switchToLogin}
-                    className="underline cursor-pointer font-medium hover:text-primary"
+              <AnimatePresence mode="wait">
+                {isRegister ? (
+                  <motion.form
+                    key="register"
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -20 }}
+                    transition={{ duration: 0.3 }}
+                    onSubmit={handleSignUp}
                   >
-                    Sign in
-                  </span>
-                </div>
-              </CardFooter>
-            </form>
-          ) : (
-            <form onSubmit={handleSignIn}>
-              <CardContent className="grid gap-4 px-0">
-                <div className="grid gap-2">
-                  <Label htmlFor="loginEmail">Email</Label>
-                  <Input
-                    id="loginEmail"
-                    type="email"
-                    placeholder="m@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="loginPassword">Password</Label>
-                  <Input
-                    id="loginPassword"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                </div>
-              </CardContent>
-              <CardFooter className="flex flex-col gap-4 px-0">
-                <Button
-                  type="submit"
-                  className="w-full h-11 text-base"
-                  disabled={loading}
-                >
-                  {loading ? "Signing in..." : "Sign In"}
-                </Button>
+                    <CardContent className="grid gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="ownerName" className="text-stone-700">
+                          Your Name
+                        </Label>
+                        <Input
+                          id="ownerName"
+                          type="text"
+                          placeholder="John Doe"
+                          value={ownerName}
+                          onChange={(e) => setOwnerName(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label
+                          htmlFor="restaurantName"
+                          className="text-stone-700"
+                        >
+                          Restaurant Name
+                        </Label>
+                        <Input
+                          id="restaurantName"
+                          type="text"
+                          placeholder="My Amazing Restaurant"
+                          value={restaurantName}
+                          onChange={(e) => setRestaurantName(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label htmlFor="signupEmail" className="text-stone-700">
+                          Email
+                        </Label>
+                        <Input
+                          id="signupEmail"
+                          type="email"
+                          placeholder="john@restaurant.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label
+                          htmlFor="signupPassword"
+                          className="text-stone-700"
+                        >
+                          Password
+                        </Label>
+                        <Input
+                          id="signupPassword"
+                          type="password"
+                          placeholder="At least 6 characters"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={loading}
+                          required
+                          minLength={6}
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label
+                          htmlFor="confirmPassword"
+                          className="text-stone-700"
+                        >
+                          Confirm Password
+                        </Label>
+                        <Input
+                          id="confirmPassword"
+                          type="password"
+                          placeholder="Confirm your password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex flex-col gap-4 pt-2">
+                      <Button
+                        type="submit"
+                        className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                        disabled={loading}
+                      >
+                        {loading ? "Creating account..." : "Create Account"}
+                        {!loading && (
+                          <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                        )}
+                      </Button>
 
-                <div className="relative w-full">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                      Or
-                    </span>
-                  </div>
-                </div>
-
-                <div className="text-center text-sm">
-                  Don't have an account?{" "}
-                  <span
-                    onClick={switchToRegister}
-                    className="underline cursor-pointer font-medium hover:text-primary"
+                      <div className="text-center text-sm text-stone-500">
+                        Already have an account?{" "}
+                        <span
+                          onClick={switchToLogin}
+                          className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                        >
+                          Sign in
+                        </span>
+                      </div>
+                    </CardFooter>
+                  </motion.form>
+                ) : (
+                  <motion.form
+                    key="login"
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 20 }}
+                    transition={{ duration: 0.3 }}
+                    onSubmit={handleSignIn}
                   >
-                    Sign up
-                  </span>
+                    <CardContent className="grid gap-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="loginEmail" className="text-stone-700">
+                          Email
+                        </Label>
+                        <Input
+                          id="loginEmail"
+                          type="email"
+                          placeholder="john@restaurant.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                      <div className="grid gap-2">
+                        <Label
+                          htmlFor="loginPassword"
+                          className="text-stone-700"
+                        >
+                          Password
+                        </Label>
+                        <Input
+                          id="loginPassword"
+                          type="password"
+                          placeholder="Enter your password"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          disabled={loading}
+                          required
+                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                        />
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex flex-col gap-4 pt-2">
+                      <Button
+                        type="submit"
+                        className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                        disabled={loading}
+                      >
+                        {loading ? "Signing in..." : "Sign In"}
+                        {!loading && (
+                          <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                        )}
+                      </Button>
+
+                      <div className="relative w-full">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-stone-200" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-white px-3 text-stone-400">
+                            New here?
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="text-center text-sm text-stone-500">
+                        Don't have an account?{" "}
+                        <span
+                          onClick={switchToRegister}
+                          className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                        >
+                          Sign up free
+                        </span>
+                      </div>
+                    </CardFooter>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </Card>
+
+            {/* Trust Badges */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.3 }}
+              className="mt-8 flex items-center justify-center gap-6 text-stone-400"
+            >
+              <div className="flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                <span className="text-xs">Secure</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Zap className="h-4 w-4" />
+                <span className="text-xs">Fast Setup</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Star className="h-4 w-4" />
+                <span className="text-xs">Free Trial</span>
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Animated Showcase Component for Auth Page
+function AuthShowcase() {
+  const [activeFeature, setActiveFeature] = useState(0);
+
+  const features = [
+    {
+      icon: QrCode,
+      title: "QR Code Menus",
+      description:
+        "Generate beautiful QR codes that customers can scan instantly",
+    },
+    {
+      icon: Edit3,
+      title: "Easy Updates",
+      description:
+        "Change prices, add items, or hide sold-out dishes in seconds",
+    },
+    {
+      icon: Smartphone,
+      title: "Mobile Friendly",
+      description: "Your menu looks perfect on any device, no app needed",
+    },
+    {
+      icon: TrendingUp,
+      title: "Grow Your Business",
+      description: "Beautiful photos and descriptions that increase orders",
+    },
+  ];
+
+  const menuItems = [
+    {
+      name: "Butter Chicken",
+      price: "₹320",
+      icon: ChefHat,
+      color: "from-orange-400 to-red-500",
+    },
+    {
+      name: "Masala Dosa",
+      price: "₹150",
+      icon: UtensilsCrossed,
+      color: "from-amber-400 to-orange-500",
+    },
+    {
+      name: "Filter Coffee",
+      price: "₹80",
+      icon: Coffee,
+      color: "from-amber-600 to-amber-800",
+    },
+  ];
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveFeature((prev) => (prev + 1) % features.length);
+    }, 3500);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="w-full max-w-lg">
+      {/* Phone Mockup */}
+      <div className="relative flex justify-center mb-8">
+        <motion.div
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.6 }}
+          className="relative"
+        >
+          <div className="w-56 h-[420px] bg-stone-900 rounded-[2.5rem] p-2.5 shadow-2xl shadow-black/30">
+            <div className="w-full h-full bg-white rounded-[2rem] overflow-hidden relative">
+              {/* Phone Notch */}
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-6 bg-stone-900 rounded-b-xl z-10" />
+
+              {/* Screen Content */}
+              <div className="pt-8 px-3 h-full bg-gradient-to-b from-stone-50 to-white">
+                <div className="text-center mb-3">
+                  <h4 className="font-bold text-stone-900 text-sm">
+                    The Garden Cafe
+                  </h4>
+                  <p className="text-[10px] text-stone-500">Digital Menu</p>
                 </div>
-              </CardFooter>
-            </form>
-          )}
-        </Card>
+
+                <div className="space-y-2">
+                  {menuItems.map((item, idx) => (
+                    <motion.div
+                      key={item.name}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: idx * 0.15 }}
+                      className="bg-white rounded-lg p-2.5 shadow-sm border border-stone-100 flex items-center gap-2"
+                    >
+                      <div
+                        className={`w-8 h-8 rounded-lg bg-gradient-to-br ${item.color} flex items-center justify-center`}
+                      >
+                        <item.icon className="h-4 w-4 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-stone-900 text-xs">
+                          {item.name}
+                        </p>
+                      </div>
+                      <span className="font-bold text-[#2C5F2D] text-xs">
+                        {item.price}
+                      </span>
+                    </motion.div>
+                  ))}
+                </div>
+
+                {/* QR Code Preview */}
+                <motion.div
+                  animate={{ scale: [1, 1.02, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                  className="mt-4 mx-auto w-20 h-20 bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] rounded-xl flex items-center justify-center"
+                >
+                  <div className="grid grid-cols-3 gap-0.5">
+                    {[...Array(9)].map((_, i) => (
+                      <div key={i} className="w-2 h-2 bg-white rounded-sm" />
+                    ))}
+                  </div>
+                </motion.div>
+                <p className="text-center text-[10px] text-stone-400 mt-2">
+                  Scan to view menu
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Floating Elements */}
+          <motion.div
+            animate={{ y: [0, -8, 0] }}
+            transition={{ duration: 3, repeat: Infinity }}
+            className="absolute -right-8 top-16 bg-white rounded-xl shadow-xl p-2.5 border border-stone-100"
+          >
+            <div className="flex items-center gap-2">
+              <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center">
+                <Check className="h-3.5 w-3.5 text-[#2C5F2D]" />
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold text-stone-900">
+                  Updated!
+                </p>
+                <p className="text-[8px] text-stone-500">Just now</p>
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            animate={{ y: [0, 8, 0] }}
+            transition={{ duration: 2.5, repeat: Infinity, delay: 0.5 }}
+            className="absolute -left-6 bottom-24 bg-white rounded-xl shadow-xl p-2.5 border border-stone-100"
+          >
+            <div className="flex items-center gap-2">
+              <div className="h-7 w-7 rounded-full bg-amber-100 flex items-center justify-center">
+                <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+              </div>
+              <div>
+                <p className="text-[10px] font-semibold text-stone-900">
+                  4.9 Rating
+                </p>
+                <p className="text-[8px] text-stone-500">200+ reviews</p>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      </div>
+
+      {/* Feature Carousel */}
+      <div className="space-y-4">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeFeature}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.3 }}
+            className="text-center"
+          >
+            <div className="inline-flex items-center justify-center h-12 w-12 rounded-xl bg-white/20 mb-3">
+              {(() => {
+                const Icon = features[activeFeature].icon;
+                return <Icon className="h-6 w-6 text-white" />;
+              })()}
+            </div>
+            <h3 className="text-xl font-bold text-white mb-1">
+              {features[activeFeature].title}
+            </h3>
+            <p className="text-white/70 text-sm">
+              {features[activeFeature].description}
+            </p>
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Progress Dots */}
+        <div className="flex items-center justify-center gap-2">
+          {features.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => setActiveFeature(idx)}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                idx === activeFeature ? "w-8 bg-white" : "w-2 bg-white/30"
+              }`}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );
