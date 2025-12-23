@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute } from "wouter";
-import { Search, Info } from "lucide-react";
+import { Search, Instagram, Facebook } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
@@ -18,6 +18,23 @@ import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import type { Product } from "@/lib/supabase";
 
+// Veg/Non-Veg indicator component
+function VegIndicator({ isVeg }: { isVeg: boolean }) {
+  return (
+    <div
+      className={`w-4 h-4 border-2 flex items-center justify-center ${
+        isVeg ? "border-green-600" : "border-red-600"
+      }`}
+    >
+      <div
+        className={`w-2 h-2 rounded-full ${
+          isVeg ? "bg-green-600" : "bg-red-600"
+        }`}
+      />
+    </div>
+  );
+}
+
 export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
   const restaurantId = params?.restaurantId || "";
@@ -30,6 +47,7 @@ export default function PublicMenu() {
 
   const [activeCategory, setActiveCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   if (isLoading) {
     return (
@@ -57,6 +75,15 @@ export default function PublicMenu() {
 
   const { restaurant, categories, products } = data;
 
+  // Filter products based on search
+  const filteredProducts = searchQuery
+    ? products.filter(
+        (p) =>
+          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.description?.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    : products;
+
   const scrollToCategory = (catId: string) => {
     setActiveCategory(catId);
     const element = document.getElementById(catId);
@@ -67,9 +94,52 @@ export default function PublicMenu() {
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x">
-      {/* Mobile Header with Hero */}
-      <div className="relative h-48 bg-gray-900 text-white">
+      {/* Mobile Header with Hero/Banner */}
+      <div className="relative h-48 bg-gray-900 text-white overflow-hidden">
+        {/* Banner Image */}
+        {restaurant.banner_url ? (
+          <img
+            src={restaurant.banner_url}
+            alt={restaurant.name}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+
+        {/* Restaurant Logo */}
+        {restaurant.logo_url && (
+          <div className="absolute top-4 left-4">
+            <img
+              src={restaurant.logo_url}
+              alt={`${restaurant.name} logo`}
+              className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-lg"
+            />
+          </div>
+        )}
+
+        {/* Social Media Icons */}
+        <div className="absolute top-4 right-4 flex gap-2">
+          {restaurant.instagram_url && (
+            <a
+              href={restaurant.instagram_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <Instagram className="h-5 w-5 text-white" />
+            </a>
+          )}
+          {restaurant.facebook_url && (
+            <a
+              href={restaurant.facebook_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <Facebook className="h-5 w-5 text-white" />
+            </a>
+          )}
+        </div>
 
         <div className="absolute bottom-0 left-0 p-4 w-full">
           <motion.div
@@ -85,12 +155,6 @@ export default function PublicMenu() {
               <span className="text-green-400">Available Now</span>
             </div>
           </motion.div>
-        </div>
-
-        <div className="absolute top-4 right-4">
-          <div className="bg-white/10 backdrop-blur-md p-2 rounded-full">
-            <Info className="h-5 w-5 text-white" />
-          </div>
         </div>
       </div>
 
@@ -120,61 +184,75 @@ export default function PublicMenu() {
           <Input
             placeholder="Search for dishes..."
             className="pl-10 bg-secondary/50 border-transparent focus:bg-background transition-all"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
       </div>
 
+      {/* Veg/Non-Veg Legend */}
+      {/* <div className="px-4 pb-2 flex items-center gap-4 text-sm text-muted-foreground">
+        <div className="flex items-center gap-1.5">
+          <VegIndicator isVeg={true} />
+          <span>Veg</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <VegIndicator isVeg={false} />
+          <span>Non-Veg</span>
+        </div>
+      </div> */}
+
       {/* Menu List */}
       <div className="px-4 space-y-8">
-        {categories.map((category) => (
-          <section key={category.id} id={category.id} className="scroll-mt-24">
+        {searchQuery ? (
+          // Search Results
+          <section>
             <h2 className="text-xl font-bold font-heading mb-4">
-              {category.name}
+              Search Results ({filteredProducts.length})
             </h2>
             <div className="space-y-4">
-              {products
-                .filter((p) => p.category_id === category.id)
-                .map((product) => (
-                  <motion.div
+              {filteredProducts.length === 0 ? (
+                <p className="text-muted-foreground text-center py-8">
+                  No dishes found matching "{searchQuery}"
+                </p>
+              ) : (
+                filteredProducts.map((product) => (
+                  <ProductCard
                     key={product.id}
-                    whileTap={{ scale: 0.98 }}
+                    product={product}
+                    categories={categories}
                     onClick={() => setSelectedProduct(product)}
-                    className={`flex gap-4 p-3 rounded-xl border bg-card shadow-sm ${
-                      !product.is_available ? "opacity-60 grayscale" : ""
-                    }`}
-                  >
-                    <div className="flex-1 space-y-1">
-                      <div className="flex justify-between items-start">
-                        <h3 className="font-semibold text-base">
-                          {product.name}
-                        </h3>
-                        <span className="font-medium text-primary">
-                          ₹{Number(product.price).toFixed(2)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                        {product.description}
-                      </p>
-                      {!product.is_available && (
-                        <Badge variant="destructive" className="mt-2">
-                          Sold Out
-                        </Badge>
-                      )}
-                    </div>
-                    {product.image_url && (
-                      <div className="h-24 w-24 shrink-0 rounded-lg overflow-hidden bg-secondary">
-                        <img
-                          src={product.image_url}
-                          alt={product.name}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    )}
-                  </motion.div>
-                ))}
+                  />
+                ))
+              )}
             </div>
           </section>
-        ))}
+        ) : (
+          // Category-wise listing
+          categories.map((category) => (
+            <section
+              key={category.id}
+              id={category.id}
+              className="scroll-mt-24"
+            >
+              <h2 className="text-xl font-bold font-heading mb-4">
+                {category.name}
+              </h2>
+              <div className="space-y-4">
+                {products
+                  .filter((p) => p.category_id === category.id)
+                  .map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      categories={categories}
+                      onClick={() => setSelectedProduct(product)}
+                    />
+                  ))}
+              </div>
+            </section>
+          ))
+        )}
       </div>
 
       <div className="h-12" />
@@ -195,7 +273,7 @@ export default function PublicMenu() {
                       alt={selectedProduct.name}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute top-4 left-4">
+                    <div className="absolute top-4 left-4 flex gap-2">
                       <Badge
                         variant="secondary"
                         className="bg-black/50 text-white hover:bg-black/70 backdrop-blur-md"
@@ -207,20 +285,36 @@ export default function PublicMenu() {
                         }
                       </Badge>
                     </div>
+                    {/* Veg/Non-Veg badge on image */}
+                    <div className="absolute top-4 right-4">
+                      <div className="bg-white p-1 rounded">
+                        <VegIndicator isVeg={selectedProduct.is_veg} />
+                      </div>
+                    </div>
                   </div>
                 )}
                 <DrawerHeader>
                   <div className="flex justify-between items-start">
-                    <DrawerTitle className="text-2xl font-heading">
-                      {selectedProduct.name}
-                    </DrawerTitle>
+                    <div className="flex items-center gap-2">
+                      {!selectedProduct.image_url && (
+                        <VegIndicator isVeg={selectedProduct.is_veg} />
+                      )}
+                      <DrawerTitle className="text-2xl font-heading">
+                        {selectedProduct.name}
+                      </DrawerTitle>
+                    </div>
                     <span className="text-xl font-bold text-primary">
-                      ₹{Number(selectedProduct.price).toFixed(2)}
+                      ₹{Number(selectedProduct.price).toFixed(0)}
                     </span>
                   </div>
                   <DrawerDescription className="text-base mt-2">
                     {selectedProduct.description}
                   </DrawerDescription>
+                  {!selectedProduct.is_available && (
+                    <Badge variant="destructive" className="mt-2 w-fit">
+                      Currently Unavailable
+                    </Badge>
+                  )}
                 </DrawerHeader>
                 <DrawerFooter>
                   <DrawerClose asChild>
@@ -233,5 +327,57 @@ export default function PublicMenu() {
         </DrawerContent>
       </Drawer>
     </div>
+  );
+}
+
+// Product Card Component
+function ProductCard({
+  product,
+  categories,
+  onClick,
+}: {
+  product: Product;
+  categories: { id: string; name: string }[];
+  onClick: () => void;
+}) {
+  return (
+    <motion.div
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      className={`flex gap-4 p-3 rounded-xl border bg-card shadow-sm cursor-pointer ${
+        !product.is_available ? "opacity-60 grayscale" : ""
+      }`}
+    >
+      <div className="flex-1 space-y-1">
+        <div className="flex items-start gap-2">
+          <VegIndicator isVeg={product.is_veg} />
+          <div className="flex-1">
+            <div className="flex justify-between items-start">
+              <h3 className="font-semibold text-base">{product.name}</h3>
+              <span className="font-medium text-primary ml-2">
+                ₹{Number(product.price).toFixed(0)}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed mt-1">
+              {product.description}
+            </p>
+            {!product.is_available && (
+              <Badge variant="destructive" className="mt-2">
+                Sold Out
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+      {product.image_url && (
+        <div className="h-24 w-24 shrink-0 rounded-lg overflow-hidden bg-secondary">
+          <img
+            src={product.image_url}
+            alt={product.name}
+            className="h-full w-full object-cover"
+          />
+        </div>
+      )}
+    </motion.div>
   );
 }

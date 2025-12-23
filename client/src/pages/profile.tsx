@@ -10,25 +10,27 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Save, LogOut } from "lucide-react";
+import { Save, Instagram, Facebook, ImageIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import { useLocation } from "wouter";
 import * as api from "@/lib/api";
 
 export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user, signOut } = useAuth();
-  const [, setLocation] = useLocation();
+  const { user } = useAuth();
 
   // Form state
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoPreview, setLogoPreview] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [bannerPreview, setBannerPreview] = useState("");
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [facebookUrl, setFacebookUrl] = useState("");
 
   // Fetch user's restaurant
   const { data: restaurants = [], isLoading } = useQuery({
@@ -41,8 +43,13 @@ export default function ProfilePage() {
 
   // Update restaurant mutation
   const updateRestaurantMutation = useMutation({
-    mutationFn: (data: { name?: string; logo_url?: string }) =>
-      api.updateRestaurant(restaurant.id, data),
+    mutationFn: (data: {
+      name?: string;
+      logo_url?: string | null;
+      banner_url?: string | null;
+      instagram_url?: string | null;
+      facebook_url?: string | null;
+    }) => api.updateRestaurant(restaurant.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["restaurants"] });
       toast({
@@ -65,6 +72,10 @@ export default function ProfilePage() {
       setRestaurantName(restaurant.name || "");
       setLogoUrl(restaurant.logo_url || "");
       setLogoPreview(restaurant.logo_url || "");
+      setBannerUrl(restaurant.banner_url || "");
+      setBannerPreview(restaurant.banner_url || "");
+      setInstagramUrl(restaurant.instagram_url || "");
+      setFacebookUrl(restaurant.facebook_url || "");
     }
     if (user?.user_metadata?.owner_name) {
       setOwnerName(user.user_metadata.owner_name);
@@ -75,6 +86,12 @@ export default function ProfilePage() {
     const url = e.target.value;
     setLogoUrl(url);
     setLogoPreview(url);
+  };
+
+  const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const url = e.target.value;
+    setBannerUrl(url);
+    setBannerPreview(url);
   };
 
   const handleSave = () => {
@@ -90,24 +107,10 @@ export default function ProfilePage() {
     updateRestaurantMutation.mutate({
       name: restaurantName,
       logo_url: logoUrl || null,
+      banner_url: bannerUrl || null,
+      instagram_url: instagramUrl || null,
+      facebook_url: facebookUrl || null,
     });
-  };
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      setLocation("/");
-      toast({
-        title: "Signed out",
-        description: "You have been signed out successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to sign out",
-        variant: "destructive",
-      });
-    }
   };
 
   if (isLoading || !restaurant) {
@@ -142,6 +145,50 @@ export default function ProfilePage() {
         </header>
 
         <div className="grid gap-6 max-w-2xl">
+          {/* Banner Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Restaurant Banner</CardTitle>
+              <CardDescription>
+                Add a banner image that will be displayed on your public menu
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Banner Preview */}
+              <div className="relative w-full h-40 rounded-lg overflow-hidden bg-secondary border">
+                {bannerPreview ? (
+                  <img
+                    src={bannerPreview}
+                    alt="Banner preview"
+                    className="w-full h-full object-cover"
+                    onError={() => setBannerPreview("")}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <div className="text-center">
+                      <ImageIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No banner image</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bannerUrl">Banner Image URL</Label>
+                <Input
+                  id="bannerUrl"
+                  type="url"
+                  placeholder="https://example.com/banner.jpg"
+                  value={bannerUrl}
+                  onChange={handleBannerChange}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Recommended size: 1200x400 pixels. This will appear at the top
+                  of your menu.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Logo Section */}
           <Card>
             <CardHeader>
@@ -196,6 +243,50 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
+          {/* Social Media Links */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Social Media</CardTitle>
+              <CardDescription>
+                Add your social media links to display on your public menu
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label
+                  htmlFor="instagramUrl"
+                  className="flex items-center gap-2"
+                >
+                  <Instagram className="h-4 w-4 text-pink-500" />
+                  Instagram
+                </Label>
+                <Input
+                  id="instagramUrl"
+                  type="url"
+                  placeholder="https://instagram.com/yourrestaurant"
+                  value={instagramUrl}
+                  onChange={(e) => setInstagramUrl(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label
+                  htmlFor="facebookUrl"
+                  className="flex items-center gap-2"
+                >
+                  <Facebook className="h-4 w-4 text-blue-600" />
+                  Facebook
+                </Label>
+                <Input
+                  id="facebookUrl"
+                  type="url"
+                  placeholder="https://facebook.com/yourrestaurant"
+                  value={facebookUrl}
+                  onChange={(e) => setFacebookUrl(e.target.value)}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Owner Details */}
           <Card>
             <CardHeader>
@@ -231,7 +322,7 @@ export default function ProfilePage() {
           </Card>
 
           {/* Actions */}
-          <div className="flex justify-between">
+          <div className="flex justify-between pb-8">
             <Button
               onClick={handleSave}
               disabled={updateRestaurantMutation.isPending}

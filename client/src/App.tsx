@@ -11,6 +11,8 @@ import AuthPage from "@/pages/auth";
 import Dashboard from "@/pages/dashboard";
 import ProfilePage from "@/pages/profile";
 import MenuManagement from "@/pages/menu-management";
+import QRCodePage from "@/pages/qr-code";
+import SubscriptionPage from "@/pages/subscription";
 import PublicMenu from "@/pages/public-menu";
 import PricingPage from "@/pages/pricing";
 
@@ -52,10 +54,13 @@ function Router() {
         <ProtectedRoute component={MenuManagement} />
       </Route>
       <Route path="/dashboard/qr">
-        <ProtectedRoute component={Dashboard} />
+        <ProtectedRoute component={QRCodePage} />
       </Route>
       <Route path="/dashboard/profile">
         <ProtectedRoute component={ProfilePage} />
+      </Route>
+      <Route path="/dashboard/subscription">
+        <ProtectedRoute component={SubscriptionPage} />
       </Route>
 
       {/* Public Menu Route */}

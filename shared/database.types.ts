@@ -7,35 +7,8 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "13.0.5"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
   }
   public: {
     Tables: {
@@ -124,28 +97,52 @@ export type Database = {
       }
       restaurants: {
         Row: {
+          banner_url: string | null
           cover_image_url: string | null
           created_at: string
+          facebook_url: string | null
           id: string
+          instagram_url: string | null
+          last_payment_amount: number | null
           logo_url: string | null
           name: string
           owner_id: string
+          plan_end_date: string | null
+          plan_start_date: string | null
+          plan_type: string | null
+          razorpay_payment_id: string | null
         }
         Insert: {
+          banner_url?: string | null
           cover_image_url?: string | null
           created_at?: string
+          facebook_url?: string | null
           id?: string
+          instagram_url?: string | null
+          last_payment_amount?: number | null
           logo_url?: string | null
           name: string
           owner_id: string
+          plan_end_date?: string | null
+          plan_start_date?: string | null
+          plan_type?: string | null
+          razorpay_payment_id?: string | null
         }
         Update: {
+          banner_url?: string | null
           cover_image_url?: string | null
           created_at?: string
+          facebook_url?: string | null
           id?: string
+          instagram_url?: string | null
+          last_payment_amount?: number | null
           logo_url?: string | null
           name?: string
           owner_id?: string
+          plan_end_date?: string | null
+          plan_start_date?: string | null
+          plan_type?: string | null
+          razorpay_payment_id?: string | null
         }
         Relationships: []
       }
@@ -166,7 +163,6 @@ export type Database = {
 }
 
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
-
 type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
@@ -283,9 +279,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },
