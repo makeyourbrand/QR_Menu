@@ -70,15 +70,42 @@ export default function Dashboard() {
     enabled: !!restaurantId,
   });
 
-  // Toggle availability mutation
+  // Toggle availability mutation with optimistic update
   const toggleMutation = useMutation({
     mutationFn: api.toggleProductAvailability,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+    onMutate: async (productId) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["products", restaurantId] });
+
+      // Snapshot previous value
+      const previousProducts = queryClient.getQueryData([
+        "products",
+        restaurantId,
+      ]);
+
+      // Optimistically update
+      queryClient.setQueryData(["products", restaurantId], (old: any) =>
+        old?.map((p: any) =>
+          p.id === productId ? { ...p, is_available: !p.is_available } : p
+        )
+      );
+
+      return { previousProducts };
+    },
+    onError: (err, productId, context) => {
+      // Rollback on error
+      queryClient.setQueryData(
+        ["products", restaurantId],
+        context?.previousProducts
+      );
       toast({
-        title: "Status Updated",
-        description: "Product availability has been changed.",
+        title: "Error",
+        description: "Failed to update availability",
+        variant: "destructive",
       });
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["products", restaurantId] });
     },
   });
 
