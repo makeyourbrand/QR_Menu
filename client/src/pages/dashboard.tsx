@@ -1,4 +1,4 @@
-import { Sidebar } from "@/components/layout";
+import { DashboardLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,22 +10,22 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { QRCodeSVG } from "qrcode.react";
 import {
   Plus,
   Search,
   MoreHorizontal,
-  Download,
-  Share2,
   ExternalLink,
-  LogOut,
+  TrendingUp,
+  Package,
+  FolderOpen,
+  QrCode,
+  ArrowRight,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import * as api from "@/lib/api";
 import {
   Dialog,
@@ -40,7 +40,7 @@ import {
 export default function Dashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [newProductName, setNewProductName] = useState("");
   const [newProductPrice, setNewProductPrice] = useState("");
@@ -48,13 +48,12 @@ export default function Dashboard() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Fetch user's restaurants
-  const { data: restaurants = [], isLoading: restaurantsLoading } = useQuery({
+  const { data: restaurants = [] } = useQuery({
     queryKey: ["restaurants"],
     queryFn: api.getMyRestaurants,
     enabled: !!user,
   });
 
-  // Use first restaurant for demo, or create one if none exist
   const restaurant = restaurants[0];
   const restaurantId = restaurant?.id;
 
@@ -69,14 +68,6 @@ export default function Dashboard() {
     queryKey: ["products", restaurantId],
     queryFn: () => api.getProducts(restaurantId!),
     enabled: !!restaurantId,
-  });
-
-  // Create restaurant mutation (for first-time users)
-  const createRestaurantMutation = useMutation({
-    mutationFn: api.createRestaurant,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["restaurants"] });
-    },
   });
 
   // Toggle availability mutation
@@ -138,29 +129,12 @@ export default function Dashboard() {
     });
   };
 
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-      setLocation("/");
-      toast({
-        title: "Signed out",
-        description: "You have been signed out successfully.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to sign out",
-        variant: "destructive",
-      });
-    }
-  };
-
   if (!restaurant) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <h2 className="text-2xl font-bold mb-4">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
+        <div className="text-center p-8">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-6"></div>
+          <h2 className="text-2xl font-bold mb-2">
             Setting up your restaurant...
           </h2>
           <p className="text-muted-foreground">This will only take a moment.</p>
@@ -170,276 +144,251 @@ export default function Dashboard() {
   }
 
   const menuUrl = `${window.location.origin}/menu/${restaurant.id}`;
+  const availableProducts = products.filter((p) => p.is_available).length;
 
   return (
-    <div className="flex min-h-screen bg-secondary/20">
-      <Sidebar />
+    <DashboardLayout
+      title={restaurant.name}
+      description="Welcome back! Here's an overview of your restaurant."
+    >
+      {/* Quick Actions */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          onClick={() => window.open(menuUrl, "_blank")}
+        >
+          <ExternalLink className="h-4 w-4" />
+          <span className="hidden sm:inline">View Live Menu</span>
+          <span className="sm:hidden">Live Menu</span>
+        </Button>
+        <Link href="/dashboard/qr">
+          <Button variant="outline" size="sm" className="gap-2">
+            <QrCode className="h-4 w-4" />
+            <span className="hidden sm:inline">Generate QR</span>
+            <span className="sm:hidden">QR Code</span>
+          </Button>
+        </Link>
+      </div>
 
-      <main className="flex-1 ml-64 p-8">
-        <header className="flex justify-between items-center mb-8">
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm font-medium text-blue-600">
+                  Total Items
+                </p>
+                <p className="text-2xl md:text-3xl font-bold text-blue-700 mt-1">
+                  {products.length}
+                </p>
+              </div>
+              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                <Package className="h-5 w-5 md:h-6 md:w-6 text-blue-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-100 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm font-medium text-green-600">
+                  Available
+                </p>
+                <p className="text-2xl md:text-3xl font-bold text-green-700 mt-1">
+                  {availableProducts}
+                </p>
+              </div>
+              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-green-100 flex items-center justify-center">
+                <TrendingUp className="h-5 w-5 md:h-6 md:w-6 text-green-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-purple-50 to-violet-50 border-purple-100 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm font-medium text-purple-600">
+                  Categories
+                </p>
+                <p className="text-2xl md:text-3xl font-bold text-purple-700 mt-1">
+                  {categories.length}
+                </p>
+              </div>
+              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                <FolderOpen className="h-5 w-5 md:h-6 md:w-6 text-purple-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-gradient-to-br from-amber-50 to-orange-50 border-amber-100 hover:shadow-lg transition-all duration-300">
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm font-medium text-amber-600">
+                  Sold Out
+                </p>
+                <p className="text-2xl md:text-3xl font-bold text-amber-700 mt-1">
+                  {products.length - availableProducts}
+                </p>
+              </div>
+              <div className="h-10 w-10 md:h-12 md:w-12 rounded-xl bg-amber-100 flex items-center justify-center">
+                <Package className="h-5 w-5 md:h-6 md:w-6 text-amber-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Links */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
+        <Link href="/dashboard/menu">
+          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+            <CardContent className="p-4 md:p-6 flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold text-base md:text-lg">
+                  Menu Management
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Add, edit, or remove items
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link href="/dashboard/qr">
+          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+            <CardContent className="p-4 md:p-6 flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold text-base md:text-lg">QR Codes</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Generate & customize QR
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link href="/dashboard/profile">
+          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+            <CardContent className="p-4 md:p-6 flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold text-base md:text-lg">
+                  Restaurant Profile
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Update branding & info
+                </p>
+              </div>
+              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Recent Items */}
+      <Card className="border-border/60 shadow-sm">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-heading font-bold text-foreground">
-              {restaurant.name}
-            </h1>
-            <p className="text-muted-foreground">
-              Manage your restaurant menu and QR codes
-            </p>
+            <CardTitle className="text-lg md:text-xl">
+              Recent Menu Items
+            </CardTitle>
+            <CardDescription>Your latest added products</CardDescription>
           </div>
-          <div className="flex gap-3">
+          <Link href="/dashboard/menu">
             <Button
               variant="outline"
-              onClick={() => window.open(menuUrl, "_blank")}
+              size="sm"
+              className="gap-2 w-full sm:w-auto"
             >
-              <ExternalLink className="mr-2 h-4 w-4" />
-              View Live Menu
+              View All <ArrowRight className="h-4 w-4" />
             </Button>
-          </div>
-        </header>
-
-        <Tabs defaultValue="menu" className="space-y-6">
-          <TabsList className="bg-background border p-1 h-12">
-            <TabsTrigger value="menu" className="h-10 px-6">
-              Menu Management
-            </TabsTrigger>
-            <TabsTrigger value="qr" className="h-10 px-6">
-              QR Codes
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="menu" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    Total Products
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{products.length}</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    Active Categories
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-3xl font-bold">{categories.length}</div>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Card className="border-border/60 shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle>Menu Items</CardTitle>
-                  <CardDescription>
-                    Manage your products and their availability.
-                  </CardDescription>
+          </Link>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3 md:space-y-4">
+            {products.slice(0, 5).map((product) => (
+              <div
+                key={product.id}
+                className="group flex items-center justify-between p-3 md:p-4 rounded-xl border bg-card hover:border-primary/50 transition-all hover:shadow-md"
+              >
+                <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
+                  <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
+                    {product.image_url && (
+                      <img
+                        src={product.image_url}
+                        alt={product.name}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold text-sm md:text-base truncate">
+                      {product.name}
+                    </div>
+                    <div className="text-muted-foreground text-xs md:text-sm truncate">
+                      {
+                        categories.find((c) => c.id === product.category_id)
+                          ?.name
+                      }
+                    </div>
+                    <div className="font-medium text-sm md:text-base text-primary mt-0.5">
+                      ₹{Number(product.price).toFixed(0)}
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <div className="relative">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search items..."
-                      className="pl-9 w-[250px]"
+
+                <div className="flex items-center gap-2 md:gap-4 shrink-0">
+                  <div className="hidden sm:flex items-center gap-2">
+                    <Label
+                      htmlFor={`avail-${product.id}`}
+                      className="text-xs md:text-sm text-muted-foreground cursor-pointer whitespace-nowrap"
+                    >
+                      {product.is_available ? "Available" : "Sold Out"}
+                    </Label>
+                    <Switch
+                      id={`avail-${product.id}`}
+                      checked={product.is_available}
+                      onCheckedChange={() => handleToggle(product.id)}
                     />
                   </div>
-
-                  <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="gap-2">
-                        <Plus className="h-4 w-4" /> Add Item
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Add New Product</DialogTitle>
-                        <DialogDescription>
-                          Create a new item for your menu.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="grid gap-4 py-4">
-                        <div className="grid gap-2">
-                          <Label htmlFor="name">Name</Label>
-                          <Input
-                            id="name"
-                            value={newProductName}
-                            onChange={(e) => setNewProductName(e.target.value)}
-                            placeholder="e.g. Spicy Tuna Roll"
-                          />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="price">Price</Label>
-                          <Input
-                            id="price"
-                            type="number"
-                            value={newProductPrice}
-                            onChange={(e) => setNewProductPrice(e.target.value)}
-                            placeholder="0.00"
-                          />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="category">Category</Label>
-                          <select
-                            id="category"
-                            value={newProductCategory}
-                            onChange={(e) =>
-                              setNewProductCategory(e.target.value)
-                            }
-                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
-                          >
-                            <option value="">Select a category</option>
-                            {categories.map((cat) => (
-                              <option key={cat.id} value={cat.id}>
-                                {cat.name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                      <DialogFooter>
-                        <Button
-                          onClick={handleAddProduct}
-                          disabled={createProductMutation.isPending}
-                        >
-                          {createProductMutation.isPending
-                            ? "Adding..."
-                            : "Save Product"}
-                        </Button>
-                      </DialogFooter>
-                    </DialogContent>
-                  </Dialog>
+                  <div className="sm:hidden">
+                    <Switch
+                      id={`avail-mobile-${product.id}`}
+                      checked={product.is_available}
+                      onCheckedChange={() => handleToggle(product.id)}
+                    />
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-8">
-                  {categories.map((category) => (
-                    <div key={category.id} className="space-y-4">
-                      <h3 className="text-lg font-bold flex items-center gap-2">
-                        {category.name}
-                        <span className="text-xs font-normal text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
-                          {
-                            products.filter(
-                              (p) => p.category_id === category.id
-                            ).length
-                          }{" "}
-                          items
-                        </span>
-                      </h3>
+              </div>
+            ))}
 
-                      <div className="grid gap-4">
-                        {products
-                          .filter((p) => p.category_id === category.id)
-                          .map((product) => (
-                            <div
-                              key={product.id}
-                              className="group flex items-center justify-between p-4 rounded-xl border bg-card hover:border-primary/50 transition-all hover:shadow-md"
-                            >
-                              <div className="flex items-center gap-4">
-                                <div className="h-16 w-16 rounded-lg bg-secondary overflow-hidden shrink-0">
-                                  {product.image_url && (
-                                    <img
-                                      src={product.image_url}
-                                      alt={product.name}
-                                      className="h-full w-full object-cover"
-                                    />
-                                  )}
-                                </div>
-                                <div>
-                                  <div className="font-semibold text-lg">
-                                    {product.name}
-                                  </div>
-                                  <div className="text-muted-foreground text-sm line-clamp-1">
-                                    {product.description}
-                                  </div>
-                                  <div className="font-medium mt-1">
-                                    ₹{Number(product.price).toFixed(2)}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-6">
-                                <div className="flex items-center gap-2">
-                                  <Label
-                                    htmlFor={`avail-${product.id}`}
-                                    className="text-sm text-muted-foreground cursor-pointer"
-                                  >
-                                    {product.is_available
-                                      ? "Available"
-                                      : "Unavailable"}
-                                  </Label>
-                                  <Switch
-                                    id={`avail-${product.id}`}
-                                    checked={product.is_available}
-                                    onCheckedChange={() =>
-                                      handleToggle(product.id)
-                                    }
-                                  />
-                                </div>
-                                <Button variant="ghost" size="icon">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          ))}
-
-                        {products.filter((p) => p.category_id === category.id)
-                          .length === 0 && (
-                          <div className="p-8 text-center border border-dashed rounded-xl text-muted-foreground">
-                            No items in this category yet.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="qr">
-            <Card>
-              <CardHeader>
-                <CardTitle>QR Code Generator</CardTitle>
-                <CardDescription>
-                  Download your unique QR code to place on tables.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col items-center py-12 space-y-8">
-                <div className="p-4 bg-white rounded-2xl shadow-lg border">
-                  <QRCodeSVG
-                    value={menuUrl}
-                    size={256}
-                    level={"H"}
-                    includeMargin={true}
-                  />
-                </div>
-
-                <div className="text-center space-y-2">
-                  <h3 className="font-medium text-lg">Scan to view menu</h3>
-                  <p className="text-muted-foreground text-sm max-w-xs mx-auto">
-                    This QR code points to your live menu. It will automatically
-                    update when you change your items.
-                  </p>
-                </div>
-
-                <div className="flex gap-4">
-                  <Button variant="outline" className="gap-2">
-                    <Download className="h-4 w-4" />
-                    Download PNG
+            {products.length === 0 && (
+              <div className="p-8 md:p-12 text-center border border-dashed rounded-xl text-muted-foreground">
+                <Package className="h-10 w-10 md:h-12 md:w-12 mx-auto mb-4 opacity-50" />
+                <p className="font-medium">No menu items yet</p>
+                <p className="text-sm mt-1">Start by adding your first item</p>
+                <Link href="/dashboard/menu">
+                  <Button className="mt-4" size="sm">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Item
                   </Button>
-                  <Button variant="outline" className="gap-2">
-                    <Download className="h-4 w-4" />
-                    Download SVG
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </main>
-    </div>
+                </Link>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </DashboardLayout>
   );
 }

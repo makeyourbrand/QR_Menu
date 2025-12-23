@@ -5,18 +5,24 @@ import { Check, X, Smartphone, Clock, QrCode } from "lucide-react";
 import heroImage from "@assets/generated_images/warm_restaurant_table_hero.png";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { assets } from "@/assets/assets";
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white font-sans text-stone-800">
       <Navbar />
-      
+
       {/* Hero - Clean & Minimal */}
       <section className="pt-28 pb-16 px-4">
         <div className="container mx-auto max-w-5xl">
           <div className="text-center space-y-6">
-            <motion.h1 
+            <motion.h1
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
@@ -25,45 +31,53 @@ export default function LandingPage() {
               Digital Menus <br className="hidden md:block" />
               <span className="text-[#2C5F2D]">Made Simple.</span>
             </motion.h1>
-            
-            <motion.p 
+
+            <motion.p
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 }}
               className="text-lg md:text-xl text-stone-500 max-w-2xl mx-auto"
             >
-              Create a QR code menu for your restaurant in minutes. Update anytime, no printing required.
+              Create a QR code menu for your restaurant in minutes. Update
+              anytime, no printing required.
             </motion.p>
-            
-            <motion.div 
+
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
               className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4"
             >
               <Link href="/auth?mode=register">
-                <Button size="lg" className="h-12 px-8 text-base bg-stone-900 hover:bg-stone-800 text-white rounded-lg">
+                <Button
+                  size="lg"
+                  className="h-12 px-8 text-base bg-stone-900 hover:bg-stone-800 text-white rounded-lg"
+                >
                   Get Started Free
                 </Button>
               </Link>
               <Link href="/menu/demo">
-                <Button variant="ghost" size="lg" className="h-12 px-8 text-base text-stone-600">
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  className="h-12 px-8 text-base text-stone-600"
+                >
                   View Demo
                 </Button>
               </Link>
             </motion.div>
           </div>
 
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.3 }}
             className="mt-16"
           >
             <div className="rounded-xl overflow-hidden shadow-2xl border border-stone-200">
-              <img 
-                src={heroImage} 
-                alt="QR Menu in restaurant" 
+              <img
+                src={heroImage}
+                alt="QR Menu in restaurant"
                 className="w-full h-auto"
               />
             </div>
@@ -110,7 +124,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="font-semibold text-stone-900">The Old Way</h3>
               </div>
-              
+
               <ul className="space-y-3">
                 <li className="flex items-start gap-3 text-stone-600 text-sm">
                   <X className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
@@ -137,9 +151,9 @@ export default function LandingPage() {
                 <div className="h-8 w-8 rounded-full bg-green-50 flex items-center justify-center">
                   <Check className="h-4 w-4 text-[#2C5F2D]" />
                 </div>
-                <h3 className="font-semibold text-stone-900">With QRMaker</h3>
+                <img src={assets.logo} alt="Logo" className="h-8 w-auto" />
               </div>
-              
+
               <ul className="space-y-3">
                 <li className="flex items-start gap-3 text-stone-600 text-sm">
                   <Check className="h-4 w-4 text-[#2C5F2D] mt-0.5 shrink-0" />
@@ -176,21 +190,27 @@ export default function LandingPage() {
                 1
               </div>
               <h3 className="font-semibold mb-2">Add your items</h3>
-              <p className="text-stone-500 text-sm">Upload photos, descriptions, and prices.</p>
+              <p className="text-stone-500 text-sm">
+                Upload photos, descriptions, and prices.
+              </p>
             </div>
             <div className="text-center">
               <div className="h-12 w-12 rounded-full bg-stone-100 text-stone-900 font-bold text-lg flex items-center justify-center mx-auto mb-4">
                 2
               </div>
               <h3 className="font-semibold mb-2">Print your QR</h3>
-              <p className="text-stone-500 text-sm">Download and place on your tables.</p>
+              <p className="text-stone-500 text-sm">
+                Download and place on your tables.
+              </p>
             </div>
             <div className="text-center">
               <div className="h-12 w-12 rounded-full bg-stone-100 text-stone-900 font-bold text-lg flex items-center justify-center mx-auto mb-4">
                 3
               </div>
               <h3 className="font-semibold mb-2">Customers scan</h3>
-              <p className="text-stone-500 text-sm">No app download required.</p>
+              <p className="text-stone-500 text-sm">
+                No app download required.
+              </p>
             </div>
           </div>
         </div>
@@ -207,12 +227,19 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href="/auth?mode=register">
-              <Button size="lg" className="h-12 px-8 text-base bg-stone-900 hover:bg-stone-800 text-white rounded-lg">
+              <Button
+                size="lg"
+                className="h-12 px-8 text-base bg-stone-900 hover:bg-stone-800 text-white rounded-lg"
+              >
                 Get Started Free
               </Button>
             </Link>
             <Link href="/pricing">
-              <Button variant="outline" size="lg" className="h-12 px-8 text-base rounded-lg">
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12 px-8 text-base rounded-lg"
+              >
                 View Pricing
               </Button>
             </Link>
@@ -227,21 +254,21 @@ export default function LandingPage() {
             Questions?
           </h2>
           <Accordion type="single" collapsible className="w-full space-y-3">
-            <FAQItem 
-              question="Do customers need an app?" 
-              answer="No. They scan with their camera and view the menu in their browser." 
+            <FAQItem
+              question="Do customers need an app?"
+              answer="No. They scan with their camera and view the menu in their browser."
             />
-            <FAQItem 
-              question="Can I edit my menu anytime?" 
-              answer="Yes. Changes appear instantly on all devices." 
+            <FAQItem
+              question="Can I edit my menu anytime?"
+              answer="Yes. Changes appear instantly on all devices."
             />
-            <FAQItem 
-              question="Does it work on all phones?" 
-              answer="Yes, any smartphone with a camera and browser." 
+            <FAQItem
+              question="Does it work on all phones?"
+              answer="Yes, any smartphone with a camera and browser."
             />
-            <FAQItem 
-              question="How long does setup take?" 
-              answer="Most restaurants are live in under 15 minutes." 
+            <FAQItem
+              question="How long does setup take?"
+              answer="Most restaurants are live in under 15 minutes."
             />
           </Accordion>
         </div>
@@ -254,7 +281,10 @@ export default function LandingPage() {
             Ready to go digital?
           </h2>
           <Link href="/auth?mode=register">
-            <Button size="lg" className="h-12 px-8 text-base bg-[#2C5F2D] hover:bg-[#1f4420] text-white rounded-lg">
+            <Button
+              size="lg"
+              className="h-12 px-8 text-base bg-[#2C5F2D] hover:bg-[#1f4420] text-white rounded-lg"
+            >
               Create Your Menu
             </Button>
           </Link>
@@ -266,9 +296,12 @@ export default function LandingPage() {
   );
 }
 
-function FAQItem({ question, answer }: { question: string, answer: string }) {
+function FAQItem({ question, answer }: { question: string; answer: string }) {
   return (
-    <AccordionItem value={question} className="border border-stone-200 bg-white rounded-lg px-4">
+    <AccordionItem
+      value={question}
+      className="border border-stone-200 bg-white rounded-lg px-4"
+    >
       <AccordionTrigger className="text-base font-medium text-stone-900 hover:text-stone-600 text-left py-4">
         {question}
       </AccordionTrigger>

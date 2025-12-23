@@ -1,4 +1,4 @@
-import { Sidebar } from "@/components/layout";
+import { DashboardLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -14,6 +14,7 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -116,7 +117,7 @@ export default function SubscriptionPage() {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
       amount: BASIC_PLAN_PRICE * 100, // Amount in paise
       currency: "INR",
-      name: "QRMaker",
+      name: "Digital Menu",
       description: "Basic Plan - Monthly Subscription",
       handler: function (response: any) {
         // Payment successful
@@ -153,8 +154,8 @@ export default function SubscriptionPage() {
 
   if (isLoading || !restaurant) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -169,209 +170,202 @@ export default function SubscriptionPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-secondary/20">
-      <Sidebar />
-
-      <main className="flex-1 ml-64 p-8">
-        <header className="mb-8">
-          <h1 className="text-3xl font-heading font-bold text-foreground">
-            Subscription & Billing
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your plan and payment details
-          </p>
-        </header>
-
-        <div className="grid gap-6 max-w-3xl">
-          {/* Current Plan Status */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Current Plan</CardTitle>
-                  <CardDescription>
-                    Your subscription status and details
-                  </CardDescription>
-                </div>
-                {isActive && (
-                  <Badge className="bg-green-500 hover:bg-green-600">
-                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                    Active
-                  </Badge>
-                )}
-                {isExpired && (
-                  <Badge variant="destructive">
-                    <AlertCircle className="h-3 w-3 mr-1" />
-                    Expired
-                  </Badge>
-                )}
-                {isFirstTime && <Badge variant="secondary">No Plan</Badge>}
+    <DashboardLayout
+      title="Subscription & Billing"
+      description="Manage your plan and payment details"
+    >
+      <div className="grid gap-4 md:gap-6 max-w-3xl">
+        {/* Current Plan Status */}
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-lg">Current Plan</CardTitle>
+                <CardDescription>Your subscription status</CardDescription>
               </div>
-            </CardHeader>
-            <CardContent>
-              {isActive ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-primary/5 rounded-lg border border-primary/20">
-                    <div>
-                      <h3 className="font-semibold text-lg">Basic Plan</h3>
-                      <p className="text-muted-foreground">₹199/month</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-3xl font-bold text-primary">
-                        {daysRemaining}
-                      </p>
-                      <p className="text-sm text-muted-foreground">days left</p>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 bg-secondary/50 rounded-lg">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <Calendar className="h-4 w-4" />
-                        <span className="text-sm">Started On</span>
-                      </div>
-                      <p className="font-medium">
-                        {formatDate(restaurant.plan_start_date)}
-                      </p>
-                    </div>
-                    <div className="p-4 bg-secondary/50 rounded-lg">
-                      <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                        <Clock className="h-4 w-4" />
-                        <span className="text-sm">Expires On</span>
-                      </div>
-                      <p className="font-medium">
-                        {formatDate(restaurant.plan_end_date)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {daysRemaining <= 7 && (
-                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                      <p className="text-amber-800 text-sm">
-                        ⚠️ Your plan expires soon. Renew now to avoid service
-                        interruption.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CreditCard className="h-8 w-8 text-muted-foreground" />
-                  </div>
-                  <h3 className="font-semibold text-lg mb-2">
-                    {isExpired ? "Your plan has expired" : "No active plan"}
-                  </h3>
-                  <p className="text-muted-foreground mb-4">
-                    {isExpired
-                      ? "Renew your subscription to continue using all features"
-                      : "Subscribe to the Basic plan to unlock all features"}
-                  </p>
-                </div>
+              {isActive && (
+                <Badge className="bg-green-500 hover:bg-green-600 w-fit">
+                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  Active
+                </Badge>
               )}
-            </CardContent>
-          </Card>
-
-          {/* Basic Plan Card */}
-          <Card className="border-primary/50">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Basic Plan</CardTitle>
-                  <CardDescription>
-                    Everything you need to get started
-                  </CardDescription>
-                </div>
-                <div className="text-right">
-                  <p className="text-3xl font-bold">₹199</p>
-                  <p className="text-sm text-muted-foreground">/month</p>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-3">
-                {[
-                  "Up to 8 menu categories",
-                  "Unlimited menu items",
-                  "QR code generator with customization",
-                  "Digital menu for customers",
-                  "Restaurant profile & branding",
-                  "Social media integration",
-                  "Veg/Non-veg indicators",
-                ].map((feature, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
+              {isExpired && (
+                <Badge variant="destructive" className="w-fit">
+                  <AlertCircle className="h-3 w-3 mr-1" />
+                  Expired
+                </Badge>
+              )}
               {isFirstTime && (
-                <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                  <p className="text-green-800 text-sm font-medium">
-                    🎉 First month FREE! Pay ₹0 today.
-                  </p>
-                </div>
+                <Badge variant="secondary" className="w-fit">
+                  No Plan
+                </Badge>
               )}
-
-              {isActive ? (
-                <Button
-                  className="w-full"
-                  size="lg"
-                  disabled
-                  variant="secondary"
-                >
-                  <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" />
-                  Plan Active ({daysRemaining} days left)
-                </Button>
-              ) : (
-                <Button
-                  className="w-full"
-                  size="lg"
-                  onClick={handlePayment}
-                  disabled={
-                    isProcessing || updateSubscriptionMutation.isPending
-                  }
-                >
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  {isProcessing
-                    ? "Processing..."
-                    : isFirstTime
-                    ? "Start Free Trial"
-                    : "Subscribe Now"}
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Payment History */}
-          {restaurant.razorpay_payment_id && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Last Payment</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between p-4 bg-secondary/50 rounded-lg">
+            </div>
+          </CardHeader>
+          <CardContent>
+            {isActive ? (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl border border-primary/20">
                   <div>
-                    <p className="font-medium">Basic Plan</p>
-                    <p className="text-sm text-muted-foreground">
+                    <h3 className="font-semibold text-lg">Basic Plan</h3>
+                    <p className="text-muted-foreground text-sm">₹199/month</p>
+                  </div>
+                  <div className="text-left sm:text-right mt-3 sm:mt-0">
+                    <p className="text-3xl md:text-4xl font-bold text-primary">
+                      {daysRemaining}
+                    </p>
+                    <p className="text-sm text-muted-foreground">days left</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 md:gap-4">
+                  <div className="p-3 md:p-4 bg-secondary/50 rounded-xl">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <Calendar className="h-4 w-4" />
+                      <span className="text-xs md:text-sm">Started</span>
+                    </div>
+                    <p className="font-medium text-sm md:text-base">
                       {formatDate(restaurant.plan_start_date)}
                     </p>
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold">
-                      ₹{restaurant.last_payment_amount || BASIC_PLAN_PRICE}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      ID: {restaurant.razorpay_payment_id.slice(0, 16)}...
+                  <div className="p-3 md:p-4 bg-secondary/50 rounded-xl">
+                    <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                      <Clock className="h-4 w-4" />
+                      <span className="text-xs md:text-sm">Expires</span>
+                    </div>
+                    <p className="font-medium text-sm md:text-base">
+                      {formatDate(restaurant.plan_end_date)}
                     </p>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </main>
-    </div>
+
+                {daysRemaining <= 7 && (
+                  <div className="p-3 md:p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                    <p className="text-amber-800 text-sm">
+                      ⚠️ Your plan expires soon. Renew now to avoid service
+                      interruption.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-center py-6 md:py-8">
+                <div className="w-14 h-14 md:w-16 md:h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CreditCard className="h-7 w-7 md:h-8 md:w-8 text-muted-foreground" />
+                </div>
+                <h3 className="font-semibold text-lg mb-2">
+                  {isExpired ? "Your plan has expired" : "No active plan"}
+                </h3>
+                <p className="text-muted-foreground text-sm">
+                  {isExpired
+                    ? "Renew your subscription to continue using all features"
+                    : "Subscribe to the Basic plan to unlock all features"}
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Basic Plan Card */}
+        <Card className="border-primary/50 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/20">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
+                Recommended
+              </span>
+            </div>
+          </div>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-lg md:text-xl">Basic Plan</CardTitle>
+                <CardDescription>
+                  Everything you need to get started
+                </CardDescription>
+              </div>
+              <div className="text-left sm:text-right">
+                <p className="text-2xl md:text-3xl font-bold">₹199</p>
+                <p className="text-sm text-muted-foreground">/month</p>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
+              {[
+                "Up to 8 menu categories",
+                "Unlimited menu items",
+                "QR code customization",
+                "Digital menu for customers",
+                "Restaurant branding",
+                "Social media integration",
+                "Veg/Non-veg indicators",
+              ].map((feature, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm">
+                  <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+
+            {isFirstTime && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-xl">
+                <p className="text-green-800 text-sm font-medium">
+                  🎉 First month FREE! Pay ₹0 today.
+                </p>
+              </div>
+            )}
+
+            {isActive ? (
+              <Button className="w-full" size="lg" disabled variant="secondary">
+                <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" />
+                Plan Active ({daysRemaining} days left)
+              </Button>
+            ) : (
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={handlePayment}
+                disabled={isProcessing || updateSubscriptionMutation.isPending}
+              >
+                <CreditCard className="mr-2 h-4 w-4" />
+                {isProcessing
+                  ? "Processing..."
+                  : isFirstTime
+                  ? "Start Free Trial"
+                  : "Subscribe Now"}
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Payment History */}
+        {restaurant.razorpay_payment_id && (
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg">Last Payment</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
+                <div>
+                  <p className="font-medium text-sm md:text-base">Basic Plan</p>
+                  <p className="text-xs md:text-sm text-muted-foreground">
+                    {formatDate(restaurant.plan_start_date)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-semibold text-sm md:text-base">
+                    ₹{restaurant.last_payment_amount || BASIC_PLAN_PRICE}
+                  </p>
+                  <p className="text-[10px] md:text-xs text-muted-foreground">
+                    ID: {restaurant.razorpay_payment_id.slice(0, 12)}...
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </DashboardLayout>
   );
 }

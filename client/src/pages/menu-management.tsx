@@ -1,12 +1,6 @@
-import { Sidebar } from "@/components/layout";
+import { DashboardLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -16,10 +10,11 @@ import {
   Search,
   MoreHorizontal,
   Trash2,
-  Edit,
   Upload,
   X,
   Leaf,
+  Package,
+  FolderOpen,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -283,448 +278,437 @@ export default function MenuManagement() {
 
   if (!restaurant) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen bg-secondary/20">
-      <Sidebar />
-
-      <main className="flex-1 ml-64 p-8">
-        <header className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-heading font-bold text-foreground">
-              Menu Management
-            </h1>
-            <p className="text-muted-foreground">
-              Add and manage your menu items and categories
-            </p>
-          </div>
-          <div className="flex gap-3">
-            {/* Add Category Dialog */}
-            <Dialog
-              open={isAddCategoryOpen}
-              onOpenChange={setIsAddCategoryOpen}
+    <DashboardLayout
+      title="Menu Management"
+      description="Add and manage your menu items and categories"
+    >
+      {/* Action Buttons */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        {/* Add Category Dialog */}
+        <Dialog open={isAddCategoryOpen} onOpenChange={setIsAddCategoryOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              disabled={categories.length >= MAX_CATEGORIES}
+              className="w-full sm:w-auto"
             >
-              <DialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  disabled={categories.length >= MAX_CATEGORIES}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Category ({categories.length}/{MAX_CATEGORIES})
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add New Category</DialogTitle>
-                  <DialogDescription>
-                    Create a new category to organize your menu items.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="categoryName">Category Name</Label>
-                    <Input
-                      id="categoryName"
-                      value={categoryName}
-                      onChange={(e) => setCategoryName(e.target.value)}
-                      placeholder="e.g. Appetizers, Main Course, Desserts"
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    onClick={handleAddCategory}
-                    disabled={createCategoryMutation.isPending}
-                  >
-                    {createCategoryMutation.isPending
-                      ? "Adding..."
-                      : "Add Category"}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-
-            {/* Add Item Dialog */}
-            <Dialog
-              open={isAddItemOpen}
-              onOpenChange={(open) => {
-                setIsAddItemOpen(open);
-                if (!open) resetItemForm();
-              }}
-            >
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Item
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>Add New Menu Item</DialogTitle>
-                  <DialogDescription>
-                    Fill in the details for your new menu item.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-                  {/* Image Upload */}
-                  <div className="grid gap-2">
-                    <Label>Item Photo</Label>
-                    <div
-                      className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary transition-colors"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      {itemImagePreview ? (
-                        <div className="relative">
-                          <img
-                            src={itemImagePreview}
-                            alt="Preview"
-                            className="w-full h-40 object-cover rounded-lg"
-                          />
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            className="absolute top-2 right-2 h-8 w-8"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setItemImage(null);
-                              setItemImagePreview("");
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <div className="py-8">
-                          <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
-                          <p className="text-sm text-muted-foreground">
-                            Click to upload image (max 5MB)
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleImageSelect}
-                    />
-                  </div>
-
-                  {/* Item Name */}
-                  <div className="grid gap-2">
-                    <Label htmlFor="itemName">Item Name *</Label>
-                    <Input
-                      id="itemName"
-                      value={itemName}
-                      onChange={(e) => setItemName(e.target.value)}
-                      placeholder="e.g. Butter Chicken"
-                    />
-                  </div>
-
-                  {/* Price */}
-                  <div className="grid gap-2">
-                    <Label htmlFor="itemPrice">Price (₹) *</Label>
-                    <Input
-                      id="itemPrice"
-                      type="number"
-                      value={itemPrice}
-                      onChange={(e) => setItemPrice(e.target.value)}
-                      placeholder="299"
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div className="grid gap-2">
-                    <Label htmlFor="itemDescription">Short Description</Label>
-                    <Textarea
-                      id="itemDescription"
-                      value={itemDescription}
-                      onChange={(e) => setItemDescription(e.target.value)}
-                      placeholder="Creamy tomato-based curry with tender chicken pieces"
-                      rows={2}
-                    />
-                  </div>
-
-                  {/* Category */}
-                  <div className="grid gap-2">
-                    <Label htmlFor="itemCategory">Category *</Label>
-                    <select
-                      id="itemCategory"
-                      value={itemCategory}
-                      onChange={(e) => setItemCategory(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                    >
-                      <option value="">Select a category</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Veg/Non-Veg Toggle */}
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`p-2 rounded-full ${
-                          itemIsVeg ? "bg-green-100" : "bg-red-100"
-                        }`}
-                      >
-                        <Leaf
-                          className={`h-5 w-5 ${
-                            itemIsVeg ? "text-green-600" : "text-red-600"
-                          }`}
-                        />
-                      </div>
-                      <div>
-                        <p className="font-medium">
-                          {itemIsVeg ? "Vegetarian" : "Non-Vegetarian"}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {itemIsVeg
-                            ? "This item contains no meat"
-                            : "This item contains meat"}
-                        </p>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={itemIsVeg}
-                      onCheckedChange={setItemIsVeg}
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    onClick={handleAddItem}
-                    disabled={createProductMutation.isPending || uploadingImage}
-                  >
-                    {uploadingImage
-                      ? "Uploading..."
-                      : createProductMutation.isPending
-                      ? "Adding..."
-                      : "Add Item"}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </header>
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Total Items
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{products.length}</div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Categories
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {categories.length}/{MAX_CATEGORIES}
+              <Plus className="mr-2 h-4 w-4" />
+              <span className="hidden sm:inline">Add Category</span>
+              <span className="sm:hidden">Category</span>
+              <span className="ml-1">
+                ({categories.length}/{MAX_CATEGORIES})
+              </span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="mx-4 sm:mx-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Category</DialogTitle>
+              <DialogDescription>
+                Create a new category to organize your menu items.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="categoryName">Category Name</Label>
+                <Input
+                  id="categoryName"
+                  value={categoryName}
+                  onChange={(e) => setCategoryName(e.target.value)}
+                  placeholder="e.g. Appetizers, Main Course, Desserts"
+                />
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                Available Items
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">
-                {products.filter((p) => p.is_available).length}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search */}
-        <div className="mb-6">
-          <div className="relative max-w-md">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search menu items..."
-              className="pl-10"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Menu Items by Category */}
-        <div className="space-y-8">
-          {categories.length === 0 ? (
-            <Card className="p-12 text-center">
-              <p className="text-muted-foreground mb-4">
-                No categories yet. Create your first category to start adding
-                menu items.
-              </p>
-              <Button onClick={() => setIsAddCategoryOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Your First Category
+            </div>
+            <DialogFooter>
+              <Button
+                onClick={handleAddCategory}
+                disabled={createCategoryMutation.isPending}
+                className="w-full sm:w-auto"
+              >
+                {createCategoryMutation.isPending
+                  ? "Adding..."
+                  : "Add Category"}
               </Button>
-            </Card>
-          ) : (
-            categories.map((category) => {
-              const categoryProducts = filteredProducts.filter(
-                (p) => p.category_id === category.id
-              );
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-              return (
-                <Card key={category.id}>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        {category.name}
-                        <span className="text-sm font-normal text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
-                          {categoryProducts.length} items
-                        </span>
-                      </CardTitle>
+        {/* Add Item Dialog */}
+        <Dialog
+          open={isAddItemOpen}
+          onOpenChange={(open) => {
+            setIsAddItemOpen(open);
+            if (!open) resetItemForm();
+          }}
+        >
+          <DialogTrigger asChild>
+            <Button className="w-full sm:w-auto">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Item
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Menu Item</DialogTitle>
+              <DialogDescription>
+                Fill in the details for your new menu item.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              {/* Image Upload */}
+              <div className="grid gap-2">
+                <Label>Item Photo</Label>
+                <div
+                  className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary transition-colors"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {itemImagePreview ? (
+                    <div className="relative">
+                      <img
+                        src={itemImagePreview}
+                        alt="Preview"
+                        className="w-full h-32 sm:h-40 object-cover rounded-lg"
+                      />
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-2 right-2 h-8 w-8"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setItemImage(null);
+                          setItemImagePreview("");
+                        }}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          className="text-destructive"
-                          onClick={() =>
-                            deleteCategoryMutation.mutate(category.id)
-                          }
+                  ) : (
+                    <div className="py-6 sm:py-8">
+                      <Upload className="h-8 w-8 sm:h-10 sm:w-10 mx-auto text-muted-foreground mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        Click to upload (max 5MB)
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageSelect}
+                />
+              </div>
+
+              {/* Item Name */}
+              <div className="grid gap-2">
+                <Label htmlFor="itemName">Item Name *</Label>
+                <Input
+                  id="itemName"
+                  value={itemName}
+                  onChange={(e) => setItemName(e.target.value)}
+                  placeholder="e.g. Butter Chicken"
+                />
+              </div>
+
+              {/* Price */}
+              <div className="grid gap-2">
+                <Label htmlFor="itemPrice">Price (₹) *</Label>
+                <Input
+                  id="itemPrice"
+                  type="number"
+                  value={itemPrice}
+                  onChange={(e) => setItemPrice(e.target.value)}
+                  placeholder="299"
+                />
+              </div>
+
+              {/* Description */}
+              <div className="grid gap-2">
+                <Label htmlFor="itemDescription">Short Description</Label>
+                <Textarea
+                  id="itemDescription"
+                  value={itemDescription}
+                  onChange={(e) => setItemDescription(e.target.value)}
+                  placeholder="Creamy tomato-based curry with tender chicken pieces"
+                  rows={2}
+                />
+              </div>
+
+              {/* Category */}
+              <div className="grid gap-2">
+                <Label htmlFor="itemCategory">Category *</Label>
+                <select
+                  id="itemCategory"
+                  value={itemCategory}
+                  onChange={(e) => setItemCategory(e.target.value)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  <option value="">Select a category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Veg/Non-Veg Toggle */}
+              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`p-1.5 sm:p-2 rounded-full ${
+                      itemIsVeg ? "bg-green-100" : "bg-red-100"
+                    }`}
+                  >
+                    <Leaf
+                      className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                        itemIsVeg ? "text-green-600" : "text-red-600"
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm sm:text-base">
+                      {itemIsVeg ? "Vegetarian" : "Non-Vegetarian"}
+                    </p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      {itemIsVeg ? "No meat" : "Contains meat"}
+                    </p>
+                  </div>
+                </div>
+                <Switch checked={itemIsVeg} onCheckedChange={setItemIsVeg} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                onClick={handleAddItem}
+                disabled={createProductMutation.isPending || uploadingImage}
+                className="w-full sm:w-auto"
+              >
+                {uploadingImage
+                  ? "Uploading..."
+                  : createProductMutation.isPending
+                  ? "Adding..."
+                  : "Add Item"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3 md:gap-6 mb-6">
+        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-2 md:gap-4">
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
+                <Package className="h-4 w-4 md:h-5 md:w-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs text-blue-600">Items</p>
+                <p className="text-xl md:text-2xl font-bold text-blue-700">
+                  {products.length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-purple-50 to-violet-50 border-purple-100">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-2 md:gap-4">
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
+                <FolderOpen className="h-4 w-4 md:h-5 md:w-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-xs text-purple-600">Categories</p>
+                <p className="text-xl md:text-2xl font-bold text-purple-700">
+                  {categories.length}/{MAX_CATEGORIES}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-100">
+          <CardContent className="p-3 md:p-6">
+            <div className="flex items-center gap-2 md:gap-4">
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
+                <Package className="h-4 w-4 md:h-5 md:w-5 text-green-600" />
+              </div>
+              <div>
+                <p className="text-xs text-green-600">Available</p>
+                <p className="text-xl md:text-2xl font-bold text-green-700">
+                  {products.filter((p) => p.is_available).length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search menu items..."
+            className="pl-10"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {/* Menu Items by Category */}
+      <div className="space-y-4 md:space-y-6">
+        {categories.length === 0 ? (
+          <Card className="p-8 md:p-12 text-center">
+            <FolderOpen className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+            <p className="text-muted-foreground mb-4">
+              No categories yet. Create your first category to start adding menu
+              items.
+            </p>
+            <Button onClick={() => setIsAddCategoryOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Your First Category
+            </Button>
+          </Card>
+        ) : (
+          categories.map((category) => {
+            const categoryProducts = filteredProducts.filter(
+              (p) => p.category_id === category.id
+            );
+
+            return (
+              <Card key={category.id}>
+                <CardHeader className="flex flex-row items-center justify-between py-3 md:py-4">
+                  <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                    {category.name}
+                    <span className="text-xs font-normal text-muted-foreground bg-secondary px-2 py-0.5 rounded-full">
+                      {categoryProducts.length}
+                    </span>
+                  </CardTitle>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        className="text-destructive"
+                        onClick={() =>
+                          deleteCategoryMutation.mutate(category.id)
+                        }
+                      >
+                        <Trash2 className="mr-2 h-4 w-4" />
+                        Delete Category
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  {categoryProducts.length === 0 ? (
+                    <div className="p-6 md:p-8 text-center border border-dashed rounded-xl text-muted-foreground text-sm">
+                      No items in this category yet.
+                    </div>
+                  ) : (
+                    <div className="grid gap-3">
+                      {categoryProducts.map((product) => (
+                        <div
+                          key={product.id}
+                          className="flex items-center justify-between p-3 md:p-4 rounded-xl border bg-card hover:shadow-md transition-all"
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Category
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </CardHeader>
-                  <CardContent>
-                    {categoryProducts.length === 0 ? (
-                      <div className="p-8 text-center border border-dashed rounded-xl text-muted-foreground">
-                        No items in this category yet.
-                      </div>
-                    ) : (
-                      <div className="grid gap-4">
-                        {categoryProducts.map((product) => (
-                          <div
-                            key={product.id}
-                            className="flex items-center justify-between p-4 rounded-xl border bg-card hover:shadow-md transition-all"
-                          >
-                            <div className="flex items-center gap-4">
-                              {/* Veg/Non-Veg Indicator */}
+                          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
+                            {/* Veg/Non-Veg Indicator */}
+                            <div
+                              className={`w-4 h-4 md:w-5 md:h-5 border-2 flex items-center justify-center shrink-0 ${
+                                product.is_veg
+                                  ? "border-green-600"
+                                  : "border-red-600"
+                              }`}
+                            >
                               <div
-                                className={`w-5 h-5 border-2 flex items-center justify-center ${
-                                  product.is_veg
-                                    ? "border-green-600"
-                                    : "border-red-600"
+                                className={`w-2 h-2 md:w-2.5 md:h-2.5 rounded-full ${
+                                  product.is_veg ? "bg-green-600" : "bg-red-600"
                                 }`}
-                              >
-                                <div
-                                  className={`w-2.5 h-2.5 rounded-full ${
-                                    product.is_veg
-                                      ? "bg-green-600"
-                                      : "bg-red-600"
-                                  }`}
-                                />
-                              </div>
-
-                              {/* Image */}
-                              <div className="h-16 w-16 rounded-lg bg-secondary overflow-hidden shrink-0">
-                                {product.image_url ? (
-                                  <img
-                                    src={product.image_url}
-                                    alt={product.name}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                                    <Upload className="h-6 w-6" />
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Details */}
-                              <div>
-                                <div className="font-semibold">
-                                  {product.name}
-                                </div>
-                                {product.description && (
-                                  <div className="text-muted-foreground text-sm line-clamp-1">
-                                    {product.description}
-                                  </div>
-                                )}
-                                <div className="font-medium text-primary mt-1">
-                                  ₹{Number(product.price).toFixed(0)}
-                                </div>
-                              </div>
+                              />
                             </div>
 
-                            <div className="flex items-center gap-4">
-                              {/* Availability Toggle */}
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">
-                                  {product.is_available
-                                    ? "Available"
-                                    : "Unavailable"}
-                                </span>
-                                <Switch
-                                  checked={product.is_available}
-                                  onCheckedChange={() =>
-                                    toggleMutation.mutate(product.id)
-                                  }
+                            {/* Image */}
+                            <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
+                              {product.image_url ? (
+                                <img
+                                  src={product.image_url}
+                                  alt={product.name}
+                                  className="h-full w-full object-cover"
                                 />
-                              </div>
+                              ) : (
+                                <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                                  <Upload className="h-4 w-4 md:h-5 md:w-5" />
+                                </div>
+                              )}
+                            </div>
 
-                              {/* Actions */}
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon">
-                                    <MoreHorizontal className="h-4 w-4" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem
-                                    className="text-destructive"
-                                    onClick={() =>
-                                      deleteProductMutation.mutate(product.id)
-                                    }
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Delete Item
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
+                            {/* Details */}
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold text-sm md:text-base truncate">
+                                {product.name}
+                              </div>
+                              <div className="font-medium text-primary text-sm">
+                                ₹{Number(product.price).toFixed(0)}
+                              </div>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
-        </div>
-      </main>
-    </div>
+
+                          <div className="flex items-center gap-2 md:gap-4 shrink-0">
+                            {/* Availability Toggle */}
+                            <Switch
+                              checked={product.is_available}
+                              onCheckedChange={() =>
+                                toggleMutation.mutate(product.id)
+                              }
+                            />
+
+                            {/* Actions */}
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  onClick={() =>
+                                    deleteProductMutation.mutate(product.id)
+                                  }
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  Delete Item
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
+      </div>
+    </DashboardLayout>
   );
 }

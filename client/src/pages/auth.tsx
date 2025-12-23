@@ -14,6 +14,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import burgerImage from "@assets/generated_images/gourmet_burger.png";
+import { assets } from "@/assets/assets";
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
@@ -159,7 +160,7 @@ export default function AuthPage() {
 
         toast({
           title: "Account created!",
-          description: "Welcome to QRMaker! Redirecting to dashboard...",
+          description: "Welcome! Redirecting to dashboard...",
         });
 
         setTimeout(() => {
@@ -211,7 +212,7 @@ export default function AuthPage() {
             Manage your restaurant with elegance.
           </h2>
           <p className="text-lg opacity-90">
-            Join 10,000+ restaurant owners who trust QRMaker for their digital
+            Join 10,000+ restaurant owners who trust us for their digital
             presence.
           </p>
         </div>

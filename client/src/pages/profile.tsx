@@ -1,4 +1,4 @@
-import { Sidebar } from "@/components/layout";
+import { DashboardLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -115,8 +115,8 @@ export default function ProfilePage() {
 
   if (isLoading || !restaurant) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -131,210 +131,211 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-secondary/20">
-      <Sidebar />
-
-      <main className="flex-1 ml-64 p-8">
-        <header className="mb-8">
-          <h1 className="text-3xl font-heading font-bold text-foreground">
-            Restaurant Profile
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your restaurant information and settings
-          </p>
-        </header>
-
-        <div className="grid gap-6 max-w-2xl">
-          {/* Banner Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Restaurant Banner</CardTitle>
-              <CardDescription>
-                Add a banner image that will be displayed on your public menu
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Banner Preview */}
-              <div className="relative w-full h-40 rounded-lg overflow-hidden bg-secondary border">
-                {bannerPreview ? (
-                  <img
-                    src={bannerPreview}
-                    alt="Banner preview"
-                    className="w-full h-full object-cover"
-                    onError={() => setBannerPreview("")}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                    <div className="text-center">
-                      <ImageIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No banner image</p>
-                    </div>
+    <DashboardLayout
+      title="Restaurant Profile"
+      description="Manage your restaurant information and settings"
+    >
+      <div className="grid gap-4 md:gap-6 max-w-3xl">
+        {/* Banner Section */}
+        <Card className="overflow-hidden">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Restaurant Banner</CardTitle>
+            <CardDescription>
+              Add a banner image that will be displayed on your public menu
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Banner Preview */}
+            <div className="relative w-full h-32 sm:h-40 md:h-48 rounded-xl overflow-hidden bg-gradient-to-r from-secondary to-secondary/50 border">
+              {bannerPreview ? (
+                <img
+                  src={bannerPreview}
+                  alt="Banner preview"
+                  className="w-full h-full object-cover"
+                  onError={() => setBannerPreview("")}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                  <div className="text-center">
+                    <ImageIcon className="h-8 w-8 md:h-10 md:w-10 mx-auto mb-2 opacity-50" />
+                    <p className="text-xs md:text-sm">No banner image</p>
                   </div>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="bannerUrl">Banner Image URL</Label>
-                <Input
-                  id="bannerUrl"
-                  type="url"
-                  placeholder="https://example.com/banner.jpg"
-                  value={bannerUrl}
-                  onChange={handleBannerChange}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Recommended size: 1200x400 pixels. This will appear at the top
-                  of your menu.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Logo Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Restaurant Logo</CardTitle>
-              <CardDescription>
-                Add a logo to make your menu more recognizable
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center gap-6">
-              <Avatar className="h-24 w-24">
-                <AvatarImage src={logoPreview} alt={restaurantName} />
-                <AvatarFallback className="text-2xl bg-primary text-primary-foreground">
-                  {getInitials(restaurantName || "R")}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 space-y-2">
-                <Label htmlFor="logoUrl">Logo URL</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="logoUrl"
-                    type="url"
-                    placeholder="https://example.com/logo.png"
-                    value={logoUrl}
-                    onChange={handleLogoChange}
-                  />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Enter a URL to your restaurant logo image
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bannerUrl" className="text-sm">
+                Banner Image URL
+              </Label>
+              <Input
+                id="bannerUrl"
+                type="url"
+                placeholder="https://example.com/banner.jpg"
+                value={bannerUrl}
+                onChange={handleBannerChange}
+                className="text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Recommended size: 1200x400 pixels
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Restaurant Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Restaurant Details</CardTitle>
-              <CardDescription>
-                Basic information about your restaurant
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="restaurantName">Restaurant Name *</Label>
-                <Input
-                  id="restaurantName"
-                  value={restaurantName}
-                  onChange={(e) => setRestaurantName(e.target.value)}
-                  placeholder="My Amazing Restaurant"
-                />
-              </div>
-            </CardContent>
-          </Card>
+        {/* Logo Section */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Restaurant Logo</CardTitle>
+            <CardDescription>
+              Add a logo to make your menu more recognizable
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+            <Avatar className="h-20 w-20 md:h-24 md:w-24 shrink-0">
+              <AvatarImage src={logoPreview} alt={restaurantName} />
+              <AvatarFallback className="text-xl md:text-2xl bg-primary text-primary-foreground">
+                {getInitials(restaurantName || "R")}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 space-y-2 w-full">
+              <Label htmlFor="logoUrl" className="text-sm">
+                Logo URL
+              </Label>
+              <Input
+                id="logoUrl"
+                type="url"
+                placeholder="https://example.com/logo.png"
+                value={logoUrl}
+                onChange={handleLogoChange}
+                className="text-sm"
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter a URL to your restaurant logo image
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Social Media Links */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Social Media</CardTitle>
-              <CardDescription>
-                Add your social media links to display on your public menu
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        {/* Restaurant Details */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Restaurant Details</CardTitle>
+            <CardDescription>
+              Basic information about your restaurant
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="restaurantName" className="text-sm">
+                Restaurant Name *
+              </Label>
+              <Input
+                id="restaurantName"
+                value={restaurantName}
+                onChange={(e) => setRestaurantName(e.target.value)}
+                placeholder="My Amazing Restaurant"
+                className="text-sm"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Social Media Links */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Social Media</CardTitle>
+            <CardDescription>
+              Add your social media links to display on your public menu
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label
+                htmlFor="instagramUrl"
+                className="flex items-center gap-2 text-sm"
+              >
+                <Instagram className="h-4 w-4 text-pink-500" />
+                Instagram
+              </Label>
+              <Input
+                id="instagramUrl"
+                type="url"
+                placeholder="https://instagram.com/yourrestaurant"
+                value={instagramUrl}
+                onChange={(e) => setInstagramUrl(e.target.value)}
+                className="text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label
+                htmlFor="facebookUrl"
+                className="flex items-center gap-2 text-sm"
+              >
+                <Facebook className="h-4 w-4 text-blue-600" />
+                Facebook
+              </Label>
+              <Input
+                id="facebookUrl"
+                type="url"
+                placeholder="https://facebook.com/yourrestaurant"
+                value={facebookUrl}
+                onChange={(e) => setFacebookUrl(e.target.value)}
+                className="text-sm"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Owner Details */}
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg">Owner Information</CardTitle>
+            <CardDescription>Your personal account details</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label
-                  htmlFor="instagramUrl"
-                  className="flex items-center gap-2"
-                >
-                  <Instagram className="h-4 w-4 text-pink-500" />
-                  Instagram
+                <Label htmlFor="ownerName" className="text-sm">
+                  Owner Name
                 </Label>
-                <Input
-                  id="instagramUrl"
-                  type="url"
-                  placeholder="https://instagram.com/yourrestaurant"
-                  value={instagramUrl}
-                  onChange={(e) => setInstagramUrl(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label
-                  htmlFor="facebookUrl"
-                  className="flex items-center gap-2"
-                >
-                  <Facebook className="h-4 w-4 text-blue-600" />
-                  Facebook
-                </Label>
-                <Input
-                  id="facebookUrl"
-                  type="url"
-                  placeholder="https://facebook.com/yourrestaurant"
-                  value={facebookUrl}
-                  onChange={(e) => setFacebookUrl(e.target.value)}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Owner Details */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Owner Information</CardTitle>
-              <CardDescription>Your personal account details</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="ownerName">Owner Name</Label>
                 <Input
                   id="ownerName"
                   value={ownerName}
                   disabled
-                  className="bg-muted"
+                  className="bg-muted text-sm"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Name cannot be changed after signup
-                </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email" className="text-sm">
+                  Email
+                </Label>
                 <Input
                   id="email"
                   value={user?.email || ""}
                   disabled
-                  className="bg-muted"
+                  className="bg-muted text-sm"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Email cannot be changed
-                </p>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Contact details cannot be changed after signup
+            </p>
+          </CardContent>
+        </Card>
 
-          {/* Actions */}
-          <div className="flex justify-between pb-8">
-            <Button
-              onClick={handleSave}
-              disabled={updateRestaurantMutation.isPending}
-            >
-              <Save className="mr-2 h-4 w-4" />
-              {updateRestaurantMutation.isPending
-                ? "Saving..."
-                : "Save Changes"}
-            </Button>
-          </div>
+        {/* Actions */}
+        <div className="flex justify-end pb-8">
+          <Button
+            onClick={handleSave}
+            disabled={updateRestaurantMutation.isPending}
+            className="w-full sm:w-auto"
+            size="lg"
+          >
+            <Save className="mr-2 h-4 w-4" />
+            {updateRestaurantMutation.isPending ? "Saving..." : "Save Changes"}
+          </Button>
         </div>
-      </main>
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
