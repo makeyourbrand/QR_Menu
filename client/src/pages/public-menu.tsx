@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRoute } from "wouter";
 import { Search, Instagram, Facebook } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -14,9 +14,8 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import type { Product } from "@/lib/supabase";
+import type { Product, Restaurant, Category } from "@/lib/supabase";
 
 // Veg/Non-Veg indicator component
 function VegIndicator({ isVeg }: { isVeg: boolean }) {
@@ -39,15 +38,47 @@ export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
   const restaurantId = params?.restaurantId || "";
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["publicMenu", restaurantId],
-    queryFn: () => api.getPublicMenu(restaurantId),
-    enabled: !!restaurantId,
-  });
+  const [data, setData] = useState<{
+    restaurant: Restaurant;
+    categories: Category[];
+    products: Product[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
   const [activeCategory, setActiveCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
+
+  useEffect(() => {
+    if (!restaurantId) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    api
+      .getPublicMenu(restaurantId)
+      .then((result) => {
+        setData(result);
+        setIsLoading(false);
+      })
+      .catch((err) => {
+        console.error("Failed to load menu:", err);
+        setError(err);
+        setIsLoading(false);
+      });
+  }, [restaurantId]);
+
+  if (!restaurantId) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold">Invalid menu link</h2>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -75,14 +106,21 @@ export default function PublicMenu() {
 
   const { restaurant, categories, products } = data;
 
-  // Filter products based on search
-  const filteredProducts = searchQuery
-    ? products.filter(
-        (p) =>
-          p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          p.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : products;
+  // Filter products based on search and diet preference
+  const filteredProducts = products.filter((p) => {
+    // Diet filter
+    if (dietFilter === "veg" && !p.is_veg) return false;
+    if (dietFilter === "nonveg" && p.is_veg) return false;
+
+    // Search filter
+    if (searchQuery) {
+      return (
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.description?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    return true;
+  });
 
   const scrollToCategory = (catId: string) => {
     setActiveCategory(catId);
@@ -178,7 +216,7 @@ export default function PublicMenu() {
       </div>
 
       {/* Search Bar */}
-      <div className="p-4">
+      <div className="p-4 space-y-3">
         <div className="relative">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
@@ -188,39 +226,83 @@ export default function PublicMenu() {
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
-      </div>
 
-      {/* Veg/Non-Veg Legend */}
-      {/* <div className="px-4 pb-2 flex items-center gap-4 text-sm text-muted-foreground">
-        <div className="flex items-center gap-1.5">
-          <VegIndicator isVeg={true} />
-          <span>Veg</span>
+        {/* Veg/Non-Veg Filter Toggle */}
+        <div className="flex items-center justify-center gap-1 p-1 bg-secondary/50 rounded-full">
+          <button
+            onClick={() => setDietFilter("all")}
+            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+              dietFilter === "all"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            All
+          </button>
+          <button
+            onClick={() => setDietFilter("veg")}
+            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+              dietFilter === "veg"
+                ? "bg-green-500 text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span
+              className={`w-2.5 h-2.5 rounded-full border-2 ${
+                dietFilter === "veg"
+                  ? "border-white bg-white"
+                  : "border-green-600 bg-green-600"
+              }`}
+            />
+            Veg
+          </button>
+          <button
+            onClick={() => setDietFilter("nonveg")}
+            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+              dietFilter === "nonveg"
+                ? "bg-red-500 text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span
+              className={`w-2.5 h-2.5 rounded-full border-2 ${
+                dietFilter === "nonveg"
+                  ? "border-white bg-white"
+                  : "border-red-600 bg-red-600"
+              }`}
+            />
+            Non-Veg
+          </button>
         </div>
-        <div className="flex items-center gap-1.5">
-          <VegIndicator isVeg={false} />
-          <span>Non-Veg</span>
-        </div>
-      </div> */}
+      </div>
 
       {/* Menu List */}
       <div className="px-4 space-y-8">
-        {searchQuery ? (
-          // Search Results
+        {searchQuery || dietFilter !== "all" ? (
+          // Filtered Results
           <section>
             <h2 className="text-xl font-bold font-heading mb-4">
-              Search Results ({filteredProducts.length})
+              {searchQuery
+                ? `Search Results`
+                : dietFilter === "veg"
+                ? "Vegetarian Items"
+                : "Non-Vegetarian Items"}{" "}
+              ({filteredProducts.length})
             </h2>
             <div className="space-y-4">
               {filteredProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
-                  No dishes found matching "{searchQuery}"
+                  {searchQuery
+                    ? `No dishes found matching "${searchQuery}"`
+                    : `No ${
+                        dietFilter === "veg" ? "vegetarian" : "non-vegetarian"
+                      } items available`}
                 </p>
               ) : (
                 filteredProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
-                    categories={categories}
                     onClick={() => setSelectedProduct(product)}
                   />
                 ))
@@ -229,29 +311,33 @@ export default function PublicMenu() {
           </section>
         ) : (
           // Category-wise listing
-          categories.map((category) => (
-            <section
-              key={category.id}
-              id={category.id}
-              className="scroll-mt-24"
-            >
-              <h2 className="text-xl font-bold font-heading mb-4">
-                {category.name}
-              </h2>
-              <div className="space-y-4">
-                {products
-                  .filter((p) => p.category_id === category.id)
-                  .map((product) => (
+          categories.map((category) => {
+            const categoryProducts = filteredProducts.filter(
+              (p) => p.category_id === category.id
+            );
+            if (categoryProducts.length === 0) return null;
+
+            return (
+              <section
+                key={category.id}
+                id={category.id}
+                className="scroll-mt-24"
+              >
+                <h2 className="text-xl font-bold font-heading mb-4">
+                  {category.name}
+                </h2>
+                <div className="space-y-4">
+                  {categoryProducts.map((product) => (
                     <ProductCard
                       key={product.id}
                       product={product}
-                      categories={categories}
                       onClick={() => setSelectedProduct(product)}
                     />
                   ))}
-              </div>
-            </section>
-          ))
+                </div>
+              </section>
+            );
+          })
         )}
       </div>
 
@@ -333,11 +419,9 @@ export default function PublicMenu() {
 // Product Card Component
 function ProductCard({
   product,
-  categories,
   onClick,
 }: {
   product: Product;
-  categories: { id: string; name: string }[];
   onClick: () => void;
 }) {
   return (

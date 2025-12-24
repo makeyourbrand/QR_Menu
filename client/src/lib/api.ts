@@ -201,7 +201,7 @@ export async function getPublicMenu(restaurantId: string): Promise<{
   
   return {
     restaurant: restaurantRes.data,
-    categories: categoriesRes.data,
-    products: productsRes.data,
+    categories: categoriesRes.data || [],
+    products: productsRes.data || [],
   };
 }
