@@ -15,6 +15,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  Gift,
+  ArrowRight,
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -28,7 +30,7 @@ declare global {
   }
 }
 
-const BASIC_PLAN_PRICE = 199; // ₹199 per month
+const BASIC_PLAN_PRICE = 199;
 
 export default function SubscriptionPage() {
   const { toast } = useToast();
@@ -36,7 +38,6 @@ export default function SubscriptionPage() {
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Fetch user's restaurant
   const { data: restaurants = [], isLoading } = useQuery({
     queryKey: ["restaurants"],
     queryFn: api.getMyRestaurants,
@@ -45,7 +46,6 @@ export default function SubscriptionPage() {
 
   const restaurant = restaurants[0];
 
-  // Calculate days remaining
   const getDaysRemaining = () => {
     if (!restaurant?.plan_end_date) return 0;
     const endDate = new Date(restaurant.plan_end_date);
@@ -58,9 +58,13 @@ export default function SubscriptionPage() {
   const daysRemaining = getDaysRemaining();
   const isActive = restaurant?.plan_type === "basic" && daysRemaining > 0;
   const isExpired = restaurant?.plan_type === "basic" && daysRemaining <= 0;
-  const isFirstTime = !restaurant?.plan_type;
+  const isFreeTrial =
+    isActive &&
+    (restaurant?.last_payment_amount === 0 ||
+      restaurant?.last_payment_amount === null);
+  const hasPaidBefore =
+    restaurant?.razorpay_payment_id && restaurant?.last_payment_amount > 0;
 
-  // Update subscription mutation
   const updateSubscriptionMutation = useMutation({
     mutationFn: (data: {
       plan_type: string;
@@ -73,7 +77,7 @@ export default function SubscriptionPage() {
       queryClient.invalidateQueries({ queryKey: ["restaurants"] });
       toast({
         title: "Payment Successful!",
-        description: "Your Basic plan is now active.",
+        description: "Your Basic plan has been renewed for 1 month.",
       });
     },
     onError: (error: any) => {
@@ -101,7 +105,6 @@ export default function SubscriptionPage() {
 
   const handlePayment = async () => {
     setIsProcessing(true);
-
     const scriptLoaded = await loadRazorpayScript();
     if (!scriptLoaded) {
       toast({
@@ -115,19 +118,23 @@ export default function SubscriptionPage() {
 
     const options = {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: BASIC_PLAN_PRICE * 100, // Amount in paise
+      amount: BASIC_PLAN_PRICE * 100,
       currency: "INR",
       name: "Digital Menu",
       description: "Basic Plan - Monthly Subscription",
       handler: function (response: any) {
-        // Payment successful
-        const today = new Date();
+        const startDate = new Date();
         const endDate = new Date();
+        if (isActive && restaurant?.plan_end_date) {
+          const currentEndDate = new Date(restaurant.plan_end_date);
+          if (currentEndDate > startDate) {
+            endDate.setTime(currentEndDate.getTime());
+          }
+        }
         endDate.setMonth(endDate.getMonth() + 1);
-
         updateSubscriptionMutation.mutate({
           plan_type: "basic",
-          plan_start_date: today.toISOString(),
+          plan_start_date: startDate.toISOString(),
           plan_end_date: endDate.toISOString(),
           razorpay_payment_id: response.razorpay_payment_id,
           last_payment_amount: BASIC_PLAN_PRICE,
@@ -138,16 +145,9 @@ export default function SubscriptionPage() {
         email: user?.email || "",
         name: user?.user_metadata?.owner_name || "",
       },
-      theme: {
-        color: "#7C3AED",
-      },
-      modal: {
-        ondismiss: function () {
-          setIsProcessing(false);
-        },
-      },
+      theme: { color: "#2C5F2D" },
+      modal: { ondismiss: () => setIsProcessing(false) },
     };
-
     const razorpay = new window.Razorpay(options);
     razorpay.open();
   };
@@ -175,7 +175,6 @@ export default function SubscriptionPage() {
       description="Manage your plan and payment details"
     >
       <div className="grid gap-4 md:gap-6 max-w-3xl">
-        {/* Current Plan Status */}
         <Card className="overflow-hidden">
           <CardHeader className="pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -183,7 +182,13 @@ export default function SubscriptionPage() {
                 <CardTitle className="text-lg">Current Plan</CardTitle>
                 <CardDescription>Your subscription status</CardDescription>
               </div>
-              {isActive && (
+              {isActive && isFreeTrial && (
+                <Badge className="bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] w-fit">
+                  <Gift className="h-3 w-3 mr-1" />
+                  Free Trial
+                </Badge>
+              )}
+              {isActive && !isFreeTrial && (
                 <Badge className="bg-green-500 hover:bg-green-600 w-fit">
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   Active
@@ -195,29 +200,42 @@ export default function SubscriptionPage() {
                   Expired
                 </Badge>
               )}
-              {isFirstTime && (
-                <Badge variant="secondary" className="w-fit">
-                  No Plan
-                </Badge>
-              )}
             </div>
           </CardHeader>
           <CardContent>
             {isActive ? (
               <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl border border-primary/20">
+                <div
+                  className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border ${
+                    isFreeTrial
+                      ? "bg-gradient-to-r from-[#2C5F2D]/5 to-[#2C5F2D]/10 border-[#2C5F2D]/20"
+                      : "bg-gradient-to-r from-green-50 to-emerald-50 border-green-200"
+                  }`}
+                >
                   <div>
-                    <h3 className="font-semibold text-lg">Basic Plan</h3>
-                    <p className="text-muted-foreground text-sm">₹199/month</p>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-lg">Basic Plan</h3>
+                      {isFreeTrial && (
+                        <span className="text-xs px-2 py-0.5 bg-[#2C5F2D]/10 text-[#2C5F2D] rounded-full font-medium">
+                          Free Trial
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                      {isFreeTrial ? "₹0 (First month free)" : "₹199/month"}
+                    </p>
                   </div>
                   <div className="text-left sm:text-right mt-3 sm:mt-0">
-                    <p className="text-3xl md:text-4xl font-bold text-primary">
+                    <p
+                      className={`text-3xl md:text-4xl font-bold ${
+                        isFreeTrial ? "text-[#2C5F2D]" : "text-green-600"
+                      }`}
+                    >
                       {daysRemaining}
                     </p>
                     <p className="text-sm text-muted-foreground">days left</p>
                   </div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3 md:gap-4">
                   <div className="p-3 md:p-4 bg-secondary/50 rounded-xl">
                     <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -231,15 +249,32 @@ export default function SubscriptionPage() {
                   <div className="p-3 md:p-4 bg-secondary/50 rounded-xl">
                     <div className="flex items-center gap-2 text-muted-foreground mb-1">
                       <Clock className="h-4 w-4" />
-                      <span className="text-xs md:text-sm">Expires</span>
+                      <span className="text-xs md:text-sm">
+                        {isFreeTrial ? "Trial Ends" : "Renews"}
+                      </span>
                     </div>
                     <p className="font-medium text-sm md:text-base">
                       {formatDate(restaurant.plan_end_date)}
                     </p>
                   </div>
                 </div>
-
-                {daysRemaining <= 7 && (
+                {isFreeTrial && daysRemaining <= 7 && (
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-amber-800 font-medium">
+                          Your free trial ends in {daysRemaining} days
+                        </p>
+                        <p className="text-amber-700 text-sm mt-1">
+                          Subscribe now at ₹199/month to continue using all
+                          features.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {!isFreeTrial && daysRemaining <= 7 && (
                   <div className="p-3 md:p-4 bg-amber-50 border border-amber-200 rounded-xl">
                     <p className="text-amber-800 text-sm">
                       ⚠️ Your plan expires soon. Renew now to avoid service
@@ -266,13 +301,12 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
-        {/* Basic Plan Card */}
-        <Card className="border-primary/50 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/20">
+        <Card className="border-[#2C5F2D]/30 overflow-hidden">
+          <div className="bg-gradient-to-r from-[#2C5F2D]/10 to-[#2C5F2D]/5 px-4 py-2 border-b border-[#2C5F2D]/20">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium text-primary">
-                Recommended
+              <Sparkles className="h-4 w-4 text-[#2C5F2D]" />
+              <span className="text-sm font-medium text-[#2C5F2D]">
+                {isFreeTrial ? "Continue After Trial" : "Recommended"}
               </span>
             </div>
           </div>
@@ -281,11 +315,13 @@ export default function SubscriptionPage() {
               <div>
                 <CardTitle className="text-lg md:text-xl">Basic Plan</CardTitle>
                 <CardDescription>
-                  Everything you need to get started
+                  Everything you need for your digital menu
                 </CardDescription>
               </div>
               <div className="text-left sm:text-right">
-                <p className="text-2xl md:text-3xl font-bold">₹199</p>
+                <p className="text-2xl md:text-3xl font-bold text-[#2C5F2D]">
+                  ₹199
+                </p>
                 <p className="text-sm text-muted-foreground">/month</p>
               </div>
             </div>
@@ -293,37 +329,40 @@ export default function SubscriptionPage() {
           <CardContent className="space-y-4">
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
               {[
-                "Up to 8 menu categories",
+                "1 QR Code Menu",
                 "Unlimited menu items",
-                "QR code customization",
-                "Digital menu for customers",
+                "Add food photos",
+                "Availability toggles",
                 "Restaurant branding",
-                "Social media integration",
+                "Social media links",
                 "Veg/Non-veg indicators",
+                "Edit anytime",
               ].map((feature, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-[#2C5F2D] shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
             </ul>
-
-            {isFirstTime && (
-              <div className="p-3 bg-green-50 border border-green-200 rounded-xl">
-                <p className="text-green-800 text-sm font-medium">
-                  🎉 First month FREE! Pay ₹0 today.
-                </p>
-              </div>
-            )}
-
-            {isActive ? (
-              <Button className="w-full" size="lg" disabled variant="secondary">
-                <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" />
-                Plan Active ({daysRemaining} days left)
+            {isActive && !isFreeTrial ? (
+              <Button
+                className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
+                size="lg"
+                onClick={handlePayment}
+                disabled={isProcessing || updateSubscriptionMutation.isPending}
+              >
+                {isProcessing ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    Extend Plan (+1 Month)
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
               </Button>
             ) : (
               <Button
-                className="w-full"
+                className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white shadow-lg shadow-[#2C5F2D]/20"
                 size="lg"
                 onClick={handlePayment}
                 disabled={isProcessing || updateSubscriptionMutation.isPending}
@@ -331,19 +370,25 @@ export default function SubscriptionPage() {
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isProcessing
                   ? "Processing..."
-                  : isFirstTime
-                  ? "Start Free Trial"
-                  : "Subscribe Now"}
+                  : isFreeTrial
+                  ? "Subscribe Now - ₹199/month"
+                  : "Renew Subscription"}
               </Button>
+            )}
+            {isFreeTrial && (
+              <p className="text-center text-xs text-muted-foreground">
+                Your free trial continues until{" "}
+                {formatDate(restaurant.plan_end_date)}. Subscribe anytime for
+                uninterrupted service.
+              </p>
             )}
           </CardContent>
         </Card>
 
-        {/* Payment History */}
-        {restaurant.razorpay_payment_id && (
+        {hasPaidBefore && (
           <Card>
             <CardHeader className="pb-4">
-              <CardTitle className="text-lg">Last Payment</CardTitle>
+              <CardTitle className="text-lg">Payment History</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
@@ -358,7 +403,7 @@ export default function SubscriptionPage() {
                     ₹{restaurant.last_payment_amount || BASIC_PLAN_PRICE}
                   </p>
                   <p className="text-[10px] md:text-xs text-muted-foreground">
-                    ID: {restaurant.razorpay_payment_id.slice(0, 12)}...
+                    ID: {restaurant.razorpay_payment_id?.slice(0, 12)}...
                   </p>
                 </div>
               </div>

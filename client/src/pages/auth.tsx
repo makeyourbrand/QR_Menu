@@ -159,11 +159,20 @@ export default function AuthPage() {
       if (authError) throw authError;
 
       if (authData.user && authData.session) {
+        // Calculate free trial dates (1 month free)
+        const today = new Date();
+        const trialEndDate = new Date();
+        trialEndDate.setMonth(trialEndDate.getMonth() + 1);
+
         const { error: restaurantError } = await supabase
           .from("restaurants")
           .insert({
             owner_id: authData.user.id,
             name: restaurantName,
+            plan_type: "basic",
+            plan_start_date: today.toISOString(),
+            plan_end_date: trialEndDate.toISOString(),
+            last_payment_amount: 0, // Free trial
           });
 
         if (restaurantError) {
@@ -172,7 +181,7 @@ export default function AuthPage() {
 
         toast({
           title: "Account created!",
-          description: "Welcome! Redirecting to dashboard...",
+          description: "Your free 1-month trial has started. Welcome!",
         });
 
         setTimeout(() => {

@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "./supabase";
+import { queryClient } from "./queryClient";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -35,10 +36,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Listen for auth changes
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+
+      // Clear all cached data when user signs in or out
+      if (
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT" ||
+        event === "TOKEN_REFRESHED"
+      ) {
+        queryClient.clear();
+      }
     });
 
     return () => subscription.unsubscribe();
