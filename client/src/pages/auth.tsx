@@ -29,7 +29,10 @@ import {
   Coffee,
   UtensilsCrossed,
   Star,
+  ArrowLeft,
 } from "lucide-react";
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 export default function AuthPage() {
   const [, setLocation] = useLocation();
@@ -47,6 +50,11 @@ export default function AuthPage() {
   const [ownerName, setOwnerName] = useState("");
   const [restaurantName, setRestaurantName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  // OTP verification state
+  const [showOtpInput, setShowOtpInput] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpEmail, setOtpEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
 
@@ -144,62 +152,129 @@ export default function AuthPage() {
 
     setLoading(true);
     try {
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
-          data: {
-            owner_name: ownerName,
-            restaurant_name: restaurantName,
-          },
-        },
+      // Send OTP via Edge Function
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          ownerName,
+          restaurantName,
+          password,
+        }),
       });
 
-      if (authError) throw authError;
+      const data = await response.json();
 
-      if (authData.user && authData.session) {
-        // Calculate free trial dates (1 month free)
-        const today = new Date();
-        const trialEndDate = new Date();
-        trialEndDate.setMonth(trialEndDate.getMonth() + 1);
-
-        const { error: restaurantError } = await supabase
-          .from("restaurants")
-          .insert({
-            owner_id: authData.user.id,
-            name: restaurantName,
-            plan_type: "basic",
-            plan_start_date: today.toISOString(),
-            plan_end_date: trialEndDate.toISOString(),
-            last_payment_amount: 0, // Free trial
-          });
-
-        if (restaurantError) {
-          console.error("Restaurant creation error:", restaurantError);
-        }
-
-        toast({
-          title: "Account created!",
-          description: "Your free 1-month trial has started. Welcome!",
-        });
-
-        setTimeout(() => {
-          setLocation("/dashboard");
-        }, 500);
-      } else if (authData.user && !authData.session) {
-        toast({
-          title: "Check your email",
-          description:
-            "We sent you a confirmation link. Please verify your email to continue.",
-        });
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to send OTP");
       }
+
+      setOtpEmail(email);
+      setShowOtpInput(true);
+      toast({
+        title: "OTP Sent!",
+        description: "Please check your email for the verification code.",
+      });
     } catch (error: any) {
       console.error("Signup error:", error);
       toast({
         title: "Sign up failed",
+        description: error.message || "Failed to send OTP. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!otpCode || otpCode.length !== 6) {
+      toast({
+        title: "Invalid OTP",
+        description: "Please enter the 6-digit code sent to your email.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/verify-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: otpEmail,
+          otpCode,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to verify OTP");
+      }
+
+      // Auto-login with the credentials
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      });
+
+      if (signInError) {
+        throw signInError;
+      }
+
+      toast({
+        title: "Welcome!",
         description:
-          error.message || "Failed to create account. Please try again.",
+          "Your account is ready. Your free 1-month trial has started!",
+      });
+
+      // Redirect to dashboard
+      setLocation("/dashboard");
+    } catch (error: any) {
+      console.error("OTP verification error:", error);
+      toast({
+        title: "Verification failed",
+        description: error.message || "Invalid or expired OTP.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/send-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: otpEmail,
+          ownerName,
+          restaurantName,
+          password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to resend OTP");
+      }
+
+      toast({
+        title: "OTP Resent!",
+        description: "A new verification code has been sent to your email.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Failed to resend",
+        description: error.message,
         variant: "destructive",
       });
     } finally {
@@ -292,124 +367,206 @@ export default function AuthPage() {
 
               <AnimatePresence mode="wait">
                 {isRegister ? (
-                  <motion.form
-                    key="register"
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    transition={{ duration: 0.3 }}
-                    onSubmit={handleSignUp}
-                  >
-                    <CardContent className="grid gap-4">
-                      <div className="grid gap-2">
-                        <Label htmlFor="ownerName" className="text-stone-700">
-                          Your Name
-                        </Label>
-                        <Input
-                          id="ownerName"
-                          type="text"
-                          placeholder="John Doe"
-                          value={ownerName}
-                          onChange={(e) => setOwnerName(e.target.value)}
-                          disabled={loading}
-                          required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label
-                          htmlFor="restaurantName"
-                          className="text-stone-700"
+                  showOtpInput ? (
+                    <motion.form
+                      key="otp"
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      transition={{ duration: 0.3 }}
+                      onSubmit={handleVerifyOtp}
+                    >
+                      <CardContent className="grid gap-4">
+                        <div className="text-center mb-2">
+                          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-[#2C5F2D]/10 mb-4">
+                            <Shield className="h-8 w-8 text-[#2C5F2D]" />
+                          </div>
+                          <p className="text-stone-600">
+                            We sent a 6-digit code to
+                          </p>
+                          <p className="font-semibold text-stone-900">
+                            {otpEmail}
+                          </p>
+                        </div>
+                        <div className="grid gap-2">
+                          <Label
+                            htmlFor="otpCode"
+                            className="text-stone-700 text-center"
+                          >
+                            Enter Verification Code
+                          </Label>
+                          <Input
+                            id="otpCode"
+                            type="text"
+                            placeholder="000000"
+                            value={otpCode}
+                            onChange={(e) =>
+                              setOtpCode(
+                                e.target.value.replace(/\D/g, "").slice(0, 6)
+                              )
+                            }
+                            disabled={loading}
+                            required
+                            maxLength={6}
+                            className="h-14 text-center text-2xl tracking-[0.5em] font-mono bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                      </CardContent>
+                      <CardFooter className="flex flex-col gap-4 pt-2">
+                        <Button
+                          type="submit"
+                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                          disabled={loading || otpCode.length !== 6}
                         >
-                          Restaurant Name
-                        </Label>
-                        <Input
-                          id="restaurantName"
-                          type="text"
-                          placeholder="My Amazing Restaurant"
-                          value={restaurantName}
-                          onChange={(e) => setRestaurantName(e.target.value)}
-                          disabled={loading}
-                          required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="signupEmail" className="text-stone-700">
-                          Email
-                        </Label>
-                        <Input
-                          id="signupEmail"
-                          type="email"
-                          placeholder="john@restaurant.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          disabled={loading}
-                          required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label
-                          htmlFor="signupPassword"
-                          className="text-stone-700"
-                        >
-                          Password
-                        </Label>
-                        <Input
-                          id="signupPassword"
-                          type="password"
-                          placeholder="At least 6 characters"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          disabled={loading}
-                          required
-                          minLength={6}
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label
-                          htmlFor="confirmPassword"
-                          className="text-stone-700"
-                        >
-                          Confirm Password
-                        </Label>
-                        <Input
-                          id="confirmPassword"
-                          type="password"
-                          placeholder="Confirm your password"
-                          value={confirmPassword}
-                          onChange={(e) => setConfirmPassword(e.target.value)}
-                          disabled={loading}
-                          required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
-                      </div>
-                    </CardContent>
-                    <CardFooter className="flex flex-col gap-4 pt-2">
-                      <Button
-                        type="submit"
-                        className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
-                        disabled={loading}
-                      >
-                        {loading ? "Creating account..." : "Create Account"}
-                        {!loading && (
-                          <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                        )}
-                      </Button>
+                          {loading ? "Verifying..." : "Verify & Create Account"}
+                          {!loading && (
+                            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                          )}
+                        </Button>
 
-                      <div className="text-center text-sm text-stone-500">
-                        Already have an account?{" "}
-                        <span
-                          onClick={switchToLogin}
-                          className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                        <div className="flex items-center justify-between w-full text-sm">
+                          <button
+                            type="button"
+                            onClick={() => setShowOtpInput(false)}
+                            className="text-stone-500 hover:text-stone-700 flex items-center gap-1"
+                          >
+                            <ArrowLeft className="h-4 w-4" />
+                            Back
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleResendOtp}
+                            disabled={loading}
+                            className="text-[#2C5F2D] font-semibold hover:underline disabled:opacity-50"
+                          >
+                            Resend Code
+                          </button>
+                        </div>
+                      </CardFooter>
+                    </motion.form>
+                  ) : (
+                    <motion.form
+                      key="register"
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      transition={{ duration: 0.3 }}
+                      onSubmit={handleSignUp}
+                    >
+                      <CardContent className="grid gap-4">
+                        <div className="grid gap-2">
+                          <Label htmlFor="ownerName" className="text-stone-700">
+                            Your Name
+                          </Label>
+                          <Input
+                            id="ownerName"
+                            type="text"
+                            placeholder="John Doe"
+                            value={ownerName}
+                            onChange={(e) => setOwnerName(e.target.value)}
+                            disabled={loading}
+                            required
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label
+                            htmlFor="restaurantName"
+                            className="text-stone-700"
+                          >
+                            Restaurant Name
+                          </Label>
+                          <Input
+                            id="restaurantName"
+                            type="text"
+                            placeholder="My Amazing Restaurant"
+                            value={restaurantName}
+                            onChange={(e) => setRestaurantName(e.target.value)}
+                            disabled={loading}
+                            required
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label
+                            htmlFor="signupEmail"
+                            className="text-stone-700"
+                          >
+                            Email
+                          </Label>
+                          <Input
+                            id="signupEmail"
+                            type="email"
+                            placeholder="john@restaurant.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            disabled={loading}
+                            required
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label
+                            htmlFor="signupPassword"
+                            className="text-stone-700"
+                          >
+                            Password
+                          </Label>
+                          <Input
+                            id="signupPassword"
+                            type="password"
+                            placeholder="At least 6 characters"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={loading}
+                            required
+                            minLength={6}
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label
+                            htmlFor="confirmPassword"
+                            className="text-stone-700"
+                          >
+                            Confirm Password
+                          </Label>
+                          <Input
+                            id="confirmPassword"
+                            type="password"
+                            placeholder="Confirm your password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            disabled={loading}
+                            required
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          />
+                        </div>
+                      </CardContent>
+                      <CardFooter className="flex flex-col gap-4 pt-2">
+                        <Button
+                          type="submit"
+                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                          disabled={loading}
                         >
-                          Sign in
-                        </span>
-                      </div>
-                    </CardFooter>
-                  </motion.form>
+                          {loading ? "Creating account..." : "Create Account"}
+                          {!loading && (
+                            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                          )}
+                        </Button>
+
+                        <div className="text-center text-sm text-stone-500">
+                          Already have an account?{" "}
+                          <span
+                            onClick={switchToLogin}
+                            className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                          >
+                            Sign in
+                          </span>
+                        </div>
+                      </CardFooter>
+                    </motion.form>
+                  )
                 ) : (
                   <motion.form
                     key="login"
