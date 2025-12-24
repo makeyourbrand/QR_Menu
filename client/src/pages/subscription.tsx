@@ -30,13 +30,30 @@ declare global {
   }
 }
 
-const BASIC_PLAN_PRICE = 199;
+const BASIC_PLAN_MONTHLY_PRICE = 199;
+const YEARLY_DISCOUNT_PERCENT = 20;
+const BASIC_PLAN_YEARLY_PRICE = Math.round(
+  BASIC_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
+);
+
+// Check if current year is a leap year
+const isLeapYear = (year: number): boolean => {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+};
+
+const getDaysInYear = (): number => {
+  const currentYear = new Date().getFullYear();
+  return isLeapYear(currentYear) ? 366 : 365;
+};
+
+type BillingCycle = "monthly" | "yearly";
 
 export default function SubscriptionPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
 
   const { data: restaurants = [], isLoading } = useQuery({
     queryKey: ["restaurants"],
@@ -73,11 +90,15 @@ export default function SubscriptionPage() {
       razorpay_payment_id: string;
       last_payment_amount: number;
     }) => api.updateRestaurant(restaurant.id, data),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+      const isYearlyPayment =
+        variables.last_payment_amount === BASIC_PLAN_YEARLY_PRICE;
       toast({
         title: "Payment Successful!",
-        description: "Your Basic plan has been renewed for 1 month.",
+        description: `Your Basic plan has been renewed for ${
+          isYearlyPayment ? "1 year" : "1 month"
+        }.`,
       });
     },
     onError: (error: any) => {
@@ -116,12 +137,20 @@ export default function SubscriptionPage() {
       return;
     }
 
+    const isYearly = billingCycle === "yearly";
+    const amount = isYearly
+      ? BASIC_PLAN_YEARLY_PRICE
+      : BASIC_PLAN_MONTHLY_PRICE;
+    const description = isYearly
+      ? "Basic Plan - Yearly Subscription (20% off)"
+      : "Basic Plan - Monthly Subscription";
+
     const options = {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: BASIC_PLAN_PRICE * 100,
+      amount: amount * 100,
       currency: "INR",
       name: "Digital Menu",
-      description: "Basic Plan - Monthly Subscription",
+      description,
       handler: function (response: any) {
         const startDate = new Date();
         const endDate = new Date();
@@ -131,13 +160,21 @@ export default function SubscriptionPage() {
             endDate.setTime(currentEndDate.getTime());
           }
         }
-        endDate.setMonth(endDate.getMonth() + 1);
+
+        if (isYearly) {
+          // Add days based on leap year
+          const daysToAdd = getDaysInYear();
+          endDate.setDate(endDate.getDate() + daysToAdd);
+        } else {
+          endDate.setMonth(endDate.getMonth() + 1);
+        }
+
         updateSubscriptionMutation.mutate({
           plan_type: "basic",
           plan_start_date: startDate.toISOString(),
           plan_end_date: endDate.toISOString(),
           razorpay_payment_id: response.razorpay_payment_id,
-          last_payment_amount: BASIC_PLAN_PRICE,
+          last_payment_amount: amount,
         });
         setIsProcessing(false);
       },
@@ -311,18 +348,81 @@ export default function SubscriptionPage() {
             </div>
           </div>
           <CardHeader className="pb-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-lg md:text-xl">Basic Plan</CardTitle>
-                <CardDescription>
-                  Everything you need for your digital menu
-                </CardDescription>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-lg md:text-xl">
+                    Basic Plan
+                  </CardTitle>
+                  <CardDescription>
+                    Everything you need for your digital menu
+                  </CardDescription>
+                </div>
               </div>
-              <div className="text-left sm:text-right">
-                <p className="text-2xl md:text-3xl font-bold text-[#2C5F2D]">
-                  ₹199
-                </p>
-                <p className="text-sm text-muted-foreground">/month</p>
+
+              {/* Billing Cycle Toggle */}
+              <div className="flex items-center justify-center p-1 bg-secondary/50 rounded-full max-w-xs mx-auto w-full">
+                <button
+                  onClick={() => setBillingCycle("monthly")}
+                  className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    billingCycle === "monthly"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setBillingCycle("yearly")}
+                  className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+                    billingCycle === "yearly"
+                      ? "bg-[#2C5F2D] text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Yearly
+                  <span
+                    className={`text-xs px-1.5 py-0.5 rounded-full ${
+                      billingCycle === "yearly"
+                        ? "bg-white/20 text-white"
+                        : "bg-green-100 text-green-700"
+                    }`}
+                  >
+                    -20%
+                  </span>
+                </button>
+              </div>
+
+              {/* Price Display */}
+              <div className="text-center">
+                {billingCycle === "yearly" ? (
+                  <div>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-lg text-muted-foreground line-through">
+                        ₹{BASIC_PLAN_MONTHLY_PRICE * 12}
+                      </span>
+                      <span className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
+                        ₹{BASIC_PLAN_YEARLY_PRICE}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      per year (₹{Math.round(BASIC_PLAN_YEARLY_PRICE / 12)}
+                      /month)
+                    </p>
+                    <p className="text-xs text-green-600 font-medium mt-1">
+                      Save ₹
+                      {BASIC_PLAN_MONTHLY_PRICE * 12 - BASIC_PLAN_YEARLY_PRICE}{" "}
+                      with yearly billing
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
+                      ₹{BASIC_PLAN_MONTHLY_PRICE}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">/month</p>
+                  </div>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -355,7 +455,8 @@ export default function SubscriptionPage() {
                   "Processing..."
                 ) : (
                   <>
-                    Extend Plan (+1 Month)
+                    Extend Plan (+
+                    {billingCycle === "yearly" ? "1 Year" : "1 Month"})
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </>
                 )}
@@ -371,7 +472,11 @@ export default function SubscriptionPage() {
                 {isProcessing
                   ? "Processing..."
                   : isFreeTrial
-                  ? "Subscribe Now - ₹199/month"
+                  ? `Subscribe Now - ₹${
+                      billingCycle === "yearly"
+                        ? BASIC_PLAN_YEARLY_PRICE + "/year"
+                        : BASIC_PLAN_MONTHLY_PRICE + "/month"
+                    }`
                   : "Renew Subscription"}
               </Button>
             )}

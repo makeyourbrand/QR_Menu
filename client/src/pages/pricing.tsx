@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
+import { useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -25,7 +26,17 @@ const fadeInUp = {
   animate: { opacity: 1, y: 0 },
 };
 
+const MONTHLY_PRICE = 199;
+const YEARLY_DISCOUNT = 20;
+const YEARLY_PRICE = Math.round(
+  MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
+);
+
 export default function PricingPage() {
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
+    "monthly"
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col overflow-hidden">
       <Navbar />
@@ -66,6 +77,46 @@ export default function PricingPage() {
               Start for free, upgrade as you grow. No hidden fees, cancel
               anytime.
             </p>
+
+            {/* Billing Cycle Toggle */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="flex items-center justify-center mt-8"
+            >
+              <div className="flex items-center p-1.5 bg-stone-100 rounded-full">
+                <button
+                  onClick={() => setBillingCycle("monthly")}
+                  className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${
+                    billingCycle === "monthly"
+                      ? "bg-white text-stone-900 shadow-md"
+                      : "text-stone-500 hover:text-stone-700"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setBillingCycle("yearly")}
+                  className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
+                    billingCycle === "yearly"
+                      ? "bg-[#2C5F2D] text-white shadow-md"
+                      : "text-stone-500 hover:text-stone-700"
+                  }`}
+                >
+                  Yearly
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-full ${
+                      billingCycle === "yearly"
+                        ? "bg-white/20 text-white"
+                        : "bg-green-100 text-green-700"
+                    }`}
+                  >
+                    Save 20%
+                  </span>
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
 
           {/* Pricing Cards */}
@@ -79,12 +130,22 @@ export default function PricingPage() {
               <PricingCard
                 title="Basic"
                 icon={<Zap className="h-5 w-5" />}
-                price="₹199"
-                period="/month"
+                price={
+                  billingCycle === "yearly"
+                    ? `₹${YEARLY_PRICE}`
+                    : `₹${MONTHLY_PRICE}`
+                }
+                originalPrice={
+                  billingCycle === "yearly"
+                    ? `₹${MONTHLY_PRICE * 12}`
+                    : undefined
+                }
+                period={billingCycle === "yearly" ? "/year" : "/month"}
                 description="Perfect for small cafes getting started with digital menus."
                 buttonText="Get Started Free"
                 highlighted={false}
                 comingSoon={false}
+                billingCycle={billingCycle}
                 features={[
                   "1 QR Code Menu",
                   "Edit items anytime",
@@ -111,12 +172,20 @@ export default function PricingPage() {
               <PricingCard
                 title="Standard"
                 icon={<Star className="h-5 w-5" />}
-                price="₹250"
-                period="/month"
+                price={
+                  billingCycle === "yearly"
+                    ? `₹${Math.round(250 * 12 * 0.8)}`
+                    : "₹250"
+                }
+                originalPrice={
+                  billingCycle === "yearly" ? `₹${250 * 12}` : undefined
+                }
+                period={billingCycle === "yearly" ? "/year" : "/month"}
                 description="For growing restaurants needing more control and features."
                 buttonText="Coming Soon"
                 highlighted={true}
                 comingSoon={true}
+                billingCycle={billingCycle}
                 features={[
                   "Everything in Basic",
                   "Multiple QR Menus",
@@ -141,12 +210,20 @@ export default function PricingPage() {
               <PricingCard
                 title="Pro"
                 icon={<Crown className="h-5 w-5" />}
-                price="₹499"
-                period="/month"
+                price={
+                  billingCycle === "yearly"
+                    ? `₹${Math.round(499 * 12 * 0.8)}`
+                    : "₹499"
+                }
+                originalPrice={
+                  billingCycle === "yearly" ? `₹${499 * 12}` : undefined
+                }
+                period={billingCycle === "yearly" ? "/year" : "/month"}
                 description="Complete solution for established venues and chains."
                 buttonText="Coming Soon"
                 highlighted={false}
                 comingSoon={true}
+                billingCycle={billingCycle}
                 features={[
                   "Everything in Standard",
                   "Custom options for specific needs",
@@ -250,28 +327,32 @@ function PricingCard({
   title,
   icon,
   price,
+  originalPrice,
   period,
   description,
   buttonText,
   highlighted,
   comingSoon,
+  billingCycle,
   features,
   missingFeatures,
 }: {
   title: string;
   icon: React.ReactNode;
   price: string;
+  originalPrice?: string;
   period: string;
   description: string;
   buttonText: string;
   highlighted: boolean;
   comingSoon: boolean;
+  billingCycle: "monthly" | "yearly";
   features: string[];
   missingFeatures: string[];
 }) {
   return (
     <div
-      className={`relative rounded-2xl p-8 flex flex-col h-full transition-all duration-300 hover:-translate-y-1 ${
+      className={`relative rounded-2xl p-6 md:p-8 flex flex-col h-full transition-all duration-300 hover:-translate-y-1 ${
         highlighted
           ? "bg-gradient-to-br from-stone-900 via-stone-800 to-stone-900 text-white shadow-2xl shadow-stone-900/30 scale-[1.02] border border-stone-700"
           : "bg-white text-stone-800 border border-stone-200 shadow-lg hover:shadow-xl"
@@ -296,7 +377,7 @@ function PricingCard({
       )}
 
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6 md:mb-8">
         <div className="flex items-center gap-2 mb-4">
           <div
             className={`h-10 w-10 rounded-xl flex items-center justify-center ${
@@ -310,17 +391,41 @@ function PricingCard({
           <h3 className="text-xl font-bold font-heading">{title}</h3>
         </div>
 
-        <div className="flex items-baseline gap-1 mb-3">
-          <span className="text-5xl font-bold tracking-tight">{price}</span>
-          {period && (
+        <div className="flex flex-col items-start gap-1 mb-3">
+          <div className="flex items-baseline gap-2">
+            {originalPrice && (
+              <span
+                className={`text-lg line-through ${
+                  highlighted ? "text-stone-500" : "text-stone-400"
+                }`}
+              >
+                {originalPrice}
+              </span>
+            )}
+            <span className="text-4xl md:text-5xl font-bold tracking-tight">
+              {price}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
             <span
-              className={`text-base ${
+              className={`text-sm ${
                 highlighted ? "text-stone-400" : "text-stone-500"
               }`}
             >
               {period}
             </span>
-          )}
+            {billingCycle === "yearly" && (
+              <span
+                className={`text-xs px-2 py-0.5 rounded-full ${
+                  highlighted
+                    ? "bg-green-500/20 text-green-300"
+                    : "bg-green-100 text-green-700"
+                }`}
+              >
+                Save 20%
+              </span>
+            )}
+          </div>
         </div>
         <p
           className={`text-sm leading-relaxed ${
