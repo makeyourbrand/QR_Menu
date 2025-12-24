@@ -10,12 +10,21 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Save, Instagram, Facebook, ImageIcon } from "lucide-react";
-import { useState, useEffect } from "react";
+import {
+  Save,
+  Instagram,
+  Facebook,
+  ImageIcon,
+  Upload,
+  X,
+  Link as LinkIcon,
+} from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -31,6 +40,15 @@ export default function ProfilePage() {
   const [bannerPreview, setBannerPreview] = useState("");
   const [instagramUrl, setInstagramUrl] = useState("");
   const [facebookUrl, setFacebookUrl] = useState("");
+  const [logoInputMode, setLogoInputMode] = useState<"url" | "upload">("url");
+  const [bannerInputMode, setBannerInputMode] = useState<"url" | "upload">(
+    "url"
+  );
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+
+  const logoFileRef = useRef<HTMLInputElement>(null);
+  const bannerFileRef = useRef<HTMLInputElement>(null);
 
   // Fetch user's restaurant
   const { data: restaurants = [], isLoading } = useQuery({
@@ -94,6 +112,133 @@ export default function ProfilePage() {
     setBannerPreview(url);
   };
 
+  const uploadFile = async (
+    file: File,
+    type: "logo" | "banner"
+  ): Promise<string> => {
+    if (!user) throw new Error("Not authenticated");
+
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${type}-${Date.now()}.${fileExt}`;
+    const filePath = `${user.id}/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("brand-assets")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage
+      .from("brand-assets")
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  };
+
+  const handleLogoFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload an image file (JPEG, PNG, WebP, or GIF)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingLogo(true);
+    try {
+      const url = await uploadFile(file, "logo");
+      setLogoUrl(url);
+      setLogoPreview(url);
+      toast({
+        title: "Logo uploaded",
+        description: "Your logo has been uploaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload logo",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingLogo(false);
+      if (logoFileRef.current) logoFileRef.current.value = "";
+    }
+  };
+
+  const handleBannerFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Invalid file type",
+        description: "Please upload an image file (JPEG, PNG, WebP, or GIF)",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate file size (5MB max)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File too large",
+        description: "Please upload an image smaller than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploadingBanner(true);
+    try {
+      const url = await uploadFile(file, "banner");
+      setBannerUrl(url);
+      setBannerPreview(url);
+      toast({
+        title: "Banner uploaded",
+        description: "Your banner has been uploaded successfully",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload banner",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploadingBanner(false);
+      if (bannerFileRef.current) bannerFileRef.current.value = "";
+    }
+  };
+
+  const clearLogo = () => {
+    setLogoUrl("");
+    setLogoPreview("");
+  };
+
+  const clearBanner = () => {
+    setBannerUrl("");
+    setBannerPreview("");
+  };
+
   const handleSave = () => {
     if (!restaurantName.trim()) {
       toast({
@@ -148,12 +293,20 @@ export default function ProfilePage() {
             {/* Banner Preview */}
             <div className="relative w-full h-32 sm:h-40 md:h-48 rounded-xl overflow-hidden bg-gradient-to-r from-secondary to-secondary/50 border">
               {bannerPreview ? (
-                <img
-                  src={bannerPreview}
-                  alt="Banner preview"
-                  className="w-full h-full object-cover"
-                  onError={() => setBannerPreview("")}
-                />
+                <>
+                  <img
+                    src={bannerPreview}
+                    alt="Banner preview"
+                    className="w-full h-full object-cover"
+                    onError={() => setBannerPreview("")}
+                  />
+                  <button
+                    onClick={clearBanner}
+                    className="absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-black/70 rounded-full text-white transition-colors"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </>
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                   <div className="text-center">
@@ -163,22 +316,83 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="bannerUrl" className="text-sm">
-                Banner Image URL
-              </Label>
-              <Input
-                id="bannerUrl"
-                type="url"
-                placeholder="https://example.com/banner.jpg"
-                value={bannerUrl}
-                onChange={handleBannerChange}
-                className="text-sm"
-              />
-              <p className="text-xs text-muted-foreground">
-                Recommended size: 1200x400 pixels
-              </p>
+
+            {/* Input Mode Toggle */}
+            <div className="flex items-center gap-2 p-1 bg-secondary/50 rounded-lg w-fit">
+              <button
+                onClick={() => setBannerInputMode("upload")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                  bannerInputMode === "upload"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Upload
+              </button>
+              <button
+                onClick={() => setBannerInputMode("url")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                  bannerInputMode === "url"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LinkIcon className="h-3.5 w-3.5" />
+                URL
+              </button>
             </div>
+
+            {bannerInputMode === "upload" ? (
+              <div className="space-y-2">
+                <input
+                  ref={bannerFileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={handleBannerFileChange}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => bannerFileRef.current?.click()}
+                  disabled={isUploadingBanner}
+                  className="w-full h-12"
+                >
+                  {isUploadingBanner ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Choose Banner Image
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Max 5MB. Recommended size: 1200x400 pixels
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="bannerUrl" className="text-sm">
+                  Banner Image URL
+                </Label>
+                <Input
+                  id="bannerUrl"
+                  type="url"
+                  placeholder="https://example.com/banner.jpg"
+                  value={bannerUrl}
+                  onChange={handleBannerChange}
+                  className="text-sm"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Recommended size: 1200x400 pixels
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -190,28 +404,102 @@ export default function ProfilePage() {
               Add a logo to make your menu more recognizable
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
-            <Avatar className="h-20 w-20 md:h-24 md:w-24 shrink-0">
-              <AvatarImage src={logoPreview} alt={restaurantName} />
-              <AvatarFallback className="text-xl md:text-2xl bg-primary text-primary-foreground">
-                {getInitials(restaurantName || "R")}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 space-y-2 w-full">
-              <Label htmlFor="logoUrl" className="text-sm">
-                Logo URL
-              </Label>
-              <Input
-                id="logoUrl"
-                type="url"
-                placeholder="https://example.com/logo.png"
-                value={logoUrl}
-                onChange={handleLogoChange}
-                className="text-sm"
-              />
-              <p className="text-xs text-muted-foreground">
-                Enter a URL to your restaurant logo image
-              </p>
+          <CardContent className="space-y-4">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <div className="relative">
+                <Avatar className="h-20 w-20 md:h-24 md:w-24 shrink-0">
+                  <AvatarImage src={logoPreview} alt={restaurantName} />
+                  <AvatarFallback className="text-xl md:text-2xl bg-primary text-primary-foreground">
+                    {getInitials(restaurantName || "R")}
+                  </AvatarFallback>
+                </Avatar>
+                {logoPreview && (
+                  <button
+                    onClick={clearLogo}
+                    className="absolute -top-1 -right-1 p-1 bg-destructive hover:bg-destructive/90 rounded-full text-white transition-colors"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <div className="flex-1 space-y-3 w-full">
+                {/* Input Mode Toggle */}
+                <div className="flex items-center gap-2 p-1 bg-secondary/50 rounded-lg w-fit">
+                  <button
+                    onClick={() => setLogoInputMode("upload")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                      logoInputMode === "upload"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    Upload
+                  </button>
+                  <button
+                    onClick={() => setLogoInputMode("url")}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+                      logoInputMode === "url"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <LinkIcon className="h-3.5 w-3.5" />
+                    URL
+                  </button>
+                </div>
+
+                {logoInputMode === "upload" ? (
+                  <div className="space-y-2">
+                    <input
+                      ref={logoFileRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => logoFileRef.current?.click()}
+                      disabled={isUploadingLogo}
+                      className="w-full h-10"
+                    >
+                      {isUploadingLogo ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary mr-2" />
+                          Uploading...
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="h-4 w-4 mr-2" />
+                          Choose Logo Image
+                        </>
+                      )}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">
+                      Max 5MB. Square image recommended
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="logoUrl" className="text-sm">
+                      Logo URL
+                    </Label>
+                    <Input
+                      id="logoUrl"
+                      type="url"
+                      placeholder="https://example.com/logo.png"
+                      value={logoUrl}
+                      onChange={handleLogoChange}
+                      className="text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Enter a URL to your restaurant logo image
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </CardContent>
         </Card>
