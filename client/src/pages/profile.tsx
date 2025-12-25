@@ -25,6 +25,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import imageCompression from "browser-image-compression";
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -112,19 +113,50 @@ export default function ProfilePage() {
     setBannerPreview(url);
   };
 
+  // Compress image before upload
+  const compressImage = async (
+    file: File,
+    type: "logo" | "banner"
+  ): Promise<File> => {
+    const options = {
+      maxSizeMB: type === "logo" ? 0.2 : 0.5, // Logo: 200KB, Banner: 500KB
+      maxWidthOrHeight: type === "logo" ? 400 : 1200,
+      useWebWorker: true,
+      fileType: "image/jpeg" as const,
+    };
+
+    try {
+      const compressedFile = await imageCompression(file, options);
+      console.log(
+        `Compressed ${type}: ${(file.size / 1024).toFixed(0)}KB -> ${(
+          compressedFile.size / 1024
+        ).toFixed(0)}KB`
+      );
+      return compressedFile;
+    } catch (error) {
+      console.error("Compression failed:", error);
+      return file; // Return original if compression fails
+    }
+  };
+
   const uploadFile = async (
     file: File,
     type: "logo" | "banner"
   ): Promise<string> => {
     if (!user) throw new Error("Not authenticated");
 
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${type}-${Date.now()}.${fileExt}`;
+    // Compress the image first
+    const compressedFile = await compressImage(file, type);
+
+    const fileName = `${type}-${Date.now()}.jpg`;
     const filePath = `${user.id}/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from("brand-assets")
-      .upload(filePath, file, { upsert: true });
+      .upload(filePath, compressedFile, {
+        upsert: true,
+        contentType: "image/jpeg",
+      });
 
     if (uploadError) throw uploadError;
 
@@ -151,11 +183,11 @@ export default function ProfilePage() {
       return;
     }
 
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
+    // Validate file size (10MB max - will be compressed)
+    if (file.size > 10 * 1024 * 1024) {
       toast({
         title: "File too large",
-        description: "Please upload an image smaller than 5MB",
+        description: "Please upload an image smaller than 10MB",
         variant: "destructive",
       });
       return;
@@ -168,7 +200,7 @@ export default function ProfilePage() {
       setLogoPreview(url);
       toast({
         title: "Logo uploaded",
-        description: "Your logo has been uploaded successfully",
+        description: "Your logo has been compressed and uploaded successfully",
       });
     } catch (error: any) {
       toast({
@@ -198,11 +230,11 @@ export default function ProfilePage() {
       return;
     }
 
-    // Validate file size (5MB max)
-    if (file.size > 5 * 1024 * 1024) {
+    // Validate file size (10MB max - will be compressed)
+    if (file.size > 10 * 1024 * 1024) {
       toast({
         title: "File too large",
-        description: "Please upload an image smaller than 5MB",
+        description: "Please upload an image smaller than 10MB",
         variant: "destructive",
       });
       return;
@@ -215,7 +247,8 @@ export default function ProfilePage() {
       setBannerPreview(url);
       toast({
         title: "Banner uploaded",
-        description: "Your banner has been uploaded successfully",
+        description:
+          "Your banner has been compressed and uploaded successfully",
       });
     } catch (error: any) {
       toast({

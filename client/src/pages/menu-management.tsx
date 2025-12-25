@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { uploadProductImage, getOptimizedImageUrl } from "@/lib/cloudinary";
 import {
   Dialog,
   DialogContent,
@@ -207,10 +207,11 @@ export default function MenuManagement() {
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
+      if (file.size > 10 * 1024 * 1024) {
         toast({
           title: "File too large",
-          description: "Please select an image under 5MB.",
+          description:
+            "Please select an image under 10MB. It will be compressed automatically.",
           variant: "destructive",
         });
         return;
@@ -218,26 +219,6 @@ export default function MenuManagement() {
       setItemImage(file);
       setItemImagePreview(URL.createObjectURL(file));
     }
-  };
-
-  const uploadImage = async (file: File): Promise<string | null> => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${restaurantId}/${Date.now()}.${fileExt}`;
-
-    const { error } = await supabase.storage
-      .from("product-images")
-      .upload(fileName, file);
-
-    if (error) {
-      console.error("Upload error:", error);
-      return null;
-    }
-
-    const { data } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(fileName);
-
-    return data.publicUrl;
   };
 
   const handleAddItem = async () => {
@@ -254,11 +235,14 @@ export default function MenuManagement() {
     let imageUrl = null;
 
     if (itemImage) {
-      imageUrl = await uploadImage(itemImage);
-      if (!imageUrl) {
+      try {
+        // Compress and upload to Cloudinary
+        imageUrl = await uploadProductImage(itemImage, restaurantId!);
+      } catch (error: any) {
         toast({
           title: "Upload Failed",
-          description: "Failed to upload image. Please try again.",
+          description:
+            error.message || "Failed to upload image. Please try again.",
           variant: "destructive",
         });
         setUploadingImage(false);
@@ -675,9 +659,13 @@ export default function MenuManagement() {
                             <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
                               {product.image_url ? (
                                 <img
-                                  src={product.image_url}
+                                  src={getOptimizedImageUrl(product.image_url, {
+                                    width: 112,
+                                    height: 112,
+                                  })}
                                   alt={product.name}
                                   className="h-full w-full object-cover"
+                                  loading="lazy"
                                 />
                               ) : (
                                 <div className="h-full w-full flex items-center justify-center text-muted-foreground">

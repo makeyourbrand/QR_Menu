@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import * as api from "@/lib/api";
+import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import type { Product, Restaurant, Category } from "@/lib/supabase";
 
 // Veg/Non-Veg indicator component
@@ -355,7 +356,10 @@ export default function PublicMenu() {
                 {selectedProduct.image_url && (
                   <div className="relative h-64 w-full overflow-hidden rounded-t-lg">
                     <img
-                      src={selectedProduct.image_url}
+                      src={getOptimizedImageUrl(selectedProduct.image_url, {
+                        width: 800,
+                        height: 512,
+                      })}
                       alt={selectedProduct.name}
                       className="h-full w-full object-cover"
                     />
@@ -456,9 +460,13 @@ function ProductCard({
       {product.image_url && (
         <div className="h-24 w-24 shrink-0 rounded-lg overflow-hidden bg-secondary">
           <img
-            src={product.image_url}
+            src={getOptimizedImageUrl(product.image_url, {
+              width: 192,
+              height: 192,
+            })}
             alt={product.name}
             className="h-full w-full object-cover"
+            loading="lazy"
           />
         </div>
       )}
