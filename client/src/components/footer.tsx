@@ -16,8 +16,9 @@ export function Footer() {
       { label: "Blog", href: "/blog" },
     ],
     legal: [
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Terms of Service", href: "/terms" },
+      { label: "Privacy Policy", href: "/privacy", isRoute: true },
+      { label: "Terms of Service", href: "/terms", isRoute: true },
+      { label: "Refund Policy", href: "/refund", isRoute: true },
     ],
   };
 
@@ -86,16 +87,26 @@ export function Footer() {
           <div>
             <h4 className="font-semibold text-white mb-4">Legal</h4>
             <ul className="space-y-3">
-              {footerLinks.legal.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="text-stone-400 hover:text-white text-sm transition-colors"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
+              {footerLinks.legal.map((link) =>
+                link.isRoute ? (
+                  <li key={link.href}>
+                    <Link href={link.href}>
+                      <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
+                        {link.label}
+                      </span>
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      className="text-stone-400 hover:text-white text-sm transition-colors"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                )
+              )}
             </ul>
           </div>
         </div>

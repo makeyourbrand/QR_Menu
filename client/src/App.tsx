@@ -15,6 +15,9 @@ import QRCodePage from "@/pages/qr-code";
 import SubscriptionPage from "@/pages/subscription";
 import PublicMenu from "@/pages/public-menu";
 import PricingPage from "@/pages/pricing";
+import RefundPage from "@/pages/refund";
+import TermsPage from "@/pages/terms";
+import PrivacyPage from "@/pages/privacy";
 
 // Protected route wrapper
 function ProtectedRoute({
@@ -45,6 +48,9 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
       <Route path="/pricing" component={PricingPage} />
+      <Route path="/refund" component={RefundPage} />
+      <Route path="/terms" component={TermsPage} />
+      <Route path="/privacy" component={PrivacyPage} />
 
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard">
