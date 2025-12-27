@@ -20,6 +20,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { useScrollTop } from "@/hooks/use-scroll-top";
 
 const fadeInUp = {
   initial: { opacity: 0, y: 30 },
@@ -33,6 +34,7 @@ const YEARLY_PRICE = Math.round(
 );
 
 export default function PricingPage() {
+  useScrollTop();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">(
     "monthly"
   );

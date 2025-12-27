@@ -2,8 +2,11 @@ import { Navbar } from "@/components/layout";
 import { Footer } from "@/components/footer";
 import { motion } from "framer-motion";
 import { RotateCcw, Gift, XCircle } from "lucide-react";
+import { useScrollTop } from "@/hooks/use-scroll-top";
 
 export default function RefundPage() {
+  useScrollTop();
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col">
       <Navbar />
