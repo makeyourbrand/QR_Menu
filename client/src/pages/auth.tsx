@@ -317,7 +317,7 @@ export default function AuthPage() {
             <img
               src={assets.logo}
               alt="Logo"
-              className="h-16 w-auto brightness-0 invert"
+              className="h-32 w-auto brightness-0 invert"
             />
           </Link>
 
@@ -342,7 +342,7 @@ export default function AuthPage() {
               <img
                 src={assets.logo}
                 alt="Logo"
-                className="h-14 w-auto mx-auto"
+                className="h-32 w-auto mx-auto"
               />
             </Link>
           </div>

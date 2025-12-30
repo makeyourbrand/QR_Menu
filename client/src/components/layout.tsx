@@ -200,7 +200,7 @@ export function Navbar() {
   }, []);
 
   const navLinks = [
-    { href: "/#features", label: "Features" },
+    { href: "/features", label: "Features", isRoute: true },
     { href: "/pricing", label: "Pricing", isRoute: true },
     { href: "/menu/demo", label: "Demo" },
   ];
@@ -227,8 +227,8 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center">
+        {/* Desktop Navigation - Centered */}
+        <nav className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
           <div
             className={`flex items-center gap-1 p-1.5 rounded-full transition-all duration-300 ${
               isScrolled

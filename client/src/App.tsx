@@ -18,6 +18,7 @@ import PricingPage from "@/pages/pricing";
 import RefundPage from "@/pages/refund";
 import TermsPage from "@/pages/terms";
 import PrivacyPage from "@/pages/privacy";
+import FeaturesPage from "./pages/features";
 
 // Protected route wrapper
 function ProtectedRoute({
@@ -48,6 +49,7 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
       <Route path="/pricing" component={PricingPage} />
+      <Route path="/features" component={FeaturesPage} />
       <Route path="/refund" component={RefundPage} />
       <Route path="/terms" component={TermsPage} />
       <Route path="/privacy" component={PrivacyPage} />
