@@ -19,6 +19,7 @@ import RefundPage from "@/pages/refund";
 import TermsPage from "@/pages/terms";
 import PrivacyPage from "@/pages/privacy";
 import FeaturesPage from "./pages/features";
+//import AboutPage from "@/pages/about";
 
 // Protected route wrapper
 function ProtectedRoute({
