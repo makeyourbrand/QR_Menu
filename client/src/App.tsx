@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import NotFound from "@/pages/not-found";
+import ComingSoon from "@/pages/coming-soon";
 
 import LandingPage from "@/pages/landing";
 import AuthPage from "@/pages/auth";
@@ -19,7 +20,6 @@ import RefundPage from "@/pages/refund";
 import TermsPage from "@/pages/terms";
 import PrivacyPage from "@/pages/privacy";
 import FeaturesPage from "./pages/features";
-//import AboutPage from "@/pages/about";
 
 // Protected route wrapper
 function ProtectedRoute({
@@ -54,6 +54,12 @@ function Router() {
       <Route path="/refund" component={RefundPage} />
       <Route path="/terms" component={TermsPage} />
       <Route path="/privacy" component={PrivacyPage} />
+
+      {/* Coming Soon Pages */}
+      <Route path="/menu/demo" component={ComingSoon} />
+      <Route path="/about" component={ComingSoon} />
+      <Route path="/contact" component={ComingSoon} />
+      <Route path="/blog" component={ComingSoon} />
 
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard">
