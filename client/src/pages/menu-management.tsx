@@ -40,6 +40,19 @@ import {
 
 const MAX_CATEGORIES = 8;
 
+const PREDEFINED_CATEGORIES = [
+  "Starters / Appetizers",
+  "Main Course",
+  "Rice & Noodles",
+  "Breads",
+  "Snacks",
+  "Beverages",
+  "Desserts",
+  "Combos / Platters",
+  "Sides / Add-ons",
+  "Chef's Specials",
+];
+
 export default function MenuManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -326,24 +339,64 @@ export default function MenuManagement() {
             <DialogHeader>
               <DialogTitle>Add New Category</DialogTitle>
               <DialogDescription>
-                Create a new category to organize your menu items.
+                Select from predefined categories or create your own. Basic plan
+                allows up to {MAX_CATEGORIES} categories.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
+              {/* Predefined Categories */}
               <div className="grid gap-2">
-                <Label htmlFor="categoryName">Category Name</Label>
+                <Label>Quick Select</Label>
+                <div className="flex flex-wrap gap-2">
+                  {PREDEFINED_CATEGORIES.filter(
+                    (cat) =>
+                      !categories.some(
+                        (c) => c.name.toLowerCase() === cat.toLowerCase()
+                      )
+                  ).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryName(cat)}
+                      className={`px-3 py-1.5 text-sm rounded-full border transition-all ${
+                        categoryName === cat
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-secondary hover:bg-secondary/80 border-transparent"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                {PREDEFINED_CATEGORIES.filter(
+                  (cat) =>
+                    !categories.some(
+                      (c) => c.name.toLowerCase() === cat.toLowerCase()
+                    )
+                ).length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    All predefined categories are already added.
+                  </p>
+                )}
+              </div>
+
+              {/* Custom Category Input */}
+              <div className="grid gap-2">
+                <Label htmlFor="categoryName">Or enter custom name</Label>
                 <Input
                   id="categoryName"
                   value={categoryName}
                   onChange={(e) => setCategoryName(e.target.value)}
-                  placeholder="e.g. Appetizers, Main Course, Desserts"
+                  placeholder="e.g. Today's Special, Combo Meals"
                 />
               </div>
             </div>
             <DialogFooter>
               <Button
                 onClick={handleAddCategory}
-                disabled={createCategoryMutation.isPending}
+                disabled={
+                  createCategoryMutation.isPending || !categoryName.trim()
+                }
                 className="w-full sm:w-auto"
               >
                 {createCategoryMutation.isPending
