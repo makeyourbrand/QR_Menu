@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -24,12 +25,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Track current user ID to prevent unnecessary re-renders
+  // when Supabase fires INITIAL_SESSION on tab focus
+  const currentUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      currentUserIdRef.current = session?.user?.id ?? null;
       setLoading(false);
     });
 
@@ -37,18 +43,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-
-      // Clear all cached data when user signs in or out
-      if (
-        event === "SIGNED_IN" ||
-        event === "SIGNED_OUT" ||
-        event === "TOKEN_REFRESHED"
-      ) {
-        queryClient.clear();
+      const newUserId = session?.user?.id ?? null;
+      
+      // Only update state if the user actually changed
+      // This prevents unnecessary re-renders on INITIAL_SESSION/TOKEN_REFRESHED
+      // events that fire when the tab regains focus
+      if (newUserId !== currentUserIdRef.current || event === "SIGNED_OUT") {
+        setSession(session);
+        setUser(session?.user ?? null);
+        currentUserIdRef.current = newUserId;
+        
+        // Clear all cached data when user actually changes
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+          queryClient.clear();
+        }
       }
+      
+      setLoading(false);
     });
 
     return () => subscription.unsubscribe();

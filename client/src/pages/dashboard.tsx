@@ -48,7 +48,7 @@ export default function Dashboard() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Fetch user's restaurants
-  const { data: restaurants = [] } = useQuery({
+  const { data: restaurants = [], isLoading } = useQuery({
     queryKey: ["restaurants"],
     queryFn: api.getMyRestaurants,
     enabled: !!user,
@@ -156,7 +156,8 @@ export default function Dashboard() {
     });
   };
 
-  if (!restaurant) {
+  // Only show loading during initial fetch, not on cached data re-renders
+  if (isLoading || !restaurant) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
         <div className="text-center p-8">
