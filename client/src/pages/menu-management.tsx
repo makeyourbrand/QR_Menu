@@ -15,6 +15,7 @@ import {
   Leaf,
   Package,
   FolderOpen,
+  Pencil,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -62,6 +63,8 @@ export default function MenuManagement() {
   // Dialog states
   const [isAddItemOpen, setIsAddItemOpen] = useState(false);
   const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+  const [isEditItemOpen, setIsEditItemOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   // New item form state
@@ -76,6 +79,17 @@ export default function MenuManagement() {
 
   // New category form state
   const [categoryName, setCategoryName] = useState("");
+
+  // Edit item form state
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editIsVeg, setEditIsVeg] = useState(true);
+  const [editImage, setEditImage] = useState<File | null>(null);
+  const [editImagePreview, setEditImagePreview] = useState("");
+  const [editUploadingImage, setEditUploadingImage] = useState(false);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch user's restaurant
   const { data: restaurants = [] } = useQuery({
@@ -207,6 +221,29 @@ export default function MenuManagement() {
     },
   });
 
+  // Update product mutation
+  const updateProductMutation = useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: any }) =>
+      api.updateProduct(id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      setIsEditItemOpen(false);
+      setEditingProduct(null);
+      resetEditForm();
+      toast({
+        title: "Item Updated",
+        description: "Menu item has been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update item",
+        variant: "destructive",
+      });
+    },
+  });
+
   const resetItemForm = () => {
     setItemName("");
     setItemPrice("");
@@ -215,6 +252,84 @@ export default function MenuManagement() {
     setItemIsVeg(true);
     setItemImage(null);
     setItemImagePreview("");
+  };
+
+  const resetEditForm = () => {
+    setEditName("");
+    setEditPrice("");
+    setEditDescription("");
+    setEditCategory("");
+    setEditIsVeg(true);
+    setEditImage(null);
+    setEditImagePreview("");
+  };
+
+  const openEditDialog = (product: any) => {
+    setEditingProduct(product);
+    setEditName(product.name);
+    setEditPrice(product.price.toString());
+    setEditDescription(product.description || "");
+    setEditCategory(product.category_id);
+    setEditIsVeg(product.is_veg);
+    setEditImagePreview(product.image_url || "");
+    setIsEditItemOpen(true);
+  };
+
+  const handleEditImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please select an image under 10MB.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setEditImage(file);
+      setEditImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  const handleUpdateItem = async () => {
+    if (!editName || !editPrice || !editCategory) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in name, price, and select a category.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setEditUploadingImage(true);
+    let imageUrl = editingProduct?.image_url || null;
+
+    if (editImage) {
+      try {
+        imageUrl = await uploadProductImage(editImage, restaurantId!);
+      } catch (error: any) {
+        toast({
+          title: "Upload Failed",
+          description: error.message || "Failed to upload image.",
+          variant: "destructive",
+        });
+        setEditUploadingImage(false);
+        return;
+      }
+    }
+
+    updateProductMutation.mutate({
+      id: editingProduct.id,
+      updates: {
+        name: editName,
+        price: parseFloat(editPrice),
+        description: editDescription || "",
+        category_id: editCategory,
+        is_veg: editIsVeg,
+        image_url: imageUrl,
+      },
+    });
+    setEditUploadingImage(false);
   };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -760,6 +875,12 @@ export default function MenuManagement() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem
+                                  onClick={() => openEditDialog(product)}
+                                >
+                                  <Pencil className="mr-2 h-4 w-4" />
+                                  Edit Item
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
                                   className="text-destructive"
                                   onClick={() =>
                                     deleteProductMutation.mutate(product.id)
@@ -781,6 +902,183 @@ export default function MenuManagement() {
           })
         )}
       </div>
+
+      {/* Edit Item Dialog */}
+      <Dialog
+        open={isEditItemOpen}
+        onOpenChange={(open) => {
+          setIsEditItemOpen(open);
+          if (!open) {
+            setEditingProduct(null);
+            resetEditForm();
+          }
+        }}
+      >
+        <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Menu Item</DialogTitle>
+            <DialogDescription>
+              Update the details for this menu item.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            {/* Image Upload */}
+            <div className="grid gap-2">
+              <Label>Item Photo</Label>
+              <div
+                className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-primary transition-colors"
+                onClick={() => editFileInputRef.current?.click()}
+              >
+                {editImagePreview ? (
+                  <div className="relative">
+                    <img
+                      src={
+                        editImagePreview.startsWith("blob:")
+                          ? editImagePreview
+                          : getOptimizedImageUrl(editImagePreview, {
+                              width: 400,
+                              height: 300,
+                            })
+                      }
+                      alt="Preview"
+                      className="w-full h-32 sm:h-40 object-cover rounded-lg"
+                    />
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditImage(null);
+                        setEditImagePreview("");
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="py-6 sm:py-8">
+                    <Upload className="h-8 w-8 sm:h-10 sm:w-10 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Click to upload (max 10MB)
+                    </p>
+                  </div>
+                )}
+              </div>
+              <input
+                ref={editFileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleEditImageSelect}
+              />
+            </div>
+
+            {/* Item Name */}
+            <div className="grid gap-2">
+              <Label htmlFor="editName">Item Name *</Label>
+              <Input
+                id="editName"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="e.g. Butter Chicken"
+              />
+            </div>
+
+            {/* Price */}
+            <div className="grid gap-2">
+              <Label htmlFor="editPrice">Price (₹) *</Label>
+              <Input
+                id="editPrice"
+                type="number"
+                value={editPrice}
+                onChange={(e) => setEditPrice(e.target.value)}
+                placeholder="299"
+              />
+            </div>
+
+            {/* Description */}
+            <div className="grid gap-2">
+              <Label htmlFor="editDescription">Short Description</Label>
+              <Textarea
+                id="editDescription"
+                value={editDescription}
+                onChange={(e) => setEditDescription(e.target.value)}
+                placeholder="Creamy tomato-based curry with tender chicken pieces"
+                rows={2}
+              />
+            </div>
+
+            {/* Category */}
+            <div className="grid gap-2">
+              <Label htmlFor="editCategory">Category *</Label>
+              <select
+                id="editCategory"
+                value={editCategory}
+                onChange={(e) => setEditCategory(e.target.value)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                <option value="">Select a category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Veg/Non-Veg Toggle */}
+            <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`p-1.5 sm:p-2 rounded-full ${
+                    editIsVeg ? "bg-green-100" : "bg-red-100"
+                  }`}
+                >
+                  <Leaf
+                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                      editIsVeg ? "text-green-600" : "text-red-600"
+                    }`}
+                  />
+                </div>
+                <div>
+                  <p className="font-medium text-sm sm:text-base">
+                    {editIsVeg ? "Vegetarian" : "Non-Vegetarian"}
+                  </p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {editIsVeg ? "No meat" : "Contains meat"}
+                  </p>
+                </div>
+              </div>
+              <Switch checked={editIsVeg} onCheckedChange={setEditIsVeg} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsEditItemOpen(false);
+                setEditingProduct(null);
+                resetEditForm();
+              }}
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleUpdateItem}
+              disabled={updateProductMutation.isPending || editUploadingImage}
+              className="w-full sm:w-auto"
+            >
+              {editUploadingImage
+                ? "Uploading..."
+                : updateProductMutation.isPending
+                ? "Saving..."
+                : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 }
