@@ -30,6 +30,8 @@ import {
   UtensilsCrossed,
   Star,
   ArrowLeft,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -57,6 +59,11 @@ export default function AuthPage() {
   const [otpEmail, setOtpEmail] = useState("");
 
   const [loading, setLoading] = useState(false);
+
+  // Password visibility state
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Check if user is already logged in
   useEffect(() => {
@@ -512,17 +519,30 @@ export default function AuthPage() {
                           >
                             Password
                           </Label>
-                          <Input
-                            id="signupPassword"
-                            type="password"
-                            placeholder="At least 6 characters"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            disabled={loading}
-                            required
-                            minLength={6}
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                          />
+                          <div className="relative">
+                            <Input
+                              id="signupPassword"
+                              type={showPassword ? "text" : "password"}
+                              placeholder="At least 6 characters"
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              disabled={loading}
+                              required
+                              minLength={6}
+                              className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword(!showPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-5 w-5" />
+                              ) : (
+                                <Eye className="h-5 w-5" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                         <div className="grid gap-2">
                           <Label
@@ -531,16 +551,29 @@ export default function AuthPage() {
                           >
                             Confirm Password
                           </Label>
-                          <Input
-                            id="confirmPassword"
-                            type="password"
-                            placeholder="Confirm your password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            disabled={loading}
-                            required
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                          />
+                          <div className="relative">
+                            <Input
+                              id="confirmPassword"
+                              type={showConfirmPassword ? "text" : "password"}
+                              placeholder="Confirm your password"
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              disabled={loading}
+                              required
+                              className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                            >
+                              {showConfirmPassword ? (
+                                <EyeOff className="h-5 w-5" />
+                              ) : (
+                                <Eye className="h-5 w-5" />
+                              )}
+                            </button>
+                          </div>
                         </div>
                       </CardContent>
                       <CardFooter className="flex flex-col gap-4 pt-2">
@@ -599,16 +632,29 @@ export default function AuthPage() {
                         >
                           Password
                         </Label>
-                        <Input
-                          id="loginPassword"
-                          type="password"
-                          placeholder="Enter your password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          disabled={loading}
-                          required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
-                        />
+                        <div className="relative">
+                          <Input
+                            id="loginPassword"
+                            type={showLoginPassword ? "text" : "password"}
+                            placeholder="Enter your password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={loading}
+                            required
+                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowLoginPassword(!showLoginPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                          >
+                            {showLoginPassword ? (
+                              <EyeOff className="h-5 w-5" />
+                            ) : (
+                              <Eye className="h-5 w-5" />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </CardContent>
                     <CardFooter className="flex flex-col gap-4 pt-2">
