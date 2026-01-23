@@ -38,6 +38,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SubscriptionGuard } from "@/components/subscription-guard";
 
 const MAX_CATEGORIES = 8;
 
@@ -428,10 +429,11 @@ export default function MenuManagement() {
   }
 
   return (
-    <DashboardLayout
-      title="Menu Management"
-      description="Add and manage your menu items and categories"
-    >
+    <SubscriptionGuard>
+      <DashboardLayout
+        title="Menu Management"
+        description="Add and manage your menu items and categories"
+      >
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         {/* Add Category Dialog */}
@@ -1080,5 +1082,6 @@ export default function MenuManagement() {
         </DialogContent>
       </Dialog>
     </DashboardLayout>
+    </SubscriptionGuard>
   );
 }

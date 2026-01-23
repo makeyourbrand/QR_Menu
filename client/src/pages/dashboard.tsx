@@ -20,6 +20,7 @@ import {
   FolderOpen,
   QrCode,
   ArrowRight,
+  Lock,
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +28,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import { Link, useLocation } from "wouter";
 import * as api from "@/lib/api";
+import { useSubscription } from "@/hooks/use-subscription";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +48,9 @@ export default function Dashboard() {
   const [newProductPrice, setNewProductPrice] = useState("");
   const [newProductCategory, setNewProductCategory] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  
+  // Get subscription status
+  const { isExpired } = useSubscription();
 
   // Fetch user's restaurants
   const { data: restaurants = [], isLoading } = useQuery({
@@ -191,11 +196,11 @@ export default function Dashboard() {
           <span className="hidden sm:inline">View Live Menu</span>
           <span className="sm:hidden">Live Menu</span>
         </Button>
-        <Link href="/dashboard/qr">
-          <Button variant="outline" size="sm" className="gap-2">
-            <QrCode className="h-4 w-4" />
-            <span className="hidden sm:inline">Generate QR</span>
-            <span className="sm:hidden">QR Code</span>
+        <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/qr"}>
+          <Button variant="outline" size="sm" className={`gap-2 ${isExpired ? "border-amber-300 text-amber-700" : ""}`}>
+            {isExpired ? <Lock className="h-4 w-4" /> : <QrCode className="h-4 w-4" />}
+            <span className="hidden sm:inline">{isExpired ? "Locked" : "Generate QR"}</span>
+            <span className="sm:hidden">{isExpired ? "Locked" : "QR Code"}</span>
           </Button>
         </Link>
       </div>
@@ -277,48 +282,57 @@ export default function Dashboard() {
 
       {/* Quick Links */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
-        <Link href="/dashboard/menu">
-          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+        <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/menu"}>
+          <Card className={`cursor-pointer hover:shadow-lg transition-all duration-300 group ${isExpired ? "border-amber-200 bg-amber-50/30" : "hover:border-primary/50"}`}>
             <CardContent className="p-4 md:p-6 flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-base md:text-lg">
-                  Menu Management
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-base md:text-lg">
+                    Menu Management
+                  </h3>
+                  {isExpired && <Lock className="h-4 w-4 text-amber-600" />}
+                </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Add, edit, or remove items
+                  {isExpired ? "Renew to access" : "Add, edit, or remove items"}
                 </p>
               </div>
-              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+              <ArrowRight className={`h-5 w-5 group-hover:translate-x-1 transition-all ${isExpired ? "text-amber-600" : "text-muted-foreground group-hover:text-primary"}`} />
             </CardContent>
           </Card>
         </Link>
 
-        <Link href="/dashboard/qr">
-          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+        <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/qr"}>
+          <Card className={`cursor-pointer hover:shadow-lg transition-all duration-300 group ${isExpired ? "border-amber-200 bg-amber-50/30" : "hover:border-primary/50"}`}>
             <CardContent className="p-4 md:p-6 flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-base md:text-lg">QR Codes</h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-base md:text-lg">QR Codes</h3>
+                  {isExpired && <Lock className="h-4 w-4 text-amber-600" />}
+                </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Generate & customize QR
+                  {isExpired ? "Renew to access" : "Generate & customize QR"}
                 </p>
               </div>
-              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+              <ArrowRight className={`h-5 w-5 group-hover:translate-x-1 transition-all ${isExpired ? "text-amber-600" : "text-muted-foreground group-hover:text-primary"}`} />
             </CardContent>
           </Card>
         </Link>
 
-        <Link href="/dashboard/profile">
-          <Card className="cursor-pointer hover:shadow-lg transition-all duration-300 hover:border-primary/50 group">
+        <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/profile"}>
+          <Card className={`cursor-pointer hover:shadow-lg transition-all duration-300 group ${isExpired ? "border-amber-200 bg-amber-50/30" : "hover:border-primary/50"}`}>
             <CardContent className="p-4 md:p-6 flex items-center justify-between">
               <div>
-                <h3 className="font-semibold text-base md:text-lg">
-                  Restaurant Profile
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-base md:text-lg">
+                    Restaurant Profile
+                  </h3>
+                  {isExpired && <Lock className="h-4 w-4 text-amber-600" />}
+                </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Update branding & info
+                  {isExpired ? "Renew to access" : "Update branding & info"}
                 </p>
               </div>
-              <ArrowRight className="h-5 w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+              <ArrowRight className={`h-5 w-5 group-hover:translate-x-1 transition-all ${isExpired ? "text-amber-600" : "text-muted-foreground group-hover:text-primary"}`} />
             </CardContent>
           </Card>
         </Link>
@@ -333,13 +347,13 @@ export default function Dashboard() {
             </CardTitle>
             <CardDescription>Your latest added products</CardDescription>
           </div>
-          <Link href="/dashboard/menu">
+          <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/menu"}>
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 w-full sm:w-auto"
+              className={`gap-2 w-full sm:w-auto ${isExpired ? "border-amber-300 text-amber-700" : ""}`}
             >
-              View All <ArrowRight className="h-4 w-4" />
+              {isExpired ? <><Lock className="h-4 w-4" /> Locked</> : <>View All <ArrowRight className="h-4 w-4" /></>}
             </Button>
           </Link>
         </CardHeader>
@@ -406,10 +420,9 @@ export default function Dashboard() {
                 <Package className="h-10 w-10 md:h-12 md:w-12 mx-auto mb-4 opacity-50" />
                 <p className="font-medium">No menu items yet</p>
                 <p className="text-sm mt-1">Start by adding your first item</p>
-                <Link href="/dashboard/menu">
-                  <Button className="mt-4" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Item
+                <Link href={isExpired ? "/dashboard/subscription" : "/dashboard/menu"}>
+                  <Button className={`mt-4 ${isExpired ? "bg-amber-500 hover:bg-amber-600" : ""}`} size="sm">
+                    {isExpired ? <><Lock className="h-4 w-4 mr-2" /> Renew Plan</> : <><Plus className="h-4 w-4 mr-2" /> Add Item</>}
                   </Button>
                 </Link>
               </div>

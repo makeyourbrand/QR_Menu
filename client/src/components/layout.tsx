@@ -10,6 +10,7 @@ import {
   AlertCircle,
   X,
   MenuIcon,
+  Lock,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -69,9 +70,9 @@ export function Sidebar() {
 
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
-    { href: "/dashboard/menu", icon: Menu, label: "Menu Management" },
-    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes" },
-    { href: "/dashboard/profile", icon: User, label: "Restaurant Profile" },
+    { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive },
+    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive },
+    { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive },
     {
       href: "/dashboard/subscription",
       icon: CreditCard,
@@ -92,18 +93,25 @@ export function Sidebar() {
 
       <nav className="flex-1 p-3 md:p-4 space-y-1 md:space-y-2 overflow-y-auto">
         {navItems.map((item) => (
-          <Link key={item.href} href={item.href}>
+          <Link key={item.href} href={item.locked ? "/dashboard/subscription" : item.href}>
             <div
               onClick={onNavigate}
-              className={`flex items-center gap-3 px-3 py-2.5 md:py-2 text-sm font-medium rounded-lg hover:bg-secondary cursor-pointer transition-all duration-200 ${
-                isActiveRoute(item.href)
+              className={`flex items-center gap-3 px-3 py-2.5 md:py-2 text-sm font-medium rounded-lg cursor-pointer transition-all duration-200 ${
+                item.locked
+                  ? "text-amber-700 bg-amber-50/50 hover:bg-amber-100/50"
+                  : isActiveRoute(item.href)
                   ? "bg-primary/10 text-primary border-l-4 border-primary"
-                  : "hover:translate-x-1"
+                  : "hover:bg-secondary hover:translate-x-1"
               }`}
             >
-              <item.icon className="h-5 w-5 md:h-4 md:w-4" />
+              {item.locked ? (
+                <Lock className="h-5 w-5 md:h-4 md:w-4 text-amber-600" />
+              ) : (
+                <item.icon className="h-5 w-5 md:h-4 md:w-4" />
+              )}
               {item.label}
-              {item.showAlert && (
+              
+              {item.showAlert && !item.locked && (
                 <AlertCircle className="h-3 w-3 text-amber-500 ml-auto" />
               )}
             </div>

@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import imageCompression from "browser-image-compression";
+import { SubscriptionGuard } from "@/components/subscription-guard";
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -309,10 +310,11 @@ export default function ProfilePage() {
   };
 
   return (
-    <DashboardLayout
-      title="Restaurant Profile"
-      description="Manage your restaurant information and settings"
-    >
+    <SubscriptionGuard>
+      <DashboardLayout
+        title="Restaurant Profile"
+        description="Manage your restaurant information and settings"
+      >
       <div className="grid gap-4 md:gap-6 max-w-3xl">
         {/* Banner Section */}
         <Card className="overflow-hidden">
@@ -657,6 +659,7 @@ export default function ProfilePage() {
           </Button>
         </div>
       </div>
-    </DashboardLayout>
+      </DashboardLayout>
+    </SubscriptionGuard>
   );
 }

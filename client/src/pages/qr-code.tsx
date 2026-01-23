@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { QRCodeCanvas } from "qrcode.react";
+import { SubscriptionGuard } from "@/components/subscription-guard";
 
 // Preset color themes
 const COLOR_PRESETS = [
@@ -136,10 +137,11 @@ export default function QRCodePage() {
   }
 
   return (
-    <DashboardLayout
-      title="QR Code Generator"
-      description="Create and customize your restaurant's QR code"
-    >
+    <SubscriptionGuard>
+      <DashboardLayout
+        title="QR Code Generator"
+        description="Create and customize your restaurant's QR code"
+      >
       <div className="grid lg:grid-cols-2 gap-6 lg:gap-8">
         {/* QR Code Preview */}
         <Card className="order-1 lg:order-1">
@@ -403,6 +405,7 @@ export default function QRCodePage() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
+      </DashboardLayout>
+    </SubscriptionGuard>
   );
 }
