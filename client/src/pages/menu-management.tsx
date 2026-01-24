@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SubscriptionGuard } from "@/components/subscription-guard";
+import { ImageCropper } from "@/components/ui/image-cropper";
 
 const MAX_CATEGORIES = 8;
 
@@ -77,6 +78,9 @@ export default function MenuManagement() {
   const [itemImage, setItemImage] = useState<File | null>(null);
   const [itemImagePreview, setItemImagePreview] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  // Cropper state for Add Item
+  const [showCropper, setShowCropper] = useState(false);
+  const [cropperImageSrc, setCropperImageSrc] = useState("");
 
   // New category form state
   const [categoryName, setCategoryName] = useState("");
@@ -91,6 +95,9 @@ export default function MenuManagement() {
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editUploadingImage, setEditUploadingImage] = useState(false);
   const editFileInputRef = useRef<HTMLInputElement>(null);
+  // Cropper state for Edit Item
+  const [showEditCropper, setShowEditCropper] = useState(false);
+  const [editCropperImageSrc, setEditCropperImageSrc] = useState("");
 
   // Fetch user's restaurant
   const { data: restaurants = [] } = useQuery({
@@ -287,8 +294,25 @@ export default function MenuManagement() {
         });
         return;
       }
-      setEditImage(file);
-      setEditImagePreview(URL.createObjectURL(file));
+      // Open cropper with selected image
+      const imageUrl = URL.createObjectURL(file);
+      setEditCropperImageSrc(imageUrl);
+      setShowEditCropper(true);
+    }
+    // Reset input so same file can be selected again
+    e.target.value = "";
+  };
+
+  const handleEditCropComplete = (croppedBlob: Blob) => {
+    const croppedFile = new File([croppedBlob], "cropped-image.jpg", {
+      type: "image/jpeg",
+    });
+    setEditImage(croppedFile);
+    setEditImagePreview(URL.createObjectURL(croppedBlob));
+    // Clean up the original image URL
+    if (editCropperImageSrc) {
+      URL.revokeObjectURL(editCropperImageSrc);
+      setEditCropperImageSrc("");
     }
   };
 
@@ -345,8 +369,25 @@ export default function MenuManagement() {
         });
         return;
       }
-      setItemImage(file);
-      setItemImagePreview(URL.createObjectURL(file));
+      // Open cropper with selected image
+      const imageUrl = URL.createObjectURL(file);
+      setCropperImageSrc(imageUrl);
+      setShowCropper(true);
+    }
+    // Reset input so same file can be selected again
+    e.target.value = "";
+  };
+
+  const handleCropComplete = (croppedBlob: Blob) => {
+    const croppedFile = new File([croppedBlob], "cropped-image.jpg", {
+      type: "image/jpeg",
+    });
+    setItemImage(croppedFile);
+    setItemImagePreview(URL.createObjectURL(croppedBlob));
+    // Clean up the original image URL
+    if (cropperImageSrc) {
+      URL.revokeObjectURL(cropperImageSrc);
+      setCropperImageSrc("");
     }
   };
 
@@ -1081,6 +1122,36 @@ export default function MenuManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Image Cropper Modal for Add Item */}
+      <ImageCropper
+        image={cropperImageSrc}
+        open={showCropper}
+        onClose={() => {
+          setShowCropper(false);
+          if (cropperImageSrc) {
+            URL.revokeObjectURL(cropperImageSrc);
+            setCropperImageSrc("");
+          }
+        }}
+        onCropComplete={handleCropComplete}
+        aspect={4 / 3}
+      />
+
+      {/* Image Cropper Modal for Edit Item */}
+      <ImageCropper
+        image={editCropperImageSrc}
+        open={showEditCropper}
+        onClose={() => {
+          setShowEditCropper(false);
+          if (editCropperImageSrc) {
+            URL.revokeObjectURL(editCropperImageSrc);
+            setEditCropperImageSrc("");
+          }
+        }}
+        onCropComplete={handleEditCropComplete}
+        aspect={4 / 3}
+      />
     </DashboardLayout>
     </SubscriptionGuard>
   );
