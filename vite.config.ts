@@ -12,6 +12,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
       "@shared": path.resolve(import.meta.dirname, "shared"),
+      "@demo": path.resolve(import.meta.dirname, "demo"),
     },
   },
   root: path.resolve(import.meta.dirname, "client"),

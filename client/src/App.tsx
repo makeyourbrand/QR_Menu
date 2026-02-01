@@ -16,7 +16,7 @@ import QRCodePage from "@/pages/qr-code";
 import SubscriptionPage from "@/pages/subscription";
 // import OrdersPage from "@/pages/orders";
 import PublicMenu from "@/pages/public-menu";
-import DemoMenu from "../../demo/DemoMenu";
+import DemoMenu from "@demo/DemoMenu";
 import PricingPage from "@/pages/pricing";
 import RefundPage from "@/pages/refund";
 import TermsPage from "@/pages/terms";
