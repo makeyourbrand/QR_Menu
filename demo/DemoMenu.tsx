@@ -13,9 +13,8 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
-import { getOptimizedImageUrl } from "@/lib/cloudinary";
-import { CartProvider, useCart } from "@/lib/cart-context";
-import { CartDrawer } from "@/components/cart-drawer";
+import { CartProvider, useCart } from "./cart-context";
+import { DemoCartDrawer } from "./cart-drawer";
 import { demoData } from "./data";
 import type { Product } from "./types";
 
@@ -74,7 +73,7 @@ function DemoMenuContent() {
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x">
       {/* Demo Banner */}
-      <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground text-center py-2 text-sm font-medium">
+      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-center py-2 text-sm font-medium shadow-sm">
         🎯 Demo Mode - This is a sample menu for demonstration
       </div>
 
@@ -303,10 +302,7 @@ function DemoMenuContent() {
                 {selectedProduct.image_url && (
                   <div className="relative h-64 w-full overflow-hidden rounded-t-lg">
                     <img
-                      src={getOptimizedImageUrl(selectedProduct.image_url, {
-                        width: 800,
-                        height: 512,
-                      })}
+                      src={selectedProduct.image_url}
                       alt={selectedProduct.name}
                       className="h-full w-full object-cover"
                     />
@@ -369,7 +365,7 @@ function DemoMenuContent() {
 
       {/* Cart Drawer */}
       {canOrder && (
-        <CartDrawer restaurantId={restaurant.id} restaurantName={restaurant.name} />
+        <DemoCartDrawer restaurantId={restaurant.id} restaurantName={restaurant.name} />
       )}
     </div>
   );
@@ -437,10 +433,7 @@ function ProductCard({
         {product.image_url && (
           <div className="h-24 w-24 rounded-lg overflow-hidden bg-secondary">
             <img
-              src={getOptimizedImageUrl(product.image_url, {
-                width: 192,
-                height: 192,
-              })}
+              src={product.image_url}
               alt={product.name}
               className="h-full w-full object-cover"
               loading="lazy"
