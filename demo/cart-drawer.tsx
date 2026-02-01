@@ -33,27 +33,35 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
 
   return (
     <>
-      {/* Floating Cart Button */}
-      <Sheet open={isOpen} onOpenChange={(open) => {
-        setIsOpen(open);
-        if (!open) resetOrder();
-      }}>
-        <SheetTrigger asChild>
-          <Button
-            className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
-            size="icon"
-          >
-            <ShoppingCart className="h-6 w-6" />
-            {totalItems > 0 && (
-              <Badge
-                className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 flex items-center justify-center text-xs"
-                variant="destructive"
+      {/* Floating Cart Button -> Replaced with Bottom Sticky Banner */}
+      {items.length > 0 && (
+        <Sheet open={isOpen} onOpenChange={(open) => {
+          setIsOpen(open);
+          if (!open) resetOrder();
+        }}>
+          <SheetTrigger asChild>
+            <div className="fixed bottom-0 left-0 right-0 p-4 z-50 bg-gradient-to-t from-background via-background to-transparent pb-6">
+              <div 
+                className="max-w-md mx-auto bg-[#2C5F2D] text-white rounded-xl shadow-lg p-3 flex items-center justify-between cursor-pointer active:scale-[0.99] transition-transform"
               >
-                {totalItems}
-              </Badge>
-            )}
-          </Button>
-        </SheetTrigger>
+                <div className="flex flex-col">
+                  <span className="font-bold text-sm tracking-wide uppercase text-white/90">
+                    {totalItems} ITEM{totalItems !== 1 ? 'S' : ''}
+                  </span>
+                  <span className="font-bold text-lg">
+                    ₹{totalAmount.toFixed(0)} <span className="text-xs font-normal opacity-80 decoration-dotted underline">plus taxes</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 font-bold text-lg">
+                  View Cart
+                  <div className="bg-white/20 p-1 rounded-md">
+                    <ShoppingCart className="h-5 w-5 fill-current" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </SheetTrigger>
+
 
         <SheetContent className="w-full sm:max-w-md flex flex-col h-full">
           <SheetHeader>
@@ -184,6 +192,7 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
           )}
         </SheetContent>
       </Sheet>
+      )}
     </>
   );
 }
