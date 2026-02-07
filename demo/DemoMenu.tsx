@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Search, Instagram, Facebook, Plus, Bookmark } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Search, Instagram, Facebook, Plus, ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Drawer,
   DrawerContent,
@@ -35,13 +35,46 @@ function VegIndicator({ isVeg }: { isVeg: boolean }) {
   );
 }
 
+// Zomato-style Toggle Switch Component
+function ToggleSwitch({ 
+  checked, 
+  onChange, 
+  color 
+}: { 
+  checked: boolean; 
+  onChange: () => void;
+  color: string;
+}) {
+  return (
+    <button
+      onClick={onChange}
+      className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${
+        checked ? '' : 'bg-gray-300'
+      }`}
+      style={{ backgroundColor: checked ? color : undefined }}
+    >
+      <div
+        className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-md transition-transform duration-200 ${
+          checked ? 'translate-x-5' : 'translate-x-0.5'
+        }`}
+      />
+    </button>
+  );
+}
+
 function DemoMenuContent() {
   const { restaurant, categories, products } = demoData;
 
   const [activeCategory, setActiveCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
+  const [vegOnly, setVegOnly] = useState(false);
+  const [nonVegOnly, setNonVegOnly] = useState(false);
+  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  
+  const heroRef = useRef<HTMLDivElement>(null);
+  const stickyHeaderRef = useRef<HTMLDivElement>(null);
 
   // Demo always has ordering enabled
   const canOrder = true;
@@ -54,11 +87,24 @@ function DemoMenuContent() {
     background: "#FFFFFF",
   };
 
+  // Handle scroll for sticky header
+  useEffect(() => {
+    const handleScroll = () => {
+      if (heroRef.current) {
+        const heroBottom = heroRef.current.getBoundingClientRect().bottom;
+        setIsHeaderSticky(heroBottom <= 0);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   // Filter products based on search and diet preference
   const filteredProducts = products.filter((p) => {
-    // Diet filter
-    if (dietFilter === "veg" && !p.is_veg) return false;
-    if (dietFilter === "nonveg" && p.is_veg) return false;
+    // Diet filter - both toggles work independently
+    if (vegOnly && !p.is_veg) return false;
+    if (nonVegOnly && p.is_veg) return false;
 
     // Search filter
     if (searchQuery) {
@@ -72,11 +118,103 @@ function DemoMenuContent() {
 
   const scrollToCategory = (catId: string) => {
     setActiveCategory(catId);
+    // Expand the category if collapsed
+    if (collapsedCategories.has(catId)) {
+      setCollapsedCategories(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(catId);
+        return newSet;
+      });
+    }
     const element = document.getElementById(catId);
     if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      const offset = isHeaderSticky ? 180 : 80;
+      const elementPosition = element.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: elementPosition - offset, behavior: 'smooth' });
     }
   };
+
+  const toggleCategoryCollapse = (catId: string) => {
+    setCollapsedCategories(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(catId)) {
+        newSet.delete(catId);
+      } else {
+        newSet.add(catId);
+      }
+      return newSet;
+    });
+  };
+
+  // Sticky Header Content (reusable)
+  const HeaderContent = ({ inSticky = false }: { inSticky?: boolean }) => (
+    <>
+      {/* Category Pills */}
+      <div 
+        className={`flex overflow-x-auto hide-scrollbar p-1 gap-1 rounded-full shadow-lg ${inSticky ? 'mx-0' : ''}`}
+        style={{ backgroundColor: `${theme.background}dd`, backdropFilter: 'blur(8px)' }}
+      >
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            onClick={() => scrollToCategory(cat.id)}
+            className="whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all flex-1 min-w-fit"
+            style={
+              activeCategory === cat.id
+                ? { backgroundColor: theme.primary, color: '#fff' }
+                : { backgroundColor: 'transparent', color: theme.primary }
+            }
+          >
+            {cat.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Search and Toggle Row */}
+      <div className={`flex items-center gap-3 ${inSticky ? 'mt-3' : 'mt-4'}`}>
+        {/* Search Input */}
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Search dishes..."
+            className="pl-10 h-10 rounded-xl border-gray-200 bg-white shadow-sm focus:ring-2"
+            style={{ 
+              borderColor: '#e5e5e5',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+            }}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        
+        {/* Zomato-style Veg/Non-Veg Toggles */}
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5">
+            <ToggleSwitch 
+              checked={vegOnly} 
+              onChange={() => {
+                setVegOnly(!vegOnly);
+                if (!vegOnly) setNonVegOnly(false);
+              }}
+              color="#16a34a"
+            />
+            <span className="text-xs font-medium text-gray-700">Veg</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <ToggleSwitch 
+              checked={nonVegOnly} 
+              onChange={() => {
+                setNonVegOnly(!nonVegOnly);
+                if (!nonVegOnly) setVegOnly(false);
+              }}
+              color="#dc2626"
+            />
+            <span className="text-xs font-medium text-gray-700">Non-Veg</span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
 
   return (
     <div 
@@ -95,8 +233,8 @@ function DemoMenuContent() {
         🎯 Demo Mode - This is a sample menu for demonstration
       </div>
 
-      {/* Premium Hero Section with Overlapping Category Tabs */}
-      <div className="relative">
+      {/* Premium Hero Section */}
+      <div className="relative" ref={heroRef}>
         {/* Banner Image */}
         <div className="relative h-44 bg-gray-900 text-white overflow-hidden rounded-b-3xl">
           {restaurant.banner_url ? (
@@ -166,90 +304,49 @@ function DemoMenuContent() {
           </div>
         </div>
 
-        {/* Overlapping Category Pills */}
-        <div 
-          className="relative -mt-6 mx-4 z-10"
-        >
-          <div 
-            className="flex overflow-x-auto hide-scrollbar p-1 gap-1 rounded-full shadow-lg"
-            style={{ backgroundColor: `${theme.background}dd`, backdropFilter: 'blur(8px)' }}
-          >
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => scrollToCategory(cat.id)}
-                className="whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-medium transition-all flex-1 min-w-fit"
-                style={
-                  activeCategory === cat.id
-                    ? { backgroundColor: theme.primary, color: '#fff' }
-                    : { backgroundColor: 'transparent', color: theme.primary }
-                }
-              >
-                {cat.name}
-              </button>
-            ))}
-          </div>
+        {/* Non-sticky header content (overlapping category pills) */}
+        <div className="relative -mt-6 mx-4 z-10">
+          <HeaderContent />
         </div>
       </div>
 
-      {/* Search Bar with Veg/Non-Veg Indicators */}
-      <div className="p-4 pt-6">
-        <div className="flex items-center gap-3">
-          {/* Search Input */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search dishes..."
-              className="pl-10 h-11 rounded-xl border-gray-200 bg-white shadow-sm focus:ring-2"
-              style={{ 
-                borderColor: '#e5e5e5',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-              }}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          
-          {/* Veg/Non-Veg Filter Dots */}
-          <div className="flex items-center gap-4 shrink-0">
-            <button
-              onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
-              className={`flex items-center gap-1.5 text-sm font-medium transition-all ${dietFilter === "veg" ? "scale-105" : ""}`}
-            >
-              <span className="w-3 h-3 rounded-full bg-green-600" />
-              <span className="text-gray-800">Veg</span>
-            </button>
-            <button
-              onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
-              className={`flex items-center gap-1.5 text-sm font-medium transition-all ${dietFilter === "nonveg" ? "scale-105" : ""}`}
-            >
-              <span className="w-3 h-3 rounded-full bg-red-600" />
-              <span className="text-gray-800">Non-Veg</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      {/* Sticky Header - appears when scrolled past hero */}
+      <AnimatePresence>
+        {isHeaderSticky && (
+          <motion.div
+            ref={stickyHeaderRef}
+            initial={{ y: -100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -100, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed top-0 left-0 right-0 z-50 bg-white shadow-md px-4 py-3 md:max-w-md md:mx-auto"
+            style={{ backgroundColor: theme.background }}
+          >
+            <HeaderContent inSticky />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Menu List */}
-      <div className="px-4 space-y-8">
-        {searchQuery || dietFilter !== "all" ? (
+      <div className={`px-4 space-y-6 ${isHeaderSticky ? 'pt-4' : 'pt-6'}`}>
+        {searchQuery || vegOnly || nonVegOnly ? (
           // Filtered Results
           <section>
             <h2 className="text-xl font-bold font-heading mb-4">
               {searchQuery
                 ? `Search Results`
-                : dietFilter === "veg"
+                : vegOnly
                 ? "Vegetarian Items"
                 : "Non-Vegetarian Items"}{" "}
               ({filteredProducts.length})
             </h2>
-            <div className="space-y-4">
+            <div className="space-y-3">
               {filteredProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
                   {searchQuery
                     ? `No dishes found matching "${searchQuery}"`
                     : `No ${
-                        dietFilter === "veg" ? "vegetarian" : "non-vegetarian"
+                        vegOnly ? "vegetarian" : "non-vegetarian"
                       } items available`}
                 </p>
               ) : (
@@ -266,43 +363,80 @@ function DemoMenuContent() {
             </div>
           </section>
         ) : (
-          // Category-wise listing
+          // Category-wise listing with collapsible sections
           categories.map((category) => {
             const categoryProducts = filteredProducts.filter(
               (p) => p.category_id === category.id
             );
             if (categoryProducts.length === 0) return null;
 
+            const isCollapsed = collapsedCategories.has(category.id);
+
             return (
               <section
                 key={category.id}
                 id={category.id}
-                className="scroll-mt-24"
+                className="scroll-mt-48"
               >
-                <h2 
-                  className="text-xl font-bold font-heading mb-4"
-                  style={{ color: theme.primary }}
+                {/* Collapsible Category Header */}
+                <button
+                  onClick={() => toggleCategoryCollapse(category.id)}
+                  className="w-full flex items-center justify-between py-3 border-b border-gray-100"
                 >
-                  {category.name}
-                </h2>
-                <div className="space-y-4">
-                  {categoryProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onClick={() => setSelectedProduct(product)}
-                      canOrder={canOrder}
-                      themeColor={theme.primary}
-                    />
-                  ))}
-                </div>
+                  <div className="flex items-center gap-2">
+                    <h2 
+                      className="text-lg font-bold font-heading"
+                      style={{ color: theme.primary }}
+                    >
+                      {category.name}
+                    </h2>
+                    <span className="text-sm text-gray-500">
+                      ({categoryProducts.length})
+                    </span>
+                  </div>
+                  <div 
+                    className="p-1 rounded-full transition-colors"
+                    style={{ color: theme.primary }}
+                  >
+                    {isCollapsed ? (
+                      <ChevronDown className="h-5 w-5" />
+                    ) : (
+                      <ChevronUp className="h-5 w-5" />
+                    )}
+                  </div>
+                </button>
+
+                {/* Collapsible Product List */}
+                <AnimatePresence initial={false}>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="space-y-3 pt-3">
+                        {categoryProducts.map((product) => (
+                          <ProductCard
+                            key={product.id}
+                            product={product}
+                            onClick={() => setSelectedProduct(product)}
+                            canOrder={canOrder}
+                            themeColor={theme.primary}
+                          />
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </section>
             );
           })
         )}
       </div>
 
-      <div className="h-12" />
+      <div className="h-24" />
 
       {/* Product Details Drawer */}
       <Drawer
@@ -424,7 +558,7 @@ function AddToCartButtonInDrawer({ product, onClose, themeColor }: { product: Pr
   );
 }
 
-// Product Card Component - Premium Horizontal Layout
+// Product Card Component - Premium Horizontal Layout (Bookmark removed)
 function ProductCard({
   product,
   onClick,
@@ -448,7 +582,7 @@ function ProductCard({
       {/* Large Image on Left */}
       {product.image_url && (
         <div className="relative flex-shrink-0">
-          <div className="h-28 w-28 rounded-xl overflow-hidden bg-gray-100">
+          <div className="h-24 w-24 rounded-xl overflow-hidden bg-gray-100">
             <img
               src={product.image_url}
               alt={product.name}
@@ -460,29 +594,23 @@ function ProductCard({
       )}
 
       {/* Content on Right */}
-      <div className="flex-1 flex flex-col justify-between min-w-0 py-1">
-        {/* Header: Title + Bookmark */}
-        <div className="flex justify-between items-start gap-2">
+      <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
+        {/* Header: Veg indicator + Title */}
+        <div className="flex items-start gap-2">
+          <VegIndicator isVeg={product.is_veg} />
           <div className="flex-1 min-w-0">
             <h3 
               className="font-semibold text-base text-gray-900 line-clamp-1"
-              style={{ color: themeColor }}
             >
               {product.name}
             </h3>
             <p 
-              className="font-semibold text-base mt-0.5"
+              className="font-semibold text-sm mt-0.5"
               style={{ color: themeColor }}
             >
               ₹{Number(product.price).toFixed(0)}
             </p>
           </div>
-          <button 
-            onClick={(e) => e.stopPropagation()} 
-            className="text-gray-300 hover:text-gray-500 transition-colors p-1"
-          >
-            <Bookmark className="h-5 w-5" />
-          </button>
         </div>
 
         {/* Description */}
@@ -490,10 +618,8 @@ function ProductCard({
           {product.description}
         </p>
 
-        {/* Footer: Veg indicator + ADD button */}
-        <div className="flex justify-between items-center mt-2">
-          <VegIndicator isVeg={product.is_veg} />
-          
+        {/* Footer: ADD button */}
+        <div className="flex justify-end items-center mt-2">
           {!product.is_available ? (
             <Badge variant="destructive" className="text-xs">
               Sold Out
@@ -503,13 +629,6 @@ function ProductCard({
           ) : null}
         </div>
       </div>
-
-      {/* If no image, show differently */}
-      {!product.image_url && !canOrder && (
-        <div className="flex items-end">
-          <VegIndicator isVeg={product.is_veg} />
-        </div>
-      )}
     </motion.div>
   );
 }

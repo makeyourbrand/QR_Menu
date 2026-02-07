@@ -150,7 +150,7 @@ export default function NotFoundPage() {
             {[
               { href: "/pricing", label: "Pricing" },
               { href: "/about", label: "About Us" },
-              { href: "/menu/demo", label: "View Demo" },
+              { href: "/demo", label: "View Demo" },
               { href: "/auth", label: "Sign In" },
             ].map((link) => (
               <Link key={link.href} href={link.href}>

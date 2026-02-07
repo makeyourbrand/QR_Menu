@@ -8,7 +8,7 @@ export function Footer() {
     product: [
       { label: "Features", href: "/#features" },
       { label: "Pricing", href: "/pricing", isRoute: true },
-      { label: "Demo", href: "/menu/demo" },
+      { label: "Demo", href: "/demo" },
     ],
     company: [
       { label: "About", href: "/about" },
