@@ -14,7 +14,7 @@ import ProfilePage from "@/pages/profile";
 import MenuManagement from "@/pages/menu-management";
 import QRCodePage from "@/pages/qr-code";
 import SubscriptionPage from "@/pages/subscription";
-import OrdersPage from "@/pages/orders";
+// import OrdersPage from "@/pages/orders";
 import ThemesPage from "@/pages/themes";
 import PublicMenu from "@/pages/public-menu";
 import DemoMenu from "@demo/DemoMenu";
