@@ -75,9 +75,9 @@ function Router() {
       <Route path="/dashboard/menu">
         <ProtectedRoute component={MenuManagement} />
       </Route>
-      <Route path="/dashboard/orders">
+      {/* <Route path="/dashboard/orders">
         <ProtectedRoute component={OrdersPage} />
-      </Route>
+      </Route> */}
       <Route path="/dashboard/themes">
         <ProtectedRoute component={ThemesPage} />
       </Route>
