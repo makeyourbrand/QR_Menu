@@ -143,7 +143,7 @@ export default function DemoQRPage() {
                 <p className="text-gray-500 text-sm">{tagline}</p>
               </div>
 
-              {/* URL Display */}
+              {/* URL Display
               <div className="w-full p-3 bg-gray-50 rounded-xl flex items-center gap-2 border border-gray-100">
                 <ExternalLink className="h-4 w-4 text-gray-400 shrink-0" />
                 <span className="flex-1 text-xs text-gray-600 truncate font-mono">
@@ -159,14 +159,7 @@ export default function DemoQRPage() {
                     <Copy className="h-4 w-4 text-gray-500" />
                   )}
                 </button>
-              </div>
-
-              {/* Currently redirects to */}
-              <div className="w-full text-center">
-                <p className="text-xs text-gray-400">
-                  Currently redirects to: <span className="text-[#2C5F2D] font-medium">{targetPath}</span>
-                </p>
-              </div>
+              </div> */}
             </div>
           </div>
 
@@ -187,17 +180,6 @@ export default function DemoQRPage() {
               <Share2 className="mr-2 h-4 w-4" />
               Share
             </Button>
-          </div>
-
-          {/* Info Note */}
-          <div className="bg-[#2C5F2D]/5 border border-[#2C5F2D]/10 rounded-xl p-4">
-            <p className="text-xs text-gray-600 leading-relaxed">
-              <span className="font-semibold text-[#2C5F2D]">💡 Dynamic QR Code:</span>{" "}
-              This QR code always points to <code className="bg-white px-1 py-0.5 rounded text-[10px]">/qr</code> which
-              redirects to the configured page. Change the destination anytime in{" "}
-              <code className="bg-white px-1 py-0.5 rounded text-[10px]">demo/qr-config.ts</code> without
-              reprinting the QR code.
-            </p>
           </div>
         </div>
       </div>
