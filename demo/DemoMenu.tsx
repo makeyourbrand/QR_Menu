@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Search, Instagram, Facebook, Plus, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Instagram, Facebook, Plus, ChevronDown, ChevronUp, QrCode } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
@@ -229,8 +229,15 @@ function DemoMenuContent() {
       }}
     >
       {/* Demo Banner */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-center py-2 text-sm font-medium shadow-sm">
-        🎯 Demo Mode - This is a sample menu for demonstration
+      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-center py-2 text-sm font-medium shadow-sm flex items-center justify-center gap-3">
+        <span>🎯 Demo Mode - Sample menu for demonstration</span>
+        <a
+          href="/demo/qr"
+          className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-white/20 hover:bg-white/30 rounded-full text-xs font-medium transition-colors"
+        >
+          <QrCode className="h-3 w-3" />
+          Get QR
+        </a>
       </div>
 
       {/* Premium Hero Section */}

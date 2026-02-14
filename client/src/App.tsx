@@ -14,9 +14,12 @@ import ProfilePage from "@/pages/profile";
 import MenuManagement from "@/pages/menu-management";
 import QRCodePage from "@/pages/qr-code";
 import SubscriptionPage from "@/pages/subscription";
-// import OrdersPage from "@/pages/orders";
+import OrdersPage from "@/pages/orders";
+import ThemesPage from "@/pages/themes";
 import PublicMenu from "@/pages/public-menu";
 import DemoMenu from "@demo/DemoMenu";
+import DemoQRPage from "@demo/DemoQRPage";
+import QRRedirectPage from "@demo/qr-redirect";
 import PricingPage from "@/pages/pricing";
 import RefundPage from "@/pages/refund";
 import TermsPage from "@/pages/terms";
@@ -57,7 +60,9 @@ function Router() {
       <Route path="/terms" component={TermsPage} />
       <Route path="/privacy" component={PrivacyPage} />
 
-      {/* Coming Soon Pages */}
+      {/* Demo & QR Routes */}
+      <Route path="/qr" component={QRRedirectPage} />
+      <Route path="/demo/qr" component={DemoQRPage} />
       <Route path="/demo" component={DemoMenu} />
       <Route path="/about" component={ComingSoon} />
       <Route path="/contact" component={ComingSoon} />
@@ -70,9 +75,12 @@ function Router() {
       <Route path="/dashboard/menu">
         <ProtectedRoute component={MenuManagement} />
       </Route>
-      {/* <Route path="/dashboard/orders">
+      <Route path="/dashboard/orders">
         <ProtectedRoute component={OrdersPage} />
-      </Route> */}
+      </Route>
+      <Route path="/dashboard/themes">
+        <ProtectedRoute component={ThemesPage} />
+      </Route>
       <Route path="/dashboard/qr">
         <ProtectedRoute component={QRCodePage} />
       </Route>
