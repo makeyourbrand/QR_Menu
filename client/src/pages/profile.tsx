@@ -27,6 +27,7 @@ import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import imageCompression from "browser-image-compression";
 import { SubscriptionGuard } from "@/components/subscription-guard";
+import { ImageCropDialog } from "@/components/image-crop-dialog";
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -48,6 +49,11 @@ export default function ProfilePage() {
   );
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
+
+  // Crop dialog state
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [cropImageSrc, setCropImageSrc] = useState("");
+  const [cropType, setCropType] = useState<"logo" | "banner">("logo");
 
   const logoFileRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
@@ -168,6 +174,67 @@ export default function ProfilePage() {
     return data.publicUrl;
   };
 
+  const openCropDialog = (file: File, type: "logo" | "banner") => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropImageSrc(reader.result as string);
+      setCropType(type);
+      setCropDialogOpen(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    setCropDialogOpen(false);
+    const file = new File([croppedBlob], `${cropType}-cropped.jpg`, {
+      type: "image/jpeg",
+    });
+
+    if (cropType === "logo") {
+      setIsUploadingLogo(true);
+      try {
+        const url = await uploadFile(file, "logo");
+        setLogoUrl(url);
+        setLogoPreview(url);
+        toast({
+          title: "Logo uploaded",
+          description:
+            "Your logo has been cropped, compressed, and uploaded successfully",
+        });
+      } catch (error: any) {
+        toast({
+          title: "Upload failed",
+          description: error.message || "Failed to upload logo",
+          variant: "destructive",
+        });
+      } finally {
+        setIsUploadingLogo(false);
+        if (logoFileRef.current) logoFileRef.current.value = "";
+      }
+    } else {
+      setIsUploadingBanner(true);
+      try {
+        const url = await uploadFile(file, "banner");
+        setBannerUrl(url);
+        setBannerPreview(url);
+        toast({
+          title: "Banner uploaded",
+          description:
+            "Your banner has been cropped, compressed, and uploaded successfully",
+        });
+      } catch (error: any) {
+        toast({
+          title: "Upload failed",
+          description: error.message || "Failed to upload banner",
+          variant: "destructive",
+        });
+      } finally {
+        setIsUploadingBanner(false);
+        if (bannerFileRef.current) bannerFileRef.current.value = "";
+      }
+    }
+  };
+
   const handleLogoFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -194,25 +261,8 @@ export default function ProfilePage() {
       return;
     }
 
-    setIsUploadingLogo(true);
-    try {
-      const url = await uploadFile(file, "logo");
-      setLogoUrl(url);
-      setLogoPreview(url);
-      toast({
-        title: "Logo uploaded",
-        description: "Your logo has been compressed and uploaded successfully",
-      });
-    } catch (error: any) {
-      toast({
-        title: "Upload failed",
-        description: error.message || "Failed to upload logo",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingLogo(false);
-      if (logoFileRef.current) logoFileRef.current.value = "";
-    }
+    openCropDialog(file, "logo");
+    if (logoFileRef.current) logoFileRef.current.value = "";
   };
 
   const handleBannerFileChange = async (
@@ -241,26 +291,8 @@ export default function ProfilePage() {
       return;
     }
 
-    setIsUploadingBanner(true);
-    try {
-      const url = await uploadFile(file, "banner");
-      setBannerUrl(url);
-      setBannerPreview(url);
-      toast({
-        title: "Banner uploaded",
-        description:
-          "Your banner has been compressed and uploaded successfully",
-      });
-    } catch (error: any) {
-      toast({
-        title: "Upload failed",
-        description: error.message || "Failed to upload banner",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingBanner(false);
-      if (bannerFileRef.current) bannerFileRef.current.value = "";
-    }
+    openCropDialog(file, "banner");
+    if (bannerFileRef.current) bannerFileRef.current.value = "";
   };
 
   const clearLogo = () => {
@@ -659,6 +691,20 @@ export default function ProfilePage() {
           </Button>
         </div>
       </div>
+
+       {/* Image Crop Dialog */}
+       <ImageCropDialog
+         open={cropDialogOpen}
+         imageSrc={cropImageSrc}
+         aspect={cropType === "banner" ? 3 : 1}
+         cropShape={cropType === "logo" ? "round" : "rect"}
+         title={cropType === "banner" ? "Crop Banner Image" : "Crop Logo Image"}
+         onClose={() => {
+           setCropDialogOpen(false);
+           setCropImageSrc("");
+         }}
+         onCropComplete={handleCropComplete}
+       />
       </DashboardLayout>
     </SubscriptionGuard>
   );

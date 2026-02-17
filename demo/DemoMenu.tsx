@@ -106,12 +106,9 @@ function DemoMenuContent() {
     if (vegOnly && !p.is_veg) return false;
     if (nonVegOnly && p.is_veg) return false;
 
-    // Search filter
+    // Search filter - only match item name
     if (searchQuery) {
-      return (
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      return p.name.toLowerCase().includes(searchQuery.toLowerCase());
     }
     return true;
   });
@@ -146,8 +143,9 @@ function DemoMenuContent() {
     });
   };
 
-  // Sticky Header Content (reusable)
-  const HeaderContent = ({ inSticky = false }: { inSticky?: boolean }) => (
+  // Render header content (categories, search, toggles) as inline JSX
+  // NOT as a component to avoid remount/focus-loss on every keystroke
+  const renderHeaderContent = (inSticky: boolean) => (
     <>
       {/* Category Pills */}
       <div 
@@ -313,7 +311,7 @@ function DemoMenuContent() {
 
         {/* Non-sticky header content (overlapping category pills) */}
         <div className="relative -mt-6 mx-4 z-10">
-          <HeaderContent />
+          {renderHeaderContent(false)}
         </div>
       </div>
 
@@ -329,7 +327,7 @@ function DemoMenuContent() {
             className="fixed top-0 left-0 right-0 z-50 bg-white shadow-md px-4 py-3 md:max-w-md md:mx-auto"
             style={{ backgroundColor: theme.background }}
           >
-            <HeaderContent inSticky />
+            {renderHeaderContent(true)}
           </motion.div>
         )}
       </AnimatePresence>
