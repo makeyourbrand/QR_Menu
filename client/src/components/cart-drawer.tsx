@@ -1,0 +1,375 @@
+import { useState } from 'react';
+import { ShoppingCart, Minus, Plus, Trash2, X, Phone, Hash, CreditCard, Banknote, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+} from '@/components/ui/sheet';
+import { useCart } from '@/lib/cart-context';
+import { createOrder } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+
+interface CartDrawerProps {
+  restaurantId: string;
+  restaurantName: string;
+}
+
+export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
+  const { items, updateQuantity, removeFromCart, clearCart, totalAmount, totalItems, isOpen, setIsOpen } = useCart();
+  const { toast } = useToast();
+  
+  const [tableNumber, setTableNumber] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerNotes, setCustomerNotes] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [orderSuccess, setOrderSuccess] = useState<{ token: string } | null>(null);
+
+  const handleSubmitOrder = async () => {
+    // Validation
+    if (!tableNumber || isNaN(parseInt(tableNumber)) || parseInt(tableNumber) <= 0) {
+      toast({
+        title: 'Table number required',
+        description: 'Please enter a valid table number.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (!customerPhone || customerPhone.length < 10) {
+      toast({
+        title: 'Phone number required',
+        description: 'Please enter a valid phone number (10+ digits).',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (items.length === 0) {
+      toast({
+        title: 'Cart is empty',
+        description: 'Please add items to your cart before ordering.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const order = await createOrder(restaurantId, {
+        table_number: parseInt(tableNumber),
+        customer_phone: customerPhone,
+        items: items.map((item) => ({
+          product_id: item.product.id,
+          product_name: item.product.name,
+          product_price: item.product.price,
+          quantity: item.quantity,
+        })),
+        customer_notes: customerNotes || undefined,
+      }, restaurantName);
+
+      setOrderSuccess({ token: order.order_token });
+      clearCart();
+      setTableNumber('');
+      setCustomerPhone('');
+      setCustomerNotes('');
+
+      toast({
+        title: 'Order placed successfully!',
+        description: `Your order token is ${order.order_token}. Show this at the counter.`,
+      });
+    } catch (error) {
+      console.error('Order creation failed:', error);
+      toast({
+        title: 'Order failed',
+        description: 'Something went wrong. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetOrderSuccess = () => {
+    setOrderSuccess(null);
+  };
+
+  return (
+    <>
+      {/* Zomato-style Sticky Bottom Bar - Only shows when cart has items */}
+      <Sheet open={isOpen} onOpenChange={(open) => {
+        setIsOpen(open);
+        if (!open) resetOrderSuccess();
+      }}>
+        {totalItems > 0 && (
+          <SheetTrigger asChild>
+            <div 
+              className="fixed bottom-0 left-0 right-0 z-50 p-4 md:max-w-md md:mx-auto md:left-0 md:right-0"
+              style={{ pointerEvents: 'none' }}
+            >
+              <div 
+                className="flex items-center justify-between px-4 py-3 rounded-xl text-white shadow-xl cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                style={{ 
+                  backgroundColor: 'var(--theme-primary, #8B4513)',
+                  pointerEvents: 'auto',
+                  boxShadow: '0 -4px 20px rgba(0,0,0,0.15)'
+                }}
+              >
+                {/* Left: Items count */}
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-center w-8 h-8 bg-white/20 rounded-lg">
+                    <ShoppingCart className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium">{totalItems} {totalItems === 1 ? 'item' : 'items'}</p>
+                    <p className="text-xs opacity-80">₹{totalAmount.toFixed(0)}</p>
+                  </div>
+                </div>
+                
+                {/* Right: View Cart button */}
+                <div className="flex items-center gap-2">
+                  <span className="font-semibold">View Cart</span>
+                  <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
+                    <span className="text-xs">→</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </SheetTrigger>
+        )}
+
+        <SheetContent className="w-full sm:max-w-md flex flex-col h-full">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5" />
+              Your Order
+            </SheetTitle>
+          </SheetHeader>
+
+          {orderSuccess ? (
+            // Order Success View
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
+              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 className="text-xl font-bold mb-2">Order Placed!</h3>
+              <p className="text-muted-foreground mb-4">Your order has been sent to {restaurantName}</p>
+              
+              <div className="bg-primary/10 rounded-lg p-6 mb-4">
+                <p className="text-sm text-muted-foreground mb-1">Your Order Token</p>
+                <p className="text-4xl font-bold tracking-widest text-primary">{orderSuccess.token}</p>
+              </div>
+              
+              <p className="text-sm text-muted-foreground mb-6">
+                Show this token at the counter when paying. A WhatsApp confirmation will be sent to your phone.
+              </p>
+              
+              <Button onClick={() => {
+                resetOrderSuccess();
+                setIsOpen(false);
+              }} className="w-full">
+                Done
+              </Button>
+            </div>
+          ) : items.length === 0 ? (
+            // Empty Cart View
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
+              <ShoppingCart className="h-16 w-16 text-muted-foreground mb-4" />
+              <h3 className="text-lg font-medium mb-2">Your cart is empty</h3>
+              <p className="text-muted-foreground text-sm">
+                Add items from the menu to start your order
+              </p>
+            </div>
+          ) : (
+            // Cart Items View
+            <>
+              <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                {items.map((item) => (
+                  <div
+                    key={item.product.id}
+                    className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg"
+                  >
+                    {/* Product Image */}
+                    {item.product.image_url && (
+                      <img
+                        src={item.product.image_url}
+                        alt={item.product.name}
+                        className="w-16 h-16 object-cover rounded-md"
+                      />
+                    )}
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h4 className="font-medium text-sm truncate">{item.product.name}</h4>
+                        <button
+                          onClick={() => removeFromCart(item.product.id)}
+                          className="text-muted-foreground hover:text-destructive transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      
+                      <p className="text-sm text-muted-foreground">
+                        ₹{item.product.price.toFixed(2)}
+                      </p>
+                      
+                      {/* Quantity Controls */}
+                      <div className="flex items-center gap-2 mt-2">
+                        <button
+                          onClick={() => updateQuantity(item.product.id, item.quantity - 1)}
+                          className="h-7 w-7 rounded-full border flex items-center justify-center hover:bg-muted"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="text-sm font-medium w-6 text-center">{item.quantity}</span>
+                        <button
+                          onClick={() => updateQuantity(item.product.id, item.quantity + 1)}
+                          className="h-7 w-7 rounded-full border flex items-center justify-center hover:bg-muted"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                        <span className="ml-auto text-sm font-medium">
+                          ₹{(item.product.price * item.quantity).toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Order Details Form */}
+                <div className="space-y-4 pt-4 border-t">
+                  <div className="space-y-2">
+                    <Label htmlFor="table" className="flex items-center gap-2">
+                      <Hash className="h-4 w-4" />
+                      Table Number *
+                    </Label>
+                    <Input
+                      id="table"
+                      type="number"
+                      min="1"
+                      placeholder="Enter your table number"
+                      value={tableNumber}
+                      onChange={(e) => setTableNumber(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone" className="flex items-center gap-2">
+                      <Phone className="h-4 w-4" />
+                      Phone Number *
+                    </Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="Enter your phone number"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      We'll send your order token via WhatsApp
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Special Instructions (Optional)</Label>
+                    <Textarea
+                      id="notes"
+                      placeholder="Any special requests?"
+                      value={customerNotes}
+                      onChange={(e) => setCustomerNotes(e.target.value)}
+                      rows={2}
+                    />
+                  </div>
+
+                  {/* Payment Mode Selection */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <CreditCard className="h-4 w-4" />
+                      Payment Method
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="default"
+                        className="justify-start gap-2"
+                        disabled
+                      >
+                        <Banknote className="h-4 w-4" />
+                        Pay at Counter
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="justify-start gap-2 opacity-50"
+                        disabled
+                      >
+                        <CreditCard className="h-4 w-4" />
+                        Online
+                        <Badge variant="secondary" className="ml-auto text-xs">Soon</Badge>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer with Total and Submit */}
+              <SheetFooter className="border-t pt-4">
+                <div className="w-full space-y-4">
+                  <div className="flex items-center justify-between text-lg font-bold">
+                    <span>Total</span>
+                    <span>₹{totalAmount.toFixed(2)}</span>
+                  </div>
+                  <Button
+                    className="w-full h-12 text-base"
+                    onClick={handleSubmitOrder}
+                    disabled={isSubmitting || items.length === 0}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Placing Order...
+                      </>
+                    ) : (
+                      'Place Order'
+                    )}
+                  </Button>
+                </div>
+              </SheetFooter>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
+  );
+}
+
+// Floating Cart Icon for Public Menu
+export function FloatingCartButton() {
+  const { totalItems, setIsOpen } = useCart();
+
+  if (totalItems === 0) return null;
+
+  return (
+    <Button
+      className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+      size="icon"
+      onClick={() => setIsOpen(true)}
+    >
+      <ShoppingCart className="h-6 w-6" />
+      <Badge
+        className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 flex items-center justify-center text-xs"
+        variant="destructive"
+      >
+        {totalItems}
+      </Badge>
+    </Button>
+  );
+}

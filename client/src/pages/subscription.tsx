@@ -30,10 +30,14 @@ declare global {
   }
 }
 
-const BASIC_PLAN_MONTHLY_PRICE = 199;
+const BASIC_PLAN_MONTHLY_PRICE = 249;
+const STANDARD_PLAN_MONTHLY_PRICE = 499;
 const YEARLY_DISCOUNT_PERCENT = 20;
 const BASIC_PLAN_YEARLY_PRICE = Math.round(
   BASIC_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
+);
+const STANDARD_PLAN_YEARLY_PRICE = Math.round(
+  STANDARD_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
 
 // Check if current year is a leap year
@@ -54,6 +58,7 @@ export default function SubscriptionPage() {
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [standardBillingCycle, setStandardBillingCycle] = useState<BillingCycle>("monthly");
 
   const { data: restaurants = [], isLoading } = useQuery({
     queryKey: ["restaurants"],
@@ -73,14 +78,21 @@ export default function SubscriptionPage() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const isActive = restaurant?.plan_type === "basic" && daysRemaining > 0;
-  const isExpired = restaurant?.plan_type === "basic" && daysRemaining <= 0;
+  const isStandardPlan = restaurant?.plan_type === "standard";
+  const isBasicPlan = restaurant?.plan_type === "basic";
+  const isActive = (isBasicPlan || isStandardPlan) && daysRemaining > 0;
+  const isExpired = (isBasicPlan || isStandardPlan) && daysRemaining <= 0;
   const isFreeTrial =
     isActive &&
+    isBasicPlan &&
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
   const hasPaidBefore =
     restaurant?.razorpay_payment_id && restaurant?.last_payment_amount > 0;
+  
+  // Get current plan display info
+  const currentPlanName = isStandardPlan ? "Standard Plan" : "Basic Plan";
+  const currentPlanPrice = isStandardPlan ? `₹${STANDARD_PLAN_MONTHLY_PRICE}/month` : `₹${BASIC_PLAN_MONTHLY_PRICE}/month`;
 
   const updateSubscriptionMutation = useMutation({
     mutationFn: (data: {
@@ -93,10 +105,12 @@ export default function SubscriptionPage() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["restaurants"] });
       const isYearlyPayment =
-        variables.last_payment_amount === BASIC_PLAN_YEARLY_PRICE;
+        variables.last_payment_amount === BASIC_PLAN_YEARLY_PRICE ||
+        variables.last_payment_amount === STANDARD_PLAN_YEARLY_PRICE;
+      const planName = variables.plan_type === "standard" ? "Standard" : "Basic";
       toast({
         title: "Payment Successful!",
-        description: `Your Basic plan has been renewed for ${
+        description: `Your ${planName} plan has been ${variables.plan_type === restaurant?.plan_type ? "renewed" : "activated"} for ${
           isYearlyPayment ? "1 year" : "1 month"
         }.`,
       });
@@ -189,6 +203,75 @@ export default function SubscriptionPage() {
     razorpay.open();
   };
 
+  // Standard Plan payment handler
+  const handleStandardPayment = async () => {
+    setIsProcessing(true);
+    const scriptLoaded = await loadRazorpayScript();
+    if (!scriptLoaded) {
+      toast({
+        title: "Error",
+        description: "Failed to load payment gateway. Please try again.",
+        variant: "destructive",
+      });
+      setIsProcessing(false);
+      return;
+    }
+
+    const isYearly = standardBillingCycle === "yearly";
+    const amount = isYearly
+      ? STANDARD_PLAN_YEARLY_PRICE
+      : STANDARD_PLAN_MONTHLY_PRICE;
+    const description = isYearly
+      ? "Standard Plan - Yearly Subscription (20% off)"
+      : "Standard Plan - Monthly Subscription";
+
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+      amount: amount * 100,
+      currency: "INR",
+      name: "Digital Menu",
+      description,
+      handler: function (response: any) {
+        const startDate = new Date();
+        const endDate = new Date();
+        
+        // Standard plan starts fresh from today
+        // (Remaining Basic days are forfeited when upgrading)
+        // Only extend if already on Standard plan
+        if (restaurant?.plan_type === 'standard' && restaurant?.plan_end_date) {
+          const currentEndDate = new Date(restaurant.plan_end_date);
+          if (currentEndDate > startDate) {
+            endDate.setTime(currentEndDate.getTime());
+          }
+        }
+
+        if (isYearly) {
+          const daysToAdd = getDaysInYear();
+          endDate.setDate(endDate.getDate() + daysToAdd);
+        } else {
+          endDate.setMonth(endDate.getMonth() + 1);
+        }
+
+        updateSubscriptionMutation.mutate({
+          plan_type: "standard",
+          plan_start_date: startDate.toISOString(),
+          plan_end_date: endDate.toISOString(),
+          razorpay_payment_id: response.razorpay_payment_id,
+          last_payment_amount: amount,
+        });
+        setIsProcessing(false);
+      },
+      prefill: {
+        email: user?.email || "",
+        name: user?.user_metadata?.owner_name || "",
+      },
+      theme: { color: "#9333ea" }, // Purple theme for Standard plan
+      modal: { ondismiss: () => setIsProcessing(false) },
+    };
+    const razorpay = new window.Razorpay(options);
+    razorpay.open();
+  };
+
   if (isLoading || !restaurant) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
@@ -242,16 +325,17 @@ export default function SubscriptionPage() {
           <CardContent>
             {isActive ? (
               <div className="space-y-4">
-                <div
-                  className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border ${
+                <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border ${
                     isFreeTrial
                       ? "bg-gradient-to-r from-[#2C5F2D]/5 to-[#2C5F2D]/10 border-[#2C5F2D]/20"
+                      : isStandardPlan
+                      ? "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200"
                       : "bg-gradient-to-r from-green-50 to-emerald-50 border-green-200"
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-lg">Basic Plan</h3>
+                      <h3 className="font-semibold text-lg">{currentPlanName}</h3>
                       {isFreeTrial && (
                         <span className="text-xs px-2 py-0.5 bg-[#2C5F2D]/10 text-[#2C5F2D] rounded-full font-medium">
                           Free Trial
@@ -259,13 +343,13 @@ export default function SubscriptionPage() {
                       )}
                     </div>
                     <p className="text-muted-foreground text-sm">
-                      {isFreeTrial ? "₹0 (First month free)" : "₹199/month"}
+                      {isFreeTrial ? "₹0 (First month free)" : currentPlanPrice}
                     </p>
                   </div>
                   <div className="text-left sm:text-right mt-3 sm:mt-0">
                     <p
                       className={`text-3xl md:text-4xl font-bold ${
-                        isFreeTrial ? "text-[#2C5F2D]" : "text-green-600"
+                        isFreeTrial ? "text-[#2C5F2D]" : isStandardPlan ? "text-purple-600" : "text-green-600"
                       }`}
                     >
                       {daysRemaining}
@@ -331,7 +415,7 @@ export default function SubscriptionPage() {
                 <p className="text-muted-foreground text-sm">
                   {isExpired
                     ? "Renew your subscription to continue using all features"
-                    : "Subscribe to the Basic plan to unlock all features"}
+                    : "Subscribe to a plan to unlock all features"}
                 </p>
               </div>
             )}
@@ -444,7 +528,17 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {isActive && !isFreeTrial ? (
+            {isStandardPlan ? (
+              // User has Standard plan - Basic is included
+              <Button
+                className="w-full h-12 bg-stone-100 text-stone-500"
+                size="lg"
+                disabled
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Included in Standard Plan
+              </Button>
+            ) : isActive && !isFreeTrial ? (
               <Button
                 className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
                 size="lg"
@@ -490,6 +584,152 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
+        {/* Standard Plan Card */}
+        <Card className="border-purple-300 overflow-hidden">
+          <div className="bg-gradient-to-r from-purple-500/10 to-purple-500/5 px-4 py-2 border-b border-purple-200">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-purple-600" />
+              <span className="text-sm font-medium text-purple-700">
+                New! Order Management
+              </span>
+            </div>
+          </div>
+          <CardHeader className="pb-4">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-lg md:text-xl">
+                    Standard Plan
+                  </CardTitle>
+                  <CardDescription>
+                    Everything in Basic + Order management system
+                  </CardDescription>
+                </div>
+                {restaurant?.plan_type === 'standard' && (
+                  <Badge className="bg-purple-500 hover:bg-purple-600 w-fit">
+                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                    Active
+                  </Badge>
+                )}
+              </div>
+
+              {/* Billing Cycle Toggle */}
+              <div className="flex items-center justify-center p-1 bg-secondary/50 rounded-full max-w-xs mx-auto w-full">
+                <button
+                  onClick={() => setStandardBillingCycle("monthly")}
+                  className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                    standardBillingCycle === "monthly"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Monthly
+                </button>
+                <button
+                  onClick={() => setStandardBillingCycle("yearly")}
+                  className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
+                    standardBillingCycle === "yearly"
+                      ? "bg-purple-600 text-white shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Yearly
+                  <span
+                    className={`text-xs px-1.5 py-0.5 rounded-full ${
+                      standardBillingCycle === "yearly"
+                        ? "bg-white/20 text-white"
+                        : "bg-purple-100 text-purple-700"
+                    }`}
+                  >
+                    -20%
+                  </span>
+                </button>
+              </div>
+
+              {/* Price Display */}
+              <div className="text-center">
+                {standardBillingCycle === "yearly" ? (
+                  <div>
+                    <div className="flex items-center justify-center gap-2">
+                      <span className="text-lg text-muted-foreground line-through">
+                        ₹{STANDARD_PLAN_MONTHLY_PRICE * 12}
+                      </span>
+                      <span className="text-3xl md:text-4xl font-bold text-purple-600">
+                        ₹{STANDARD_PLAN_YEARLY_PRICE}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      per year (₹{Math.round(STANDARD_PLAN_YEARLY_PRICE / 12)}/month)
+                    </p>
+                    <p className="text-xs text-purple-600 font-medium mt-1">
+                      Save ₹{STANDARD_PLAN_MONTHLY_PRICE * 12 - STANDARD_PLAN_YEARLY_PRICE} with yearly billing
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-3xl md:text-4xl font-bold text-purple-600">
+                      ₹{STANDARD_PLAN_MONTHLY_PRICE}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">/month</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
+              {[
+                "All Basic features",
+                "Order management dashboard",
+                "Real-time order notifications",
+                "Table-wise ordering",
+                "Unique order tokens",
+                "WhatsApp notifications",
+                "Payment tracking",
+                "Sound alerts for orders",
+              ].map((feature, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm">
+                  <CheckCircle2 className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            {restaurant?.plan_type === 'standard' ? (
+              <Button
+                className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
+                size="lg"
+                onClick={handleStandardPayment}
+                disabled={isProcessing || updateSubscriptionMutation.isPending}
+              >
+                {isProcessing ? (
+                  "Processing..."
+                ) : (
+                  <>
+                    Extend Plan (+{standardBillingCycle === "yearly" ? "1 Year" : "1 Month"})
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+            ) : (
+              <Button
+                className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white shadow-lg shadow-purple-500/20"
+                size="lg"
+                onClick={handleStandardPayment}
+                disabled={isProcessing || updateSubscriptionMutation.isPending}
+              >
+                <CreditCard className="mr-2 h-4 w-4" />
+                {isProcessing
+                  ? "Processing..."
+                  : `Get Started - ₹${standardBillingCycle === "yearly" ? STANDARD_PLAN_YEARLY_PRICE + "/year" : STANDARD_PLAN_MONTHLY_PRICE + "/month"}`}
+              </Button>
+            )}
+            <p className="text-center text-xs text-muted-foreground">
+              Includes all Basic features plus powerful order management
+            </p>
+          </CardContent>
+        </Card>
+
+
         {hasPaidBefore && (
           <Card>
             <CardHeader className="pb-4">
@@ -498,14 +738,16 @@ export default function SubscriptionPage() {
             <CardContent>
               <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
                 <div>
-                  <p className="font-medium text-sm md:text-base">Basic Plan</p>
+                  <p className="font-medium text-sm md:text-base">
+                    {restaurant.plan_type === "standard" ? "Standard Plan" : "Basic Plan"}
+                  </p>
                   <p className="text-xs md:text-sm text-muted-foreground">
                     {formatDate(restaurant.plan_start_date)}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-sm md:text-base">
-                    ₹{restaurant.last_payment_amount || BASIC_PLAN_PRICE}
+                    ₹{restaurant.last_payment_amount || BASIC_PLAN_MONTHLY_PRICE}
                   </p>
                   <p className="text-[10px] md:text-xs text-muted-foreground">
                     ID: {restaurant.razorpay_payment_id?.slice(0, 12)}...

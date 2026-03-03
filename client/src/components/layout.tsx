@@ -11,6 +11,8 @@ import {
   X,
   MenuIcon,
   Lock,
+  ShoppingCart,
+  Palette,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -46,7 +48,8 @@ export function Sidebar() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const isActive = restaurant?.plan_type === "basic" && daysRemaining > 0;
+  const isStandardOrHigher = restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro';
+  const isActive = (restaurant?.plan_type === "basic" || isStandardOrHigher) && daysRemaining > 0;
   const needsAttention = !isActive || daysRemaining <= 7;
 
   const handleSignOut = async () => {
@@ -71,6 +74,8 @@ export function Sidebar() {
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
     { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive },
+    { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher },
+    { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher },
     { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive },
     { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive },
     {
@@ -92,7 +97,7 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 p-3 md:p-4 space-y-1 md:space-y-2 overflow-y-auto">
-        {navItems.map((item) => (
+        {navItems.filter(item => !item.hidden).map((item) => (
           <Link key={item.href} href={item.locked ? "/dashboard/subscription" : item.href}>
             <div
               onClick={onNavigate}
@@ -126,14 +131,18 @@ export function Sidebar() {
             onClick={onNavigate}
             className={`p-3 rounded-xl cursor-pointer transition-all duration-300 hover:scale-[1.02] ${
               isActive
-                ? "bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 shadow-sm"
+                ? isStandardOrHigher
+                  ? "bg-gradient-to-r from-purple-50 to-purple-100 border border-purple-200 shadow-sm"
+                  : "bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 shadow-sm"
                 : "bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 shadow-sm"
             }`}
           >
             {isActive ? (
               <>
-                <p className="text-xs text-green-600 font-medium">Basic Plan</p>
-                <p className="text-xl md:text-lg font-bold text-green-700">
+                <p className={`text-xs font-medium ${isStandardOrHigher ? "text-purple-600" : "text-green-600"}`}>
+                  {isStandardOrHigher ? "Standard Plan" : "Basic Plan"}
+                </p>
+                <p className={`text-xl md:text-lg font-bold ${isStandardOrHigher ? "text-purple-700" : "text-green-700"}`}>
                   {daysRemaining} days left
                 </p>
               </>
@@ -210,7 +219,7 @@ export function Navbar() {
   const navLinks = [
     { href: "/features", label: "Features", isRoute: true },
     { href: "/pricing", label: "Pricing", isRoute: true },
-    { href: "/menu/demo", label: "Demo" },
+    { href: "/demo", label: "Demo" },
   ];
 
   return (

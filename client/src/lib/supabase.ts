@@ -15,3 +15,6 @@ export type Tables = Database['public']['Tables'];
 export type Restaurant = Tables['restaurants']['Row'];
 export type Category = Tables['categories']['Row'];
 export type Product = Tables['products']['Row'];
+export type Order = Tables['orders']['Row'];
+export type OrderItem = Tables['order_items']['Row'];
+

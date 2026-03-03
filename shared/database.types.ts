@@ -68,6 +68,104 @@ export type Database = {
           },
         ]
       }
+      orders: {
+        Row: {
+          id: string
+          restaurant_id: string
+          order_token: string
+          table_number: number
+          customer_phone: string
+          status: string
+          payment_mode: string
+          payment_status: string
+          total_amount: number
+          customer_notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          order_token: string
+          table_number: number
+          customer_phone: string
+          status?: string
+          payment_mode?: string
+          payment_status?: string
+          total_amount: number
+          customer_notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          order_token?: string
+          table_number?: number
+          customer_phone?: string
+          status?: string
+          payment_mode?: string
+          payment_status?: string
+          total_amount?: number
+          customer_notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          id: string
+          order_id: string
+          product_id: string
+          product_name: string
+          product_price: number
+          quantity: number
+          subtotal: number
+        }
+        Insert: {
+          id?: string
+          order_id: string
+          product_id: string
+          product_name: string
+          product_price: number
+          quantity?: number
+          subtotal: number
+        }
+        Update: {
+          id?: string
+          order_id?: string
+          product_id?: string
+          product_name?: string
+          product_price?: number
+          quantity?: number
+          subtotal?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       otp_verifications: {
         Row: {
           created_at: string
@@ -174,6 +272,12 @@ export type Database = {
           plan_start_date: string | null
           plan_type: string | null
           razorpay_payment_id: string | null
+          theme_preset: string | null
+          custom_primary_color: string | null
+          custom_secondary_color: string | null
+          custom_accent_color: string | null
+          custom_background_color: string | null
+          use_custom_theme: boolean | null
         }
         Insert: {
           banner_url?: string | null
@@ -190,6 +294,12 @@ export type Database = {
           plan_start_date?: string | null
           plan_type?: string | null
           razorpay_payment_id?: string | null
+          theme_preset?: string | null
+          custom_primary_color?: string | null
+          custom_secondary_color?: string | null
+          custom_accent_color?: string | null
+          custom_background_color?: string | null
+          use_custom_theme?: boolean | null
         }
         Update: {
           banner_url?: string | null
@@ -206,6 +316,12 @@ export type Database = {
           plan_start_date?: string | null
           plan_type?: string | null
           razorpay_payment_id?: string | null
+          theme_preset?: string | null
+          custom_primary_color?: string | null
+          custom_secondary_color?: string | null
+          custom_accent_color?: string | null
+          custom_background_color?: string | null
+          use_custom_theme?: boolean | null
         }
         Relationships: []
       }

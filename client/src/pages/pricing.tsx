@@ -27,10 +27,18 @@ const fadeInUp = {
   animate: { opacity: 1, y: 0 },
 };
 
-const MONTHLY_PRICE = 199;
+const MONTHLY_PRICE = 249;
+const STANDARD_MONTHLY_PRICE = 499;
+const PRO_MONTHLY_PRICE = 699;
 const YEARLY_DISCOUNT = 20;
 const YEARLY_PRICE = Math.round(
   MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
+);
+const STANDARD_YEARLY_PRICE = Math.round(
+  STANDARD_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
+);
+const PRO_YEARLY_PRICE = Math.round(
+  PRO_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
 );
 
 export default function PricingPage() {
@@ -176,29 +184,29 @@ export default function PricingPage() {
                 icon={<Star className="h-5 w-5" />}
                 price={
                   billingCycle === "yearly"
-                    ? `₹${Math.round(250 * 12 * 0.8)}`
-                    : "₹250"
+                    ? `₹${STANDARD_YEARLY_PRICE}`
+                    : `₹${STANDARD_MONTHLY_PRICE}`
                 }
                 originalPrice={
-                  billingCycle === "yearly" ? `₹${250 * 12}` : undefined
+                  billingCycle === "yearly" ? `₹${STANDARD_MONTHLY_PRICE * 12}` : undefined
                 }
                 period={billingCycle === "yearly" ? "/year" : "/month"}
-                description="For growing restaurants needing more control and features."
-                buttonText="Coming Soon"
+                description="For growing restaurants with order management needs."
+                buttonText="Get Started"
                 highlighted={true}
-                comingSoon={true}
+                comingSoon={false}
                 billingCycle={billingCycle}
                 features={[
                   "Everything in Basic",
-                  "Multiple QR Menus",
-                  "Custom Restaurant Theme",
+                  "Order Management Dashboard",
+                  "Real-time Order Notifications",
                   "Table Number Support",
-                  "Order Functionality",
-                  "Takeout Options",
+                  "Unique Order Tokens",
+                  "WhatsApp Notifications",
                 ]}
                 missingFeatures={[
-                  "Dedicated Account Manager",
-                  "Custom API Access",
+                  "Custom Themes",
+                  "Analytics Dashboard",
                 ]}
               />
             </motion.div>
@@ -214,11 +222,11 @@ export default function PricingPage() {
                 icon={<Crown className="h-5 w-5" />}
                 price={
                   billingCycle === "yearly"
-                    ? `₹${Math.round(499 * 12 * 0.8)}`
-                    : "₹499"
+                    ? `₹${PRO_YEARLY_PRICE}`
+                    : `₹${PRO_MONTHLY_PRICE}`
                 }
                 originalPrice={
-                  billingCycle === "yearly" ? `₹${499 * 12}` : undefined
+                  billingCycle === "yearly" ? `₹${PRO_MONTHLY_PRICE * 12}` : undefined
                 }
                 period={billingCycle === "yearly" ? "/year" : "/month"}
                 description="Complete solution for established venues and chains."
@@ -228,7 +236,7 @@ export default function PricingPage() {
                 billingCycle={billingCycle}
                 features={[
                   "Everything in Standard",
-                  "Custom options for specific needs",
+                  "Custom Restaurant Themes",
                   "Priority Support",
                   "Analytics Dashboard",
                   "Dedicated Account Manager",
@@ -301,7 +309,7 @@ export default function PricingPage() {
               />
               <FAQItem
                 question="Is the Basic plan really free?"
-                answer="Yes! The Basic plan comes with the first month completely free. After that, it's just ₹199/month to keep your digital menu running."
+                answer="Yes! The Basic plan comes with the first month completely free. After that, it's just ₹249/month to keep your digital menu running."
               />
               <FAQItem
                 question="When will Standard and Pro plans be available?"

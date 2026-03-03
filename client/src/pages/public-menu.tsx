@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRoute } from "wouter";
-import { Search, Instagram, Facebook } from "lucide-react";
+import { Search, Instagram, Facebook, Plus, ShoppingCart, ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { motion } from "framer-motion";
 import {
   Drawer,
@@ -17,23 +16,12 @@ import { Button } from "@/components/ui/button";
 import * as api from "@/lib/api";
 import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import type { Product, Restaurant, Category } from "@/lib/supabase";
+import { CartProvider, useCart } from "@/lib/cart-context";
+import { CartDrawer } from "@/components/cart-drawer";
+import { supabase } from "@/lib/supabase";
+import { getRestaurantTheme } from "@/lib/theme-presets";
+import { ProductCard, VegIndicator } from "@/components/menu";
 
-// Veg/Non-Veg indicator component
-function VegIndicator({ isVeg }: { isVeg: boolean }) {
-  return (
-    <div
-      className={`w-4 h-4 border-2 flex items-center justify-center ${
-        isVeg ? "border-green-600" : "border-red-600"
-      }`}
-    >
-      <div
-        className={`w-2 h-2 rounded-full ${
-          isVeg ? "bg-green-600" : "bg-red-600"
-        }`}
-      />
-    </div>
-  );
-}
 
 export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
@@ -51,6 +39,12 @@ export default function PublicMenu() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
+  const [isHeaderSticky, setIsHeaderSticky] = useState(false);
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  const heroRef = useRef<HTMLDivElement>(null);
+
+  // Check if restaurant has Standard+ plan (can use ordering feature)
+  const canOrder = data?.restaurant?.plan_type === 'standard' || data?.restaurant?.plan_type === 'pro';
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -70,6 +64,51 @@ export default function PublicMenu() {
         setIsLoading(false);
       });
   }, [restaurantId]);
+
+  // Real-time subscription for theme changes
+  useEffect(() => {
+    if (!restaurantId) return;
+
+    const channel = supabase
+      .channel(`restaurant-theme-${restaurantId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'restaurants',
+          filter: `id=eq.${restaurantId}`,
+        },
+        (payload) => {
+          // Update restaurant data with new theme settings
+          setData((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              restaurant: { ...prev.restaurant, ...payload.new } as Restaurant,
+            };
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [restaurantId]);
+
+  // Scroll listener for sticky header
+  useEffect(() => {
+    const handleScroll = () => {
+      if (heroRef.current) {
+        const heroBottom = heroRef.current.getBoundingClientRect().bottom;
+        setIsHeaderSticky(heroBottom < 0);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   if (!restaurantId) {
     return (
@@ -131,154 +170,218 @@ export default function PublicMenu() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x">
-      {/* Mobile Header with Hero/Banner */}
-      <div className="relative h-48 bg-gray-900 text-white overflow-hidden">
+  // Wrap the content with CartProvider only if ordering is enabled
+  const theme = getRestaurantTheme(restaurant);
+  
+  const menuContent = (
+    <div 
+      className="min-h-screen pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x"
+      style={{ 
+        backgroundColor: theme.background,
+        // CSS custom properties for theme colors
+        '--theme-primary': theme.primary,
+        '--theme-secondary': theme.secondary,
+        '--theme-accent': theme.accent,
+        '--theme-background': theme.background,
+      } as React.CSSProperties}
+    >
+      {/* Premium Hero Section with Overlapping Category Tabs */}
+      <div className="relative" ref={heroRef}>
         {/* Banner Image */}
-        {restaurant.banner_url ? (
-          <img
-            src={restaurant.banner_url}
-            alt={restaurant.name}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-
-        {/* Restaurant Logo */}
-        {restaurant.logo_url && (
-          <div className="absolute top-4 left-4">
+        <div className="relative h-44 bg-gray-900 text-white overflow-hidden rounded-b-3xl">
+          {restaurant.banner_url ? (
             <img
-              src={restaurant.logo_url}
-              alt={`${restaurant.name} logo`}
-              className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-lg"
+              src={restaurant.banner_url}
+              alt={restaurant.name}
+              className="absolute inset-0 w-full h-full object-cover"
             />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900" />
+          )}
+          <div className="absolute inset-0 bg-black/40" />
+
+          {/* Restaurant Logo */}
+          {restaurant.logo_url && (
+            <div className="absolute top-4 left-4 z-10">
+              <img
+                src={restaurant.logo_url}
+                alt={`${restaurant.name} logo`}
+                className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-lg"
+              />
+            </div>
+          )}
+
+          {/* Social Media Icons */}
+          <div className="absolute top-4 right-4 flex gap-2">
+            {restaurant.instagram_url && (
+              <a
+                href={restaurant.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
+              >
+                <Instagram className="h-4 w-4 text-white" />
+              </a>
+            )}
+            {restaurant.facebook_url && (
+              <a
+                href={restaurant.facebook_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
+              >
+                <Facebook className="h-4 w-4 text-white" />
+              </a>
+            )}
+          </div>
+
+          {/* Restaurant Name - Elegant Serif Style */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              <h1 
+                className="text-3xl md:text-4xl font-serif italic text-white drop-shadow-lg"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                {restaurant.name}
+              </h1>
+              <p className="text-sm text-gray-200 mt-1 tracking-wide">Premium Digital Menu</p>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Overlapping Category Pills */}
+        <div 
+          className="relative -mt-6 mx-4 z-10"
+        >
+          <div 
+            className="flex overflow-x-auto hide-scrollbar p-1 gap-1 rounded-full shadow-lg"
+            style={{ backgroundColor: `${theme.background}dd`, backdropFilter: 'blur(8px)' }}
+          >
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => scrollToCategory(cat.id)}
+                className="whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-medium transition-all flex-1 min-w-fit"
+                style={
+                  activeCategory === cat.id
+                    ? { backgroundColor: theme.primary, color: '#fff' }
+                    : { backgroundColor: 'transparent', color: theme.primary }
+                }
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Sticky Navigation - Categories, Search, Veg Toggle */}
+      <div 
+        className={`${isHeaderSticky ? 'fixed top-0 left-0 right-0 z-50 shadow-md' : ''} transition-all duration-300`}
+        style={{ 
+          backgroundColor: isHeaderSticky ? theme.background : 'transparent',
+          maxWidth: isHeaderSticky ? '448px' : 'none',
+          margin: isHeaderSticky ? '0 auto' : '0'
+        }}
+      >
+        {/* Category Pills - Show in sticky mode */}
+        {isHeaderSticky && (
+          <div className="px-4 pt-3 pb-2">
+            <div 
+              className="flex overflow-x-auto hide-scrollbar gap-2"
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => scrollToCategory(cat.id)}
+                  className="whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all"
+                  style={
+                    activeCategory === cat.id
+                      ? { backgroundColor: theme.primary, color: '#fff' }
+                      : { backgroundColor: `${theme.primary}15`, color: theme.primary }
+                  }
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
-        {/* Social Media Icons */}
-        <div className="absolute top-4 right-4 flex gap-2">
-          {restaurant.instagram_url && (
-            <a
-              href={restaurant.instagram_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
-            >
-              <Instagram className="h-5 w-5 text-white" />
-            </a>
-          )}
-          {restaurant.facebook_url && (
-            <a
-              href={restaurant.facebook_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-white/10 backdrop-blur-md p-2 rounded-full hover:bg-white/20 transition-colors"
-            >
-              <Facebook className="h-5 w-5 text-white" />
-            </a>
-          )}
-        </div>
-
-        <div className="absolute bottom-0 left-0 p-4 w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <h1 className="text-2xl font-bold font-heading">
-              {restaurant.name}
-            </h1>
-            <div className="flex items-center gap-2 text-sm text-gray-300 mt-1">
-              <span>Digital Menu</span>
-              <span>•</span>
-              <span className="text-green-400">Available Now</span>
+        {/* Search Bar with Veg Toggle */}
+        <div className={`px-4 ${isHeaderSticky ? 'pb-3' : 'pt-6 pb-4'}`}>
+          <div className="flex items-center gap-3">
+            {/* Search Input */}
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search dishes..."
+                className="pl-10 h-10 rounded-xl border-gray-200 bg-white shadow-sm focus:ring-2"
+                style={{ 
+                  borderColor: '#e5e5e5',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+                }}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
-          </motion.div>
+            
+            {/* Veg & Non-Veg Toggle Buttons - Zomato Style */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* Veg Toggle */}
+              <button
+                onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-2 transition-all ${
+                  dietFilter === "veg" 
+                    ? "bg-green-50 border-green-500" 
+                    : "bg-white border-gray-200"
+                }`}
+              >
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                  dietFilter === "veg" ? "border-green-600" : "border-green-500"
+                }`}>
+                  <div className="w-2 h-2 rounded-full bg-green-500" />
+                </div>
+                <span className={`text-xs font-medium ${
+                  dietFilter === "veg" ? "text-green-700" : "text-gray-600"
+                }`}>
+                  Veg
+                </span>
+              </button>
+
+              {/* Non-Veg Toggle */}
+              <button
+                onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-2 transition-all ${
+                  dietFilter === "nonveg" 
+                    ? "bg-red-50 border-red-500" 
+                    : "bg-white border-gray-200"
+                }`}
+              >
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                  dietFilter === "nonveg" ? "border-red-600" : "border-red-500"
+                }`}>
+                  <div className="w-2 h-2 rounded-full bg-red-500" />
+                </div>
+                <span className={`text-xs font-medium ${
+                  dietFilter === "nonveg" ? "text-red-700" : "text-gray-600"
+                }`}>
+                  Non-Veg
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Sticky Category Nav */}
-      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur-sm border-b shadow-sm">
-        <div className="flex overflow-x-auto hide-scrollbar p-4 gap-2">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => scrollToCategory(cat.id)}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                activeCategory === cat.id
-                  ? "bg-primary text-primary-foreground shadow-md"
-                  : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Search Bar */}
-      <div className="p-4 space-y-3">
-        <div className="relative">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search for dishes..."
-            className="pl-10 bg-secondary/50 border-transparent focus:bg-background transition-all"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        {/* Veg/Non-Veg Filter Toggle */}
-        <div className="flex items-center justify-center gap-1 p-1 bg-secondary/50 rounded-full">
-          <button
-            onClick={() => setDietFilter("all")}
-            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all ${
-              dietFilter === "all"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            All
-          </button>
-          <button
-            onClick={() => setDietFilter("veg")}
-            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
-              dietFilter === "veg"
-                ? "bg-green-500 text-white shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span
-              className={`w-2.5 h-2.5 rounded-full border-2 ${
-                dietFilter === "veg"
-                  ? "border-white bg-white"
-                  : "border-green-600 bg-green-600"
-              }`}
-            />
-            Veg
-          </button>
-          <button
-            onClick={() => setDietFilter("nonveg")}
-            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
-              dietFilter === "nonveg"
-                ? "bg-red-500 text-white shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span
-              className={`w-2.5 h-2.5 rounded-full border-2 ${
-                dietFilter === "nonveg"
-                  ? "border-white bg-white"
-                  : "border-red-600 bg-red-600"
-              }`}
-            />
-            Non-Veg
-          </button>
-        </div>
-      </div>
+      {/* Spacer for sticky header */}
+      {isHeaderSticky && <div className="h-28" />}
 
       {/* Menu List */}
-      <div className="px-4 space-y-8">
+      <div className="px-4 space-y-2">
         {searchQuery || dietFilter !== "all" ? (
           // Filtered Results
           <section>
@@ -305,34 +408,74 @@ export default function PublicMenu() {
                     key={product.id}
                     product={product}
                     onClick={() => setSelectedProduct(product)}
+                    canOrder={canOrder}
                   />
                 ))
               )}
             </div>
           </section>
         ) : (
-          // Category-wise listing
+          // Category-wise listing with collapsible sections (Swiggy style)
           categories.map((category) => {
             const categoryProducts = filteredProducts.filter(
               (p) => p.category_id === category.id
             );
             if (categoryProducts.length === 0) return null;
 
+            const isCollapsed = collapsedCategories.has(category.id);
+            const toggleCategory = () => {
+              setCollapsedCategories(prev => {
+                const newSet = new Set(prev);
+                if (newSet.has(category.id)) {
+                  newSet.delete(category.id);
+                } else {
+                  newSet.add(category.id);
+                }
+                return newSet;
+              });
+            };
+
             return (
               <section
                 key={category.id}
                 id={category.id}
-                className="scroll-mt-24"
+                className="scroll-mt-32 border-b border-gray-100 pb-2"
               >
-                <h2 className="text-xl font-bold font-heading mb-4">
-                  {category.name}
-                </h2>
-                <div className="space-y-4">
+                {/* Collapsible Header */}
+                <button
+                  onClick={toggleCategory}
+                  className="w-full flex items-center justify-between py-3 group"
+                >
+                  <div className="flex items-center gap-2">
+                    <h2 
+                      className="text-lg font-bold"
+                      style={{ color: 'var(--theme-primary, #2C5F2D)' }}
+                    >
+                      {category.name}
+                    </h2>
+                    <span className="text-sm text-gray-400">
+                      ({categoryProducts.length})
+                    </span>
+                  </div>
+                  <ChevronDown 
+                    className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
+                      isCollapsed ? '' : 'rotate-180'
+                    }`}
+                  />
+                </button>
+
+                {/* Collapsible Content */}
+                <div 
+                  className={`space-y-4 overflow-hidden transition-all duration-300 ${
+                    isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[5000px] opacity-100'
+                  }`}
+                >
                   {categoryProducts.map((product) => (
                     <ProductCard
                       key={product.id}
                       product={product}
                       onClick={() => setSelectedProduct(product)}
+                      canOrder={canOrder}
                     />
                   ))}
                 </div>
@@ -349,7 +492,7 @@ export default function PublicMenu() {
         open={!!selectedProduct}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
-        <DrawerContent>
+        <DrawerContent style={{ backgroundColor: theme.background }}>
           <div className="mx-auto w-full max-w-sm">
             {selectedProduct && (
               <>
@@ -389,11 +532,17 @@ export default function PublicMenu() {
                       {!selectedProduct.image_url && (
                         <VegIndicator isVeg={selectedProduct.is_veg} />
                       )}
-                      <DrawerTitle className="text-2xl font-heading">
+                      <DrawerTitle 
+                        className="text-2xl font-heading"
+                        style={{ color: theme.primary }}
+                      >
                         {selectedProduct.name}
                       </DrawerTitle>
                     </div>
-                    <span className="text-xl font-bold text-primary">
+                    <span 
+                      className="text-xl font-bold"
+                      style={{ color: theme.primary }}
+                    >
                       ₹{Number(selectedProduct.price).toFixed(0)}
                     </span>
                   </div>
@@ -407,8 +556,19 @@ export default function PublicMenu() {
                   )}
                 </DrawerHeader>
                 <DrawerFooter>
+                  {canOrder && selectedProduct.is_available && (
+                    <AddToCartButtonInDrawer product={selectedProduct} onClose={() => setSelectedProduct(null)} />
+                  )}
                   <DrawerClose asChild>
-                    <Button variant="outline">Close</Button>
+                    <Button 
+                      variant="outline"
+                      style={{ 
+                        borderColor: theme.primary,
+                        color: theme.primary
+                      }}
+                    >
+                      Close
+                    </Button>
                   </DrawerClose>
                 </DrawerFooter>
               </>
@@ -416,60 +576,43 @@ export default function PublicMenu() {
           </div>
         </DrawerContent>
       </Drawer>
+
+      {/* Cart Drawer - only for Standard+ plans */}
+      {canOrder && (
+        <CartDrawer restaurantId={restaurantId} restaurantName={restaurant.name} />
+      )}
     </div>
   );
+
+  // Wrap with CartProvider if ordering is enabled
+  if (canOrder) {
+    return <CartProvider>{menuContent}</CartProvider>;
+  }
+
+  return menuContent;
 }
 
-// Product Card Component
-function ProductCard({
-  product,
-  onClick,
-}: {
-  product: Product;
-  onClick: () => void;
-}) {
+// Add to Cart Button for Drawer
+function AddToCartButtonInDrawer({ product, onClose }: { product: Product; onClose: () => void }) {
+  const { addToCart, setIsOpen } = useCart();
+  
+  const handleAddToCart = () => {
+    addToCart(product);
+    onClose();
+    setIsOpen(true);
+  };
+
   return (
-    <motion.div
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      className={`flex gap-4 p-3 rounded-xl border bg-card shadow-sm cursor-pointer ${
-        !product.is_available ? "opacity-60 grayscale" : ""
-      }`}
+    <Button 
+      onClick={handleAddToCart} 
+      className="w-full"
+      style={{ 
+        backgroundColor: 'var(--theme-primary, #2C5F2D)',
+        borderColor: 'var(--theme-primary, #2C5F2D)'
+      }}
     >
-      <div className="flex-1 space-y-1">
-        <div className="flex items-start gap-2">
-          <VegIndicator isVeg={product.is_veg} />
-          <div className="flex-1">
-            <div className="flex justify-between items-start">
-              <h3 className="font-semibold text-base">{product.name}</h3>
-              <span className="font-medium text-primary ml-2">
-                ₹{Number(product.price).toFixed(0)}
-              </span>
-            </div>
-            <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed mt-1">
-              {product.description}
-            </p>
-            {!product.is_available && (
-              <Badge variant="destructive" className="mt-2">
-                Sold Out
-              </Badge>
-            )}
-          </div>
-        </div>
-      </div>
-      {product.image_url && (
-        <div className="h-24 w-24 shrink-0 rounded-lg overflow-hidden bg-secondary">
-          <img
-            src={getOptimizedImageUrl(product.image_url, {
-              width: 192,
-              height: 192,
-            })}
-            alt={product.name}
-            className="h-full w-full object-cover"
-            loading="lazy"
-          />
-        </div>
-      )}
-    </motion.div>
+      <Plus className="mr-2 h-4 w-4" />
+      Add to Cart - ₹{Number(product.price).toFixed(0)}
+    </Button>
   );
 }
