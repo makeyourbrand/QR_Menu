@@ -29,6 +29,7 @@ export function useSubscription() {
     isActive &&
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
+  const isStandardOrHigher = (restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro') && daysRemaining > 0;
 
   return {
     restaurant,
@@ -37,6 +38,7 @@ export function useSubscription() {
     isActive,
     isExpired,
     isFreeTrial,
+    isStandardOrHigher,
     planType: restaurant?.plan_type,
   };
 }

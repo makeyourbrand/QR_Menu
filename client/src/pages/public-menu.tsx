@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute } from "wouter";
-import { Search, Instagram, Facebook, Plus, ShoppingCart, ChevronDown } from "lucide-react";
+import { Search, Instagram, Facebook, Plus, ShoppingCart, ChevronDown,Badge } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion } from "framer-motion";
 import {
@@ -63,6 +63,14 @@ export default function PublicMenu() {
         setError(err);
         setIsLoading(false);
       });
+  }, [restaurantId]);
+
+  // Record QR scan event (fire-and-forget, never blocks menu)
+  useEffect(() => {
+    if (!restaurantId) return;
+    api.recordQrScan(restaurantId).catch(() => {
+      // Silently ignore — scan tracking should never affect UX
+    });
   }, [restaurantId]);
 
   // Real-time subscription for theme changes

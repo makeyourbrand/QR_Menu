@@ -17,4 +17,5 @@ export type Category = Tables['categories']['Row'];
 export type Product = Tables['products']['Row'];
 export type Order = Tables['orders']['Row'];
 export type OrderItem = Tables['order_items']['Row'];
+export type QrScan = Tables['qr_scans']['Row'];
 

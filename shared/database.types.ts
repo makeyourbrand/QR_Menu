@@ -166,6 +166,32 @@ export type Database = {
           },
         ]
       }
+      qr_scans: {
+        Row: {
+          id: string
+          restaurant_id: string
+          scanned_at: string
+        }
+        Insert: {
+          id?: string
+          restaurant_id: string
+          scanned_at?: string
+        }
+        Update: {
+          id?: string
+          restaurant_id?: string
+          scanned_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_scans_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       otp_verifications: {
         Row: {
           created_at: string

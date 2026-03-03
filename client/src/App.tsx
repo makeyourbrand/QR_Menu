@@ -16,6 +16,7 @@ import QRCodePage from "@/pages/qr-code";
 import SubscriptionPage from "@/pages/subscription";
 import OrdersPage from "@/pages/orders";
 import ThemesPage from "@/pages/themes";
+import AnalyticsPage from "@/pages/analytics";
 import PublicMenu from "@/pages/public-menu";
 import DemoMenu from "@demo/DemoMenu";
 import DemoQRPage from "@demo/DemoQRPage";
@@ -82,6 +83,9 @@ function Router() {
       </Route>
       <Route path="/dashboard/themes">
         <ProtectedRoute component={ThemesPage} />
+      </Route>
+      <Route path="/dashboard/analytics">
+        <ProtectedRoute component={AnalyticsPage} />
       </Route>
       <Route path="/dashboard/qr">
         <ProtectedRoute component={QRCodePage} />

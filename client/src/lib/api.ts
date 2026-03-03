@@ -426,3 +426,56 @@ export function subscribeToOrders(
   return channel;
 }
 
+// ============================================
+// ANALYTICS API (Standard/Pro Plan Feature)
+// ============================================
+
+// Record a QR scan (public, no auth required — fire-and-forget)
+export async function recordQrScan(restaurantId: string): Promise<void> {
+  await supabase
+    .from('qr_scans')
+    .insert({ restaurant_id: restaurantId });
+  // Silently ignore errors — scan tracking should never block the menu
+}
+
+// Analytics data types
+export interface AnalyticsData {
+  orders: OrderWithItems[];
+  qrScans: { scanned_at: string }[];
+}
+
+// Get analytics data for a restaurant (auth required)
+export async function getAnalyticsData(
+  restaurantId: string,
+  fromDate?: string
+): Promise<AnalyticsData> {
+  // Build queries
+  let ordersQuery = supabase
+    .from('orders')
+    .select(`*, order_items (*)`)
+    .eq('restaurant_id', restaurantId)
+    .order('created_at', { ascending: false });
+
+  let scansQuery = supabase
+    .from('qr_scans')
+    .select('scanned_at')
+    .eq('restaurant_id', restaurantId)
+    .order('scanned_at', { ascending: false });
+
+  // Apply date filter if provided
+  if (fromDate) {
+    ordersQuery = ordersQuery.gte('created_at', fromDate);
+    scansQuery = scansQuery.gte('scanned_at', fromDate);
+  }
+
+  const [ordersRes, scansRes] = await Promise.all([ordersQuery, scansQuery]);
+
+  if (ordersRes.error) throw ordersRes.error;
+  if (scansRes.error) throw scansRes.error;
+
+  return {
+    orders: (ordersRes.data || []) as OrderWithItems[],
+    qrScans: scansRes.data || [],
+  };
+}
+

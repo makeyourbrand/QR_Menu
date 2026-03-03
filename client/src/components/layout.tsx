@@ -13,6 +13,7 @@ import {
   Lock,
   ShoppingCart,
   Palette,
+  BarChart3,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -75,6 +76,7 @@ export function Sidebar() {
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
     { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive },
     { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher },
+    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher },
     { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher },
     { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive },
     { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive },
