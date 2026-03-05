@@ -27,6 +27,9 @@ export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
   const restaurantId = params?.restaurantId || "";
 
+  // Read table number from URL query param
+  const tableNumber = new URLSearchParams(window.location.search).get("table");
+
   const [data, setData] = useState<{
     restaurant: Restaurant;
     categories: Category[];
@@ -255,7 +258,14 @@ export default function PublicMenu() {
               >
                 {restaurant.name}
               </h1>
-              <p className="text-sm text-gray-200 mt-1 tracking-wide">Premium Digital Menu</p>
+              <div className="flex items-center justify-center gap-2 mt-1">
+                <p className="text-sm text-gray-200 tracking-wide">Premium Digital Menu</p>
+                {tableNumber && (
+                  <span className="px-2.5 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs font-semibold rounded-full">
+                    Table {tableNumber}
+                  </span>
+                )}
+              </div>
             </motion.div>
           </div>
         </div>

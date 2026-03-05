@@ -142,7 +142,7 @@ export function Sidebar() {
             {isActive ? (
               <>
                 <p className={`text-xs font-medium ${isStandardOrHigher ? "text-purple-600" : "text-green-600"}`}>
-                  {isStandardOrHigher ? "Standard Plan" : "Basic Plan"}
+                  {isStandardOrHigher ? "Growth Plan" : "Starter Plan"}
                 </p>
                 <p className={`text-xl md:text-lg font-bold ${isStandardOrHigher ? "text-purple-700" : "text-green-700"}`}>
                   {daysRemaining} days left

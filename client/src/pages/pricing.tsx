@@ -27,18 +27,14 @@ const fadeInUp = {
   animate: { opacity: 1, y: 0 },
 };
 
-const MONTHLY_PRICE = 249;
-const STANDARD_MONTHLY_PRICE = 499;
-const PRO_MONTHLY_PRICE = 699;
+const MONTHLY_PRICE = 199;
+const GROWTH_MONTHLY_PRICE = 499;
 const YEARLY_DISCOUNT = 20;
 const YEARLY_PRICE = Math.round(
   MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
 );
-const STANDARD_YEARLY_PRICE = Math.round(
-  STANDARD_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
-);
-const PRO_YEARLY_PRICE = Math.round(
-  PRO_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
+const GROWTH_YEARLY_PRICE = Math.round(
+  GROWTH_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
 );
 
 export default function PricingPage() {
@@ -131,14 +127,14 @@ export default function PricingPage() {
 
           {/* Pricing Cards */}
           <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto mb-28">
-            {/* Basic Plan */}
+            {/* Starter Plan */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
               <PricingCard
-                title="Basic"
+                title="Starter"
                 icon={<Zap className="h-5 w-5" />}
                 price={
                   billingCycle === "yearly"
@@ -173,22 +169,22 @@ export default function PricingPage() {
               />
             </motion.div>
 
-            {/* Standard Plan */}
+            {/* Growth Plan */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
             >
               <PricingCard
-                title="Standard"
+                title="Growth"
                 icon={<Star className="h-5 w-5" />}
                 price={
                   billingCycle === "yearly"
-                    ? `₹${STANDARD_YEARLY_PRICE}`
-                    : `₹${STANDARD_MONTHLY_PRICE}`
+                    ? `₹${GROWTH_YEARLY_PRICE}`
+                    : `₹${GROWTH_MONTHLY_PRICE}`
                 }
                 originalPrice={
-                  billingCycle === "yearly" ? `₹${STANDARD_MONTHLY_PRICE * 12}` : undefined
+                  billingCycle === "yearly" ? `₹${GROWTH_MONTHLY_PRICE * 12}` : undefined
                 }
                 period={billingCycle === "yearly" ? "/year" : "/month"}
                 description="For growing restaurants with order management needs."
@@ -197,45 +193,39 @@ export default function PricingPage() {
                 comingSoon={false}
                 billingCycle={billingCycle}
                 features={[
-                  "Everything in Basic",
+                  "Everything in Starter",
                   "Order Management Dashboard",
                   "Real-time Order Notifications",
                   "Table Number Support",
                   "Unique Order Tokens",
                   "WhatsApp Notifications",
-                ]}
-                missingFeatures={[
                   "Custom Themes",
                   "Analytics Dashboard",
+                ]}
+                missingFeatures={[
+                  
                 ]}
               />
             </motion.div>
 
-            {/* Pro Plan */}
+            {/* Scale Plan */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
               <PricingCard
-                title="Pro"
+                title="Scale"
                 icon={<Crown className="h-5 w-5" />}
-                price={
-                  billingCycle === "yearly"
-                    ? `₹${PRO_YEARLY_PRICE}`
-                    : `₹${PRO_MONTHLY_PRICE}`
-                }
-                originalPrice={
-                  billingCycle === "yearly" ? `₹${PRO_MONTHLY_PRICE * 12}` : undefined
-                }
-                period={billingCycle === "yearly" ? "/year" : "/month"}
+                price="Custom"
+                period=""
                 description="Complete solution for established venues and chains."
-                buttonText="Coming Soon"
+                buttonText="Contact Us"
                 highlighted={false}
                 comingSoon={true}
                 billingCycle={billingCycle}
                 features={[
-                  "Everything in Standard",
+                  "Everything in Growth",
                   "Custom Restaurant Themes",
                   "Priority Support",
                   "Analytics Dashboard",
@@ -308,12 +298,12 @@ export default function PricingPage() {
                 answer="Yes, you can upgrade or downgrade your plan at any time from your dashboard once the paid plans are available. Changes take effect immediately."
               />
               <FAQItem
-                question="Is the Basic plan really free?"
-                answer="Yes! The Basic plan comes with the first month completely free. After that, it's just ₹249/month to keep your digital menu running."
+                question="Is the Starter plan really free?"
+                answer="Yes! The Starter plan comes with the first month completely free. After that, it's just ₹199/month to keep your digital menu running."
               />
               <FAQItem
-                question="When will Standard and Pro plans be available?"
-                answer="We're working hard to bring you these features. Standard and Pro plans will be available soon with exciting new features like custom themes, table ordering, and analytics!"
+                question="When will Growth and Scale plans be available?"
+                answer="We're working hard to bring you these features. Growth and Scale plans will be available soon with exciting new features like custom themes, table ordering, and analytics!"
               />
               <FAQItem
                 question="Do I need to print new QR codes if I change plans?"

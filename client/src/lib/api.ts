@@ -207,7 +207,7 @@ export async function getPublicMenu(restaurantId: string): Promise<{
 }
 
 // ============================================
-// ORDER API (Standard Plan Feature)
+// ORDER API (Growth Plan Feature)
 // ============================================
 
 // Token generation helper - creates unique 4-char alphanumeric tokens
@@ -427,7 +427,7 @@ export function subscribeToOrders(
 }
 
 // ============================================
-// ANALYTICS API (Standard/Pro Plan Feature)
+// ANALYTICS API (Growth/Scale Plan Feature)
 // ============================================
 
 // Record a QR scan (public, no auth required — fire-and-forget)

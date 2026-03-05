@@ -378,6 +378,183 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Pricing Preview */}
+      <section className="py-24 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-white via-stone-50/30 to-white" />
+        <div className="container mx-auto px-4 max-w-6xl relative">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="text-center mb-16"
+          >
+            <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-medium mb-4">
+              Simple Pricing
+            </span>
+            <h2 className="text-4xl md:text-5xl font-heading font-bold text-stone-900 mb-4">
+              Plans That Grow
+              <br />
+              <span className="text-stone-400">With Your Business</span>
+            </h2>
+            <p className="text-lg text-stone-500 max-w-xl mx-auto">
+              Start free, upgrade when you're ready. No hidden fees.
+            </p>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-6 lg:gap-8">
+            {/* Starter */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              className="bg-white p-6 md:p-8 rounded-2xl border border-stone-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
+                  <Zap className="h-5 w-5 text-[#2C5F2D]" />
+                </div>
+                <h3 className="text-xl font-bold text-stone-900">Starter</h3>
+              </div>
+              <div className="mb-6">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-bold text-stone-900">₹199</span>
+                  <span className="text-stone-500">/month</span>
+                </div>
+                <p className="text-sm text-[#2C5F2D] font-medium mt-1">First month FREE</p>
+              </div>
+              <ul className="space-y-3 mb-8">
+                {[
+                  "1 QR Code Menu",
+                  "Unlimited menu items",
+                  "Food photo uploads",
+                  "Availability toggles",
+                ].map((feature, idx) => (
+                  <li key={idx} className="flex items-center gap-2 text-stone-600 text-sm">
+                    <Check className="h-4 w-4 text-[#2C5F2D] shrink-0" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/auth?mode=register">
+                <Button className="w-full h-11 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl transition-all duration-300">
+                  Get Started Free
+                </Button>
+              </Link>
+            </motion.div>
+
+            {/* Growth - Highlighted */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="relative bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] p-6 md:p-8 rounded-2xl shadow-xl shadow-[#2C5F2D]/20 hover:-translate-y-1 transition-all duration-300"
+            >
+              <div className="absolute top-4 right-4">
+                <span className="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-medium">
+                  Most Popular
+                </span>
+              </div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center">
+                  <Star className="h-5 w-5 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-white">Growth</h3>
+              </div>
+              <div className="mb-6">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-bold text-white">₹499</span>
+                  <span className="text-white/70">/month</span>
+                </div>
+                <p className="text-sm text-white/80 font-medium mt-1">Everything in Starter +</p>
+              </div>
+              <ul className="space-y-3 mb-8">
+                {[
+                  "Order Management",
+                  "Real-time Notifications",
+                  "Table-wise Ordering",
+                  "WhatsApp Alerts",
+                ].map((feature, idx) => (
+                  <li key={idx} className="flex items-center gap-2 text-white/90 text-sm">
+                    <Check className="h-4 w-4 text-white shrink-0" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/auth?mode=register">
+                <Button className="w-full h-11 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl transition-all duration-300 font-semibold">
+                  Get Started
+                </Button>
+              </Link>
+            </motion.div>
+
+            {/* Scale */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="relative bg-white p-6 md:p-8 rounded-2xl border border-stone-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+            >
+              <div className="absolute top-4 right-4">
+                <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-600 text-xs font-medium">
+                  Coming Soon
+                </span>
+              </div>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-10 w-10 rounded-xl bg-purple-100 flex items-center justify-center">
+                  <Sparkles className="h-5 w-5 text-purple-600" />
+                </div>
+                <h3 className="text-xl font-bold text-stone-900">Scale</h3>
+              </div>
+              <div className="mb-6">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-bold text-stone-900">Custom</span>
+                </div>
+                <p className="text-sm text-stone-500 font-medium mt-1">Everything in Growth +</p>
+              </div>
+              <ul className="space-y-3 mb-8">
+                {[
+                  "Custom Themes",
+                  "Analytics Dashboard",
+                  "Priority Support",
+                  "Dedicated Manager",
+                ].map((feature, idx) => (
+                  <li key={idx} className="flex items-center gap-2 text-stone-600 text-sm">
+                    <Check className="h-4 w-4 text-purple-500 shrink-0" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button variant="outline" className="w-full h-11 border-2 border-stone-200 hover:border-stone-300 hover:bg-stone-50 rounded-xl transition-all duration-300" disabled>
+                Coming Soon
+              </Button>
+            </motion.div>
+          </div>
+
+          {/* View Full Pricing Link */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="text-center mt-10"
+          >
+            <Link href="/pricing">
+              <Button
+                variant="ghost"
+                className="text-[#2C5F2D] hover:text-[#234a24] hover:bg-[#2C5F2D]/5 text-base font-medium group"
+              >
+                View full pricing details
+                <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </Link>
+          </motion.div>
+        </div>
+      </section>
+
       {/* Pricing CTA - Premium */}
       <section className="py-24 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#2C5F2D] via-[#234a24] to-[#1a3a1b]" />

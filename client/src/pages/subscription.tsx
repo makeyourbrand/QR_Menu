@@ -30,14 +30,14 @@ declare global {
   }
 }
 
-const BASIC_PLAN_MONTHLY_PRICE = 249;
-const STANDARD_PLAN_MONTHLY_PRICE = 499;
+const STARTER_PLAN_MONTHLY_PRICE = 199;
+const GROWTH_PLAN_MONTHLY_PRICE = 499;
 const YEARLY_DISCOUNT_PERCENT = 20;
-const BASIC_PLAN_YEARLY_PRICE = Math.round(
-  BASIC_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
+const STARTER_PLAN_YEARLY_PRICE = Math.round(
+  STARTER_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
-const STANDARD_PLAN_YEARLY_PRICE = Math.round(
-  STANDARD_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
+const GROWTH_PLAN_YEARLY_PRICE = Math.round(
+  GROWTH_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
 
 // Check if current year is a leap year
@@ -78,21 +78,21 @@ export default function SubscriptionPage() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const isStandardPlan = restaurant?.plan_type === "standard";
-  const isBasicPlan = restaurant?.plan_type === "basic";
-  const isActive = (isBasicPlan || isStandardPlan) && daysRemaining > 0;
-  const isExpired = (isBasicPlan || isStandardPlan) && daysRemaining <= 0;
+  const isGrowthPlan = restaurant?.plan_type === "standard";
+  const isStarterPlan = restaurant?.plan_type === "basic";
+  const isActive = (isStarterPlan || isGrowthPlan) && daysRemaining > 0;
+  const isExpired = (isStarterPlan || isGrowthPlan) && daysRemaining <= 0;
   const isFreeTrial =
     isActive &&
-    isBasicPlan &&
+    isStarterPlan &&
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
   const hasPaidBefore =
     restaurant?.razorpay_payment_id && restaurant?.last_payment_amount > 0;
   
   // Get current plan display info
-  const currentPlanName = isStandardPlan ? "Standard Plan" : "Basic Plan";
-  const currentPlanPrice = isStandardPlan ? `₹${STANDARD_PLAN_MONTHLY_PRICE}/month` : `₹${BASIC_PLAN_MONTHLY_PRICE}/month`;
+  const currentPlanName = isGrowthPlan ? "Growth Plan" : "Starter Plan";
+  const currentPlanPrice = isGrowthPlan ? `₹${GROWTH_PLAN_MONTHLY_PRICE}/month` : `₹${STARTER_PLAN_MONTHLY_PRICE}/month`;
 
   const updateSubscriptionMutation = useMutation({
     mutationFn: (data: {
@@ -105,9 +105,9 @@ export default function SubscriptionPage() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["restaurants"] });
       const isYearlyPayment =
-        variables.last_payment_amount === BASIC_PLAN_YEARLY_PRICE ||
-        variables.last_payment_amount === STANDARD_PLAN_YEARLY_PRICE;
-      const planName = variables.plan_type === "standard" ? "Standard" : "Basic";
+        variables.last_payment_amount === STARTER_PLAN_YEARLY_PRICE ||
+        variables.last_payment_amount === GROWTH_PLAN_YEARLY_PRICE;
+      const planName = variables.plan_type === "standard" ? "Growth" : "Starter";
       toast({
         title: "Payment Successful!",
         description: `Your ${planName} plan has been ${variables.plan_type === restaurant?.plan_type ? "renewed" : "activated"} for ${
@@ -153,11 +153,11 @@ export default function SubscriptionPage() {
 
     const isYearly = billingCycle === "yearly";
     const amount = isYearly
-      ? BASIC_PLAN_YEARLY_PRICE
-      : BASIC_PLAN_MONTHLY_PRICE;
+      ? STARTER_PLAN_YEARLY_PRICE
+      : STARTER_PLAN_MONTHLY_PRICE;
     const description = isYearly
-      ? "Basic Plan - Yearly Subscription (20% off)"
-      : "Basic Plan - Monthly Subscription";
+      ? "Starter Plan - Yearly Subscription (20% off)"
+      : "Starter Plan - Monthly Subscription";
 
     const options = {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
@@ -203,8 +203,8 @@ export default function SubscriptionPage() {
     razorpay.open();
   };
 
-  // Standard Plan payment handler
-  const handleStandardPayment = async () => {
+  // Growth Plan payment handler
+  const handleGrowthPayment = async () => {
     setIsProcessing(true);
     const scriptLoaded = await loadRazorpayScript();
     if (!scriptLoaded) {
@@ -219,11 +219,11 @@ export default function SubscriptionPage() {
 
     const isYearly = standardBillingCycle === "yearly";
     const amount = isYearly
-      ? STANDARD_PLAN_YEARLY_PRICE
-      : STANDARD_PLAN_MONTHLY_PRICE;
+      ? GROWTH_PLAN_YEARLY_PRICE
+      : GROWTH_PLAN_MONTHLY_PRICE;
     const description = isYearly
-      ? "Standard Plan - Yearly Subscription (20% off)"
-      : "Standard Plan - Monthly Subscription";
+      ? "Growth Plan - Yearly Subscription (20% off)"
+      : "Growth Plan - Monthly Subscription";
 
     const options = {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID,
@@ -235,9 +235,9 @@ export default function SubscriptionPage() {
         const startDate = new Date();
         const endDate = new Date();
         
-        // Standard plan starts fresh from today
-        // (Remaining Basic days are forfeited when upgrading)
-        // Only extend if already on Standard plan
+        // Growth plan starts fresh from today
+        // (Remaining Starter days are forfeited when upgrading)
+        // Only extend if already on Growth plan
         if (restaurant?.plan_type === 'standard' && restaurant?.plan_end_date) {
           const currentEndDate = new Date(restaurant.plan_end_date);
           if (currentEndDate > startDate) {
@@ -265,7 +265,7 @@ export default function SubscriptionPage() {
         email: user?.email || "",
         name: user?.user_metadata?.owner_name || "",
       },
-      theme: { color: "#9333ea" }, // Purple theme for Standard plan
+      theme: { color: "#9333ea" }, // Purple theme for Growth plan
       modal: { ondismiss: () => setIsProcessing(false) },
     };
     const razorpay = new window.Razorpay(options);
@@ -328,7 +328,7 @@ export default function SubscriptionPage() {
                 <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border ${
                     isFreeTrial
                       ? "bg-gradient-to-r from-[#2C5F2D]/5 to-[#2C5F2D]/10 border-[#2C5F2D]/20"
-                      : isStandardPlan
+                      : isGrowthPlan
                       ? "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200"
                       : "bg-gradient-to-r from-green-50 to-emerald-50 border-green-200"
                   }`}
@@ -349,7 +349,7 @@ export default function SubscriptionPage() {
                   <div className="text-left sm:text-right mt-3 sm:mt-0">
                     <p
                       className={`text-3xl md:text-4xl font-bold ${
-                        isFreeTrial ? "text-[#2C5F2D]" : isStandardPlan ? "text-purple-600" : "text-green-600"
+                        isFreeTrial ? "text-[#2C5F2D]" : isGrowthPlan ? "text-purple-600" : "text-green-600"
                       }`}
                     >
                       {daysRemaining}
@@ -436,7 +436,7 @@ export default function SubscriptionPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-lg md:text-xl">
-                    Basic Plan
+                    Starter Plan
                   </CardTitle>
                   <CardDescription>
                     Everything you need for your digital menu
@@ -483,26 +483,26 @@ export default function SubscriptionPage() {
                   <div>
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-lg text-muted-foreground line-through">
-                        ₹{BASIC_PLAN_MONTHLY_PRICE * 12}
+                        ₹{STARTER_PLAN_MONTHLY_PRICE * 12}
                       </span>
                       <span className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
-                        ₹{BASIC_PLAN_YEARLY_PRICE}
+                        ₹{STARTER_PLAN_YEARLY_PRICE}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
-                      per year (₹{Math.round(BASIC_PLAN_YEARLY_PRICE / 12)}
+                      per year (₹{Math.round(STARTER_PLAN_YEARLY_PRICE / 12)}
                       /month)
                     </p>
                     <p className="text-xs text-green-600 font-medium mt-1">
                       Save ₹
-                      {BASIC_PLAN_MONTHLY_PRICE * 12 - BASIC_PLAN_YEARLY_PRICE}{" "}
+                      {STARTER_PLAN_MONTHLY_PRICE * 12 - STARTER_PLAN_YEARLY_PRICE}{" "}
                       with yearly billing
                     </p>
                   </div>
                 ) : (
                   <div>
                     <p className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
-                      ₹{BASIC_PLAN_MONTHLY_PRICE}
+                      ₹{STARTER_PLAN_MONTHLY_PRICE}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">/month</p>
                   </div>
@@ -528,15 +528,15 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {isStandardPlan ? (
-              // User has Standard plan - Basic is included
+            {isGrowthPlan ? (
+              // User has Growth plan - Starter is included
               <Button
                 className="w-full h-12 bg-stone-100 text-stone-500"
                 size="lg"
                 disabled
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Included in Standard Plan
+                Included in Growth Plan
               </Button>
             ) : isActive && !isFreeTrial ? (
               <Button
@@ -568,8 +568,8 @@ export default function SubscriptionPage() {
                   : isFreeTrial
                   ? `Subscribe Now - ₹${
                       billingCycle === "yearly"
-                        ? BASIC_PLAN_YEARLY_PRICE + "/year"
-                        : BASIC_PLAN_MONTHLY_PRICE + "/month"
+                        ? STARTER_PLAN_YEARLY_PRICE + "/year"
+                        : STARTER_PLAN_MONTHLY_PRICE + "/month"
                     }`
                   : "Renew Subscription"}
               </Button>
@@ -584,7 +584,7 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
-        {/* Standard Plan Card */}
+        {/* Growth Plan Card */}
         <Card className="border-purple-300 overflow-hidden">
           <div className="bg-gradient-to-r from-purple-500/10 to-purple-500/5 px-4 py-2 border-b border-purple-200">
             <div className="flex items-center gap-2">
@@ -599,10 +599,10 @@ export default function SubscriptionPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <CardTitle className="text-lg md:text-xl">
-                    Standard Plan
+                    Growth Plan
                   </CardTitle>
                   <CardDescription>
-                    Everything in Basic + Order management system
+                    Everything in Starter + Order management system
                   </CardDescription>
                 </div>
                 {restaurant?.plan_type === 'standard' && (
@@ -652,23 +652,23 @@ export default function SubscriptionPage() {
                   <div>
                     <div className="flex items-center justify-center gap-2">
                       <span className="text-lg text-muted-foreground line-through">
-                        ₹{STANDARD_PLAN_MONTHLY_PRICE * 12}
+                        ₹{GROWTH_PLAN_MONTHLY_PRICE * 12}
                       </span>
                       <span className="text-3xl md:text-4xl font-bold text-purple-600">
-                        ₹{STANDARD_PLAN_YEARLY_PRICE}
+                        ₹{GROWTH_PLAN_YEARLY_PRICE}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
-                      per year (₹{Math.round(STANDARD_PLAN_YEARLY_PRICE / 12)}/month)
+                      per year (₹{Math.round(GROWTH_PLAN_YEARLY_PRICE / 12)}/month)
                     </p>
                     <p className="text-xs text-purple-600 font-medium mt-1">
-                      Save ₹{STANDARD_PLAN_MONTHLY_PRICE * 12 - STANDARD_PLAN_YEARLY_PRICE} with yearly billing
+                      Save ₹{GROWTH_PLAN_MONTHLY_PRICE * 12 - GROWTH_PLAN_YEARLY_PRICE} with yearly billing
                     </p>
                   </div>
                 ) : (
                   <div>
                     <p className="text-3xl md:text-4xl font-bold text-purple-600">
-                      ₹{STANDARD_PLAN_MONTHLY_PRICE}
+                      ₹{GROWTH_PLAN_MONTHLY_PRICE}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">/month</p>
                   </div>
@@ -679,7 +679,7 @@ export default function SubscriptionPage() {
           <CardContent className="space-y-4">
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-3">
               {[
-                "All Basic features",
+                "All Starter features",
                 "Order management dashboard",
                 "Real-time order notifications",
                 "Table-wise ordering",
@@ -698,7 +698,7 @@ export default function SubscriptionPage() {
               <Button
                 className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
                 size="lg"
-                onClick={handleStandardPayment}
+                onClick={handleGrowthPayment}
                 disabled={isProcessing || updateSubscriptionMutation.isPending}
               >
                 {isProcessing ? (
@@ -714,17 +714,17 @@ export default function SubscriptionPage() {
               <Button
                 className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white shadow-lg shadow-purple-500/20"
                 size="lg"
-                onClick={handleStandardPayment}
+                onClick={handleGrowthPayment}
                 disabled={isProcessing || updateSubscriptionMutation.isPending}
               >
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isProcessing
                   ? "Processing..."
-                  : `Get Started - ₹${standardBillingCycle === "yearly" ? STANDARD_PLAN_YEARLY_PRICE + "/year" : STANDARD_PLAN_MONTHLY_PRICE + "/month"}`}
+                  : `Get Started - ₹${standardBillingCycle === "yearly" ? GROWTH_PLAN_YEARLY_PRICE + "/year" : GROWTH_PLAN_MONTHLY_PRICE + "/month"}`}
               </Button>
             )}
             <p className="text-center text-xs text-muted-foreground">
-              Includes all Basic features plus powerful order management
+              Includes all Starter features plus powerful order management
             </p>
           </CardContent>
         </Card>
@@ -739,7 +739,7 @@ export default function SubscriptionPage() {
               <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
                 <div>
                   <p className="font-medium text-sm md:text-base">
-                    {restaurant.plan_type === "standard" ? "Standard Plan" : "Basic Plan"}
+                    {restaurant.plan_type === "standard" ? "Growth Plan" : "Starter Plan"}
                   </p>
                   <p className="text-xs md:text-sm text-muted-foreground">
                     {formatDate(restaurant.plan_start_date)}
@@ -747,7 +747,7 @@ export default function SubscriptionPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold text-sm md:text-base">
-                    ₹{restaurant.last_payment_amount || BASIC_PLAN_MONTHLY_PRICE}
+                    ₹{restaurant.last_payment_amount || STARTER_PLAN_MONTHLY_PRICE}
                   </p>
                   <p className="text-[10px] md:text-xs text-muted-foreground">
                     ID: {restaurant.razorpay_payment_id?.slice(0, 12)}...

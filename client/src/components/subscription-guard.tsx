@@ -39,7 +39,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                 Your Plan Has Expired
               </h2>
               <p className="text-muted-foreground">
-                Your Basic plan subscription has ended. Renew now to continue
+                Your Starter plan subscription has ended. Renew now to continue
                 managing your digital menu, QR codes, and restaurant profile.
               </p>
             </div>

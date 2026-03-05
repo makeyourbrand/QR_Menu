@@ -444,7 +444,7 @@ export default function MenuManagement() {
     if (categories.length >= MAX_CATEGORIES) {
       toast({
         title: "Limit Reached",
-        description: `You can only have up to ${MAX_CATEGORIES} categories on the Basic plan.`,
+        description: `You can only have up to ${MAX_CATEGORIES} categories on the Starter plan.`,
         variant: "destructive",
       });
       return;
@@ -497,7 +497,7 @@ export default function MenuManagement() {
             <DialogHeader>
               <DialogTitle>Add New Category</DialogTitle>
               <DialogDescription>
-                Select from predefined categories or create your own. Basic plan
+                Select from predefined categories or create your own. Starter plan
                 allows up to {MAX_CATEGORIES} categories.
               </DialogDescription>
             </DialogHeader>
