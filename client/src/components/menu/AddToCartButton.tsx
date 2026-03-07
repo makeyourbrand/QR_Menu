@@ -56,17 +56,16 @@ export function AddToCartButton({ product }: { product: Product }) {
     );
   }
 
-  // Show "+ ADD" button matching uploaded UI
+  // Show "ADD" button matching the filled green style from the screenshot, themed
   return (
     <button
       onClick={handleAdd}
-      className="flex items-center gap-1 px-3 py-1.5 rounded-lg border-2 bg-white font-semibold text-sm hover:opacity-90 transition-all active:scale-95"
-      style={{ 
-        color: 'var(--theme-primary, #8B4513)',
-        borderColor: 'var(--theme-primary, #8B4513)'
+      className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-bold text-sm text-white shadow-sm hover:opacity-90 transition-all active:scale-95"
+      style={{
+        backgroundColor: 'var(--theme-primary, #2C5F2D)',
       }}
     >
-      <span className="text-base">+</span>
+      <span className="text-base leading-none">+</span>
       <span>ADD</span>
     </button>
   );
