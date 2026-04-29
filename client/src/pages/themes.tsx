@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Palette, Loader2, Eye, Sparkles } from "lucide-react";
+import { Check, Palette, Loader2, Eye, Sparkles, Search } from "lucide-react";
 import * as api from "@/lib/api";
 import { SubscriptionGuard } from "@/components/subscription-guard";
 
@@ -170,6 +170,16 @@ export default function ThemesPage() {
   };
 
   const previewTheme = getPreviewTheme();
+
+  // Helper: is the theme dark-toned (for text contrast)
+  const isDark = (hex: string) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+  };
+
+  const textColor = isDark(previewTheme.background) ? '#fff' : '#333';
 
   if (isLoading) {
     return (
@@ -401,7 +411,7 @@ export default function ThemesPage() {
               </Card>
             </div>
 
-            {/* Live Preview */}
+            {/* Live Preview — Matches actual public menu layout */}
             <div className="lg:col-span-1">
               <Card className="sticky top-6">
                 <CardHeader>
@@ -410,68 +420,146 @@ export default function ThemesPage() {
                     Live Preview
                   </CardTitle>
                   <CardDescription>
-                    How your menu will look
+                    Exactly how your menu will look
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {/* Menu Preview Mock */}
+                  {/* Menu Preview — mirrors public-menu.tsx structure */}
                   <div
                     className="rounded-xl overflow-hidden border shadow-lg"
                     style={{ backgroundColor: previewTheme.background }}
                   >
-                    {/* Header */}
-                    <div
-                      className="h-16 flex items-center justify-center"
-                      style={{ backgroundColor: previewTheme.primary }}
-                    >
-                      <span className="text-white font-bold text-lg">
-                        {restaurant?.name || "Restaurant"}
-                      </span>
-                    </div>
-
-                    {/* Category Pills */}
-                    <div className="p-3 flex gap-2">
-                      <div
-                        className="px-3 py-1 rounded-full text-xs text-white"
-                        style={{ backgroundColor: previewTheme.primary }}
-                      >
-                        Starters
-                      </div>
-                      <div
-                        className="px-3 py-1 rounded-full text-xs"
-                        style={{
-                          backgroundColor: previewTheme.secondary,
-                          color: previewTheme.primary,
-                        }}
-                      >
-                        Main
+                    {/* Hero Banner — same as public-menu.tsx */}
+                    <div className="relative h-28 bg-gray-900 text-white overflow-hidden rounded-b-2xl">
+                      <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900" />
+                      <div className="absolute inset-0 bg-black/40" />
+                      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                        <h3
+                          className="text-lg font-serif italic text-white drop-shadow-lg"
+                          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                        >
+                          {restaurant?.name || "Restaurant"}
+                        </h3>
+                        <p className="text-[10px] text-gray-200 tracking-wide mt-0.5">
+                          Premium Digital Menu
+                        </p>
                       </div>
                     </div>
 
-                    {/* Menu Items */}
-                    <div className="p-3 space-y-3">
-                      {["Paneer Tikka", "Butter Naan"].map((item, i) => (
+                    {/* Overlapping Category Pills — same as public-menu.tsx */}
+                    <div className="relative -mt-4 mx-3 z-10">
+                      <div
+                        className="flex overflow-x-auto gap-1 p-1 rounded-full shadow-sm"
+                        style={{ backgroundColor: `${previewTheme.background}dd` }}
+                      >
+                        <div
+                          className="px-3 py-1.5 rounded-full text-[10px] font-medium text-white whitespace-nowrap"
+                          style={{ backgroundColor: previewTheme.primary }}
+                        >
+                          Starters
+                        </div>
+                        <div
+                          className="px-3 py-1.5 rounded-full text-[10px] font-medium whitespace-nowrap"
+                          style={{ color: previewTheme.primary }}
+                        >
+                          Main Course
+                        </div>
+                        <div
+                          className="px-3 py-1.5 rounded-full text-[10px] font-medium whitespace-nowrap"
+                          style={{ color: previewTheme.primary }}
+                        >
+                          Desserts
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Search Bar — same as public-menu.tsx */}
+                    <div className="px-3 pt-3 pb-2">
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-gray-400" />
+                        <div
+                          className="w-full h-7 rounded-lg pl-7 text-[10px] flex items-center border"
+                          style={{
+                            backgroundColor: previewTheme.secondary,
+                            borderColor: 'rgba(0,0,0,0.08)',
+                            color: 'rgba(0,0,0,0.35)'
+                          }}
+                        >
+                          Search dishes...
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Category Header — same as public-menu.tsx */}
+                    <div className="px-3 pb-1">
+                      <p
+                        className="text-xs font-bold"
+                        style={{ color: previewTheme.primary }}
+                      >
+                        Starters <span className="text-gray-400 font-normal">(3)</span>
+                      </p>
+                    </div>
+
+                    {/* Product Cards — matches ProductCard.tsx + AddToCartButton.tsx */}
+                    <div className="px-3 pb-3 space-y-2">
+                      {[
+                        { name: "Paneer Tikka", price: 250, veg: true },
+                        { name: "Chicken Wings", price: 320, veg: false },
+                      ].map((item, i) => (
                         <div
                           key={i}
-                          className="flex items-center justify-between p-2 rounded-lg"
-                          style={{ backgroundColor: previewTheme.secondary }}
+                          className="flex gap-3 p-2 rounded-xl"
+                          style={{
+                            backgroundColor: previewTheme.secondary,
+                            boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
+                          }}
                         >
-                          <div>
-                            <div
-                              className="text-sm font-medium"
-                              style={{ color: previewTheme.primary }}
-                            >
-                              {item}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              ₹{150 + i * 50}
-                            </div>
+                          {/* Image placeholder */}
+                          <div className="h-14 w-14 rounded-lg bg-gray-200 shrink-0 overflow-hidden">
+                            <div className="w-full h-full bg-gradient-to-br from-gray-200 to-gray-300" />
                           </div>
-                          <div
-                            className="px-2 py-1 rounded text-xs text-white"
-                            style={{ backgroundColor: previewTheme.accent }}
-                          >
-                            ADD
+
+                          {/* Content */}
+                          <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
+                            <div>
+                              <p
+                                className="text-xs font-semibold line-clamp-1"
+                                style={{ color: previewTheme.primary }}
+                              >
+                                {item.name}
+                              </p>
+                              <p
+                                className="text-xs font-semibold mt-0.5"
+                                style={{ color: previewTheme.primary }}
+                              >
+                                ₹{item.price}
+                              </p>
+                            </div>
+                            <div className="flex justify-between items-center mt-1">
+                              {/* Veg Indicator */}
+                              <div
+                                className="w-3.5 h-3.5 rounded border-2 flex items-center justify-center"
+                                style={{
+                                  borderColor: item.veg ? '#22c55e' : '#ef4444',
+                                }}
+                              >
+                                <div
+                                  className="w-1.5 h-1.5 rounded-full"
+                                  style={{
+                                    backgroundColor: item.veg ? '#22c55e' : '#ef4444',
+                                  }}
+                                />
+                              </div>
+
+                              {/* ADD Button — matches AddToCartButton.tsx */}
+                              <div
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[9px] font-bold text-white"
+                                style={{ backgroundColor: previewTheme.primary }}
+                              >
+                                <span className="text-[10px] leading-none">+</span>
+                                <span>ADD</span>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       ))}

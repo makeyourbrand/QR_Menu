@@ -23,10 +23,12 @@ export function useSubscription() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const isActive = restaurant?.plan_type === "basic" && daysRemaining > 0;
-  const isExpired = restaurant?.plan_type === "basic" && daysRemaining <= 0;
+  const hasPlan = restaurant?.plan_type === "basic" || restaurant?.plan_type === "standard" || restaurant?.plan_type === "pro";
+  const isActive = hasPlan && daysRemaining > 0;
+  const isExpired = hasPlan && daysRemaining <= 0;
   const isFreeTrial =
     isActive &&
+    restaurant?.plan_type === "basic" &&
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
   const isStandardOrHigher = (restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro') && daysRemaining > 0;

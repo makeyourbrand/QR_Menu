@@ -17,10 +17,14 @@ export function ProductCard({ product, onClick, canOrder = false }: ProductCardP
     <motion.div
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      className={`flex gap-4 p-3 rounded-2xl bg-white shadow-sm cursor-pointer border border-gray-100 ${
+      className={`flex gap-4 p-3 rounded-2xl shadow-sm cursor-pointer ${
         !product.is_available ? "opacity-60 grayscale" : ""
       }`}
-      style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
+      style={{
+        backgroundColor: 'var(--theme-secondary, #FFFFFF)',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+        border: '1px solid rgba(0,0,0,0.06)',
+      }}
     >
       {/* Large Image on Left */}
       {product.image_url && (
