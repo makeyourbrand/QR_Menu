@@ -369,6 +369,56 @@ export async function updateOrderStatus(
   return data;
 }
 
+// Add items to existing order (auth required — admin adds items to unpaid orders)
+export async function addItemsToOrder(
+  orderId: string,
+  items: Array<{ product_id: string; product_name: string; product_price: number; quantity: number }>
+): Promise<OrderWithItems> {
+  // Insert the new order items
+  const newItems = items.map((item) => ({
+    order_id: orderId,
+    product_id: item.product_id,
+    product_name: item.product_name,
+    product_price: item.product_price,
+    quantity: item.quantity,
+    subtotal: item.product_price * item.quantity,
+  }));
+
+  const { error: itemsError } = await supabase
+    .from('order_items')
+    .insert(newItems);
+
+  if (itemsError) throw itemsError;
+
+  // Recalculate total from all order items
+  const { data: allItems, error: fetchError } = await supabase
+    .from('order_items')
+    .select('subtotal')
+    .eq('order_id', orderId);
+
+  if (fetchError) throw fetchError;
+
+  const newTotal = (allItems || []).reduce((sum, item) => sum + Number(item.subtotal), 0);
+
+  // Update order total
+  const { error: updateError } = await supabase
+    .from('orders')
+    .update({ total_amount: newTotal })
+    .eq('id', orderId);
+
+  if (updateError) throw updateError;
+
+  // Return updated order with items
+  const { data: updatedOrder, error: orderError } = await supabase
+    .from('orders')
+    .select(`*, order_items (*)`)
+    .eq('id', orderId)
+    .single();
+
+  if (orderError) throw orderError;
+  return updatedOrder as OrderWithItems;
+}
+
 // Update payment status (auth required)
 export async function updatePaymentStatus(
   orderId: string,

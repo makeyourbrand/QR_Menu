@@ -16,6 +16,7 @@ import {
   Package,
   FolderOpen,
   Pencil,
+  Check,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -83,7 +84,8 @@ export default function MenuManagement() {
   const [cropperImageSrc, setCropperImageSrc] = useState("");
 
   // New category form state
-  const [categoryName, setCategoryName] = useState("");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [customCategoryName, setCustomCategoryName] = useState("");
 
   // Edit item form state
   const [editName, setEditName] = useState("");
@@ -128,12 +130,6 @@ export default function MenuManagement() {
       api.createCategory(restaurantId!, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] });
-      setIsAddCategoryOpen(false);
-      setCategoryName("");
-      toast({
-        title: "Category Added",
-        description: "New category has been created.",
-      });
     },
     onError: (error: any) => {
       toast({
@@ -431,29 +427,56 @@ export default function MenuManagement() {
     setUploadingImage(false);
   };
 
-  const handleAddCategory = () => {
-    if (!categoryName.trim()) {
+  const handleAddCategory = async () => {
+    // Combine selected predefined categories + custom name
+    const categoriesToAdd = [...selectedCategories];
+    if (customCategoryName.trim() && !categoriesToAdd.includes(customCategoryName.trim())) {
+      categoriesToAdd.push(customCategoryName.trim());
+    }
+
+    if (categoriesToAdd.length === 0) {
       toast({
         title: "Missing Information",
-        description: "Please enter a category name.",
+        description: "Please select or enter at least one category.",
         variant: "destructive",
       });
       return;
     }
 
-    if (categories.length >= MAX_CATEGORIES) {
+    const availableSlots = MAX_CATEGORIES - categories.length;
+    if (categoriesToAdd.length > availableSlots) {
       toast({
         title: "Limit Reached",
-        description: `You can only have up to ${MAX_CATEGORIES} categories on the Starter plan.`,
+        description: `You can only add ${availableSlots} more categor${availableSlots === 1 ? 'y' : 'ies'} (max ${MAX_CATEGORIES}).`,
         variant: "destructive",
       });
       return;
     }
 
-    createCategoryMutation.mutate({
-      name: categoryName,
-      order_index: categories.length,
-    });
+    // Add all categories sequentially
+    let addedCount = 0;
+    for (let i = 0; i < categoriesToAdd.length; i++) {
+      try {
+        await createCategoryMutation.mutateAsync({
+          name: categoriesToAdd[i],
+          order_index: categories.length + i,
+        });
+        addedCount++;
+      } catch {
+        // Error toast is handled by mutation's onError
+        break;
+      }
+    }
+
+    if (addedCount > 0) {
+      toast({
+        title: "Categories Added",
+        description: `${addedCount} categor${addedCount === 1 ? 'y' : 'ies'} added successfully.`,
+      });
+      setSelectedCategories([]);
+      setCustomCategoryName("");
+      setIsAddCategoryOpen(false);
+    }
   };
 
   // Filter products by search
@@ -478,7 +501,13 @@ export default function MenuManagement() {
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         {/* Add Category Dialog */}
-        <Dialog open={isAddCategoryOpen} onOpenChange={setIsAddCategoryOpen}>
+        <Dialog open={isAddCategoryOpen} onOpenChange={(open) => {
+          setIsAddCategoryOpen(open);
+          if (!open) {
+            setSelectedCategories([]);
+            setCustomCategoryName("");
+          }
+        }}>
           <DialogTrigger asChild>
             <Button
               variant="outline"
@@ -495,36 +524,46 @@ export default function MenuManagement() {
           </DialogTrigger>
           <DialogContent className="mx-4 sm:mx-auto">
             <DialogHeader>
-              <DialogTitle>Add New Category</DialogTitle>
+              <DialogTitle>Add New Categories</DialogTitle>
               <DialogDescription>
-                Select from predefined categories or create your own. Starter plan
+                Select multiple categories at once or create your own. Starter plan
                 allows up to {MAX_CATEGORIES} categories.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
-              {/* Predefined Categories */}
+              {/* Predefined Categories — Multi-Select */}
               <div className="grid gap-2">
-                <Label>Quick Select</Label>
+                <Label>Quick Select <span className="text-muted-foreground font-normal">(click to toggle)</span></Label>
                 <div className="flex flex-wrap gap-2">
                   {PREDEFINED_CATEGORIES.filter(
                     (cat) =>
                       !categories.some(
                         (c) => c.name.toLowerCase() === cat.toLowerCase()
                       )
-                  ).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategoryName(cat)}
-                      className={`px-3 py-1.5 text-sm rounded-full border transition-all ${
-                        categoryName === cat
-                          ? "bg-primary text-primary-foreground border-primary"
-                          : "bg-secondary hover:bg-secondary/80 border-transparent"
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+                  ).map((cat) => {
+                    const isSelected = selectedCategories.includes(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => {
+                          setSelectedCategories(prev =>
+                            isSelected
+                              ? prev.filter(c => c !== cat)
+                              : [...prev, cat]
+                          );
+                        }}
+                        className={`px-3 py-1.5 text-sm rounded-full border transition-all flex items-center gap-1.5 ${
+                          isSelected
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-secondary hover:bg-secondary/80 border-transparent"
+                        }`}
+                      >
+                        {isSelected && <Check className="h-3 w-3" />}
+                        {cat}
+                      </button>
+                    );
+                  })}
                 </div>
                 {PREDEFINED_CATEGORIES.filter(
                   (cat) =>
@@ -543,23 +582,56 @@ export default function MenuManagement() {
                 <Label htmlFor="categoryName">Or enter custom name</Label>
                 <Input
                   id="categoryName"
-                  value={categoryName}
-                  onChange={(e) => setCategoryName(e.target.value)}
+                  value={customCategoryName}
+                  onChange={(e) => setCustomCategoryName(e.target.value)}
                   placeholder="e.g. Today's Special, Combo Meals"
                 />
               </div>
+
+              {/* Selected summary */}
+              {(selectedCategories.length > 0 || customCategoryName.trim()) && (
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <p className="text-xs font-medium text-muted-foreground mb-1.5">
+                    {selectedCategories.length + (customCategoryName.trim() ? 1 : 0)} categor{(selectedCategories.length + (customCategoryName.trim() ? 1 : 0)) === 1 ? 'y' : 'ies'} to add:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedCategories.map(cat => (
+                      <span key={cat} className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
+                        {cat}
+                        <button
+                          onClick={() => setSelectedCategories(prev => prev.filter(c => c !== cat))}
+                          className="hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                    {customCategoryName.trim() && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs rounded-full bg-primary/10 text-primary">
+                        {customCategoryName.trim()}
+                        <button
+                          onClick={() => setCustomCategoryName("")}
+                          className="hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button
                 onClick={handleAddCategory}
                 disabled={
-                  createCategoryMutation.isPending || !categoryName.trim()
+                  createCategoryMutation.isPending || (selectedCategories.length === 0 && !customCategoryName.trim())
                 }
                 className="w-full sm:w-auto"
               >
                 {createCategoryMutation.isPending
                   ? "Adding..."
-                  : "Add Category"}
+                  : `Add ${selectedCategories.length + (customCategoryName.trim() ? 1 : 0)} Categor${(selectedCategories.length + (customCategoryName.trim() ? 1 : 0)) === 1 ? 'y' : 'ies'}`}
               </Button>
             </DialogFooter>
           </DialogContent>

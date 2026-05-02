@@ -23,6 +23,7 @@ import {
   Printer,
   X,
   Minus,
+  ShoppingBag,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -238,6 +239,157 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
   );
 }
 
+// Add Items to Existing Order Dialog
+function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
+  restaurantId: string; order: OrderWithItems; open: boolean; onOpenChange: (v: boolean) => void;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [itemSearch, setItemSearch] = useState("");
+  const [selectedItems, setSelectedItems] = useState<Array<{ product: Product; quantity: number }>>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { data: products = [] } = useQuery({
+    queryKey: ["products", restaurantId],
+    queryFn: () => api.getProducts(restaurantId),
+    enabled: open && !!restaurantId,
+  });
+
+  const filteredProducts = products.filter(p =>
+    p.is_available && p.name.toLowerCase().includes(itemSearch.toLowerCase())
+  );
+
+  const addItem = (product: Product) => {
+    setSelectedItems(prev => {
+      const existing = prev.find(i => i.product.id === product.id);
+      if (existing) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i);
+      return [...prev, { product, quantity: 1 }];
+    });
+    setItemSearch("");
+  };
+
+  const updateQty = (productId: string, delta: number) => {
+    setSelectedItems(prev => prev.map(i => {
+      if (i.product.id !== productId) return i;
+      const newQty = i.quantity + delta;
+      return newQty <= 0 ? i : { ...i, quantity: newQty };
+    }));
+  };
+
+  const removeItem = (productId: string) => {
+    setSelectedItems(prev => prev.filter(i => i.product.id !== productId));
+  };
+
+  const addedTotal = selectedItems.reduce((sum, i) => sum + Number(i.product.price) * i.quantity, 0);
+
+  const handleSubmit = async () => {
+    if (selectedItems.length === 0) {
+      toast({ title: "No items selected", description: "Add at least one item.", variant: "destructive" });
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await api.addItemsToOrder(
+        order.id,
+        selectedItems.map(i => ({
+          product_id: i.product.id,
+          product_name: i.product.name,
+          product_price: Number(i.product.price),
+          quantity: i.quantity,
+        }))
+      );
+      queryClient.invalidateQueries({ queryKey: ["orders", restaurantId] });
+      toast({ title: "Items added!", description: `Added ${selectedItems.length} item(s) — +₹${addedTotal.toFixed(0)}` });
+      onOpenChange(false);
+      setSelectedItems([]);
+      setItemSearch("");
+    } catch (err: any) {
+      toast({ title: "Failed", description: err.message || "Could not add items", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Add Items to Order {order.order_token}</DialogTitle>
+          <DialogDescription>
+            Add more items to this order (Table #{order.table_number}). Current total: ₹{Number(order.total_amount).toFixed(0)}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 mt-2">
+          {/* Existing items summary */}
+          <div className="bg-muted/50 rounded-lg p-3">
+            <p className="text-xs font-medium text-muted-foreground mb-2">Current Items</p>
+            <div className="space-y-1">
+              {order.order_items.map(item => (
+                <div key={item.id} className="flex justify-between text-sm">
+                  <span>{item.quantity}x {item.product_name}</span>
+                  <span className="text-muted-foreground">₹{Number(item.subtotal).toFixed(0)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Item Search & Picker */}
+          <div className="space-y-1.5">
+            <Label>Add New Items</Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search menu items..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} className="pl-9" />
+            </div>
+            {itemSearch && (
+              <div className="border rounded-lg max-h-40 overflow-y-auto divide-y">
+                {filteredProducts.length === 0 ? (
+                  <p className="text-sm text-muted-foreground p-3">No items found</p>
+                ) : filteredProducts.slice(0, 8).map(p => (
+                  <button key={p.id} onClick={() => addItem(p)} className="w-full flex items-center justify-between px-3 py-2 hover:bg-secondary/50 text-left text-sm">
+                    <span>{p.name}</span>
+                    <span className="text-muted-foreground">₹{Number(p.price).toFixed(0)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Selected New Items */}
+          {selectedItems.length > 0 && (
+            <div className="border rounded-lg divide-y">
+              <p className="px-3 py-2 text-xs font-medium text-muted-foreground bg-muted/30">New Items to Add</p>
+              {selectedItems.map(i => (
+                <div key={i.product.id} className="flex items-center justify-between px-3 py-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{i.product.name}</p>
+                    <p className="text-xs text-muted-foreground">₹{Number(i.product.price).toFixed(0)} each</p>
+                  </div>
+                  <div className="flex items-center gap-1.5 ml-3">
+                    <button onClick={() => updateQty(i.product.id, -1)} className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary"><Minus className="h-3 w-3" /></button>
+                    <span className="text-sm w-6 text-center font-medium">{i.quantity}</span>
+                    <button onClick={() => updateQty(i.product.id, 1)} className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary"><Plus className="h-3 w-3" /></button>
+                    <button onClick={() => removeItem(i.product.id)} className="h-6 w-6 rounded flex items-center justify-center text-red-500 hover:bg-red-50 ml-1"><X className="h-3 w-3" /></button>
+                  </div>
+                </div>
+              ))}
+              <div className="flex justify-between px-3 py-2 font-semibold text-sm">
+                <span>Additional Total</span><span>+₹{addedTotal.toFixed(0)}</span>
+              </div>
+              <div className="flex justify-between px-3 py-2 font-semibold text-sm bg-muted/30">
+                <span>New Order Total</span><span>₹{(Number(order.total_amount) + addedTotal).toFixed(0)}</span>
+              </div>
+            </div>
+          )}
+
+          <Button onClick={handleSubmit} disabled={isSubmitting || selectedItems.length === 0} className="w-full">
+            {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Adding...</> : `Add Items — +₹${addedTotal.toFixed(0)}`}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function OrdersPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -246,6 +398,7 @@ export default function OrdersPage() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [showAddOrder, setShowAddOrder] = useState(false);
+  const [addItemsOrder, setAddItemsOrder] = useState<OrderWithItems | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Get restaurant ID
@@ -386,6 +539,16 @@ export default function OrdersPage() {
         open={showAddOrder}
         onOpenChange={setShowAddOrder}
       />
+
+      {/* Add Items to Order Dialog */}
+      {addItemsOrder && (
+        <AddItemsToOrderDialog
+          restaurantId={restaurantId!}
+          order={addItemsOrder}
+          open={!!addItemsOrder}
+          onOpenChange={(v) => { if (!v) setAddItemsOrder(null); }}
+        />
+      )}
 
       {/* Header Controls */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -610,7 +773,21 @@ export default function OrdersPage() {
                                 </div>
                               </div>
                             </div>
-                            <div className="mt-3">
+                            <div className="mt-3 flex gap-2">
+                              {order.payment_status === "pending" && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-2 border-blue-500 text-blue-600 hover:bg-blue-50"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAddItemsOrder(order);
+                                  }}
+                                >
+                                  <ShoppingBag className="h-3.5 w-3.5" />
+                                  Add Items
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -704,18 +881,34 @@ export default function OrdersPage() {
                                   </div>
                                 ))}
                               </div>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-2 mt-2 w-full"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  printBill(order, restaurant.name);
-                                }}
-                              >
-                                <Printer className="h-3.5 w-3.5" />
-                                Print Bill
-                              </Button>
+                              <div className="flex gap-2 mt-2">
+                                {order.payment_status === "pending" && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="gap-2 flex-1 border-blue-500 text-blue-600 hover:bg-blue-50"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setAddItemsOrder(order);
+                                    }}
+                                  >
+                                    <ShoppingBag className="h-3.5 w-3.5" />
+                                    Add Items
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-2 flex-1"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    printBill(order, restaurant.name);
+                                  }}
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                  Print Bill
+                                </Button>
+                              </div>
                             </div>
                           )}
                         </div>
