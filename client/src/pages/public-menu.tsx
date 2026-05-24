@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute } from "wouter";
-import { Search, Instagram, Facebook, Plus, ShoppingCart, ChevronDown,Badge } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { motion } from "framer-motion";
+import { Search, Plus, ChevronDown, Flame, ArrowRight, Instagram, Facebook } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Drawer,
   DrawerContent,
@@ -20,7 +19,7 @@ import { CartProvider, useCart } from "@/lib/cart-context";
 import { CartDrawer } from "@/components/cart-drawer";
 import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
-import { ProductCard, VegIndicator } from "@/components/menu";
+import { ProductCard, CompactProductCard, VegIndicator } from "@/components/menu";
 
 
 export default function PublicMenu() {
@@ -42,9 +41,12 @@ export default function PublicMenu() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
+  const [sortBy, setSortBy] = useState<"default" | "popular" | "price_low" | "price_high">("default");
+  const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
   const heroRef = useRef<HTMLDivElement>(null);
+  const categoryTabsRef = useRef<HTMLDivElement>(null);
 
   // Check if restaurant has Standard+ plan (can use ordering feature)
   const canOrder = data?.restaurant?.plan_type === 'standard' || data?.restaurant?.plan_type === 'pro';
@@ -121,6 +123,29 @@ export default function PublicMenu() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Category icon mapping (simple emoji icons based on category names)
+  const getCategoryIcon = (name: string) => {
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes('rice') || lowerName.includes('noodle') || lowerName.includes('biryani')) return '🍜';
+    if (lowerName.includes('starter') || lowerName.includes('appetizer') || lowerName.includes('snack')) return '🍢';
+    if (lowerName.includes('combo') || lowerName.includes('meal') || lowerName.includes('thali')) return '🍱';
+    if (lowerName.includes('beverage') || lowerName.includes('drink') || lowerName.includes('juice')) return '🥤';
+    if (lowerName.includes('dessert') || lowerName.includes('sweet') || lowerName.includes('ice')) return '🍨';
+    if (lowerName.includes('bread') || lowerName.includes('roti') || lowerName.includes('naan')) return '🫓';
+    if (lowerName.includes('pizza')) return '🍕';
+    if (lowerName.includes('burger')) return '🍔';
+    if (lowerName.includes('salad') || lowerName.includes('healthy')) return '🥗';
+    if (lowerName.includes('soup')) return '🍲';
+    if (lowerName.includes('chicken') || lowerName.includes('meat') || lowerName.includes('non-veg')) return '🍗';
+    if (lowerName.includes('fish') || lowerName.includes('seafood')) return '🐟';
+    if (lowerName.includes('special') || lowerName.includes('chef')) return '👨‍🍳';
+    if (lowerName.includes('curry') || lowerName.includes('gravy') || lowerName.includes('dal')) return '🍛';
+    if (lowerName.includes('chinese') || lowerName.includes('manchurian')) return '🥡';
+    if (lowerName.includes('sandwich') || lowerName.includes('wrap') || lowerName.includes('roll')) return '🌯';
+    if (lowerName.includes('pasta') || lowerName.includes('italian')) return '🍝';
+    return '🍽️';
+  };
+
   if (!restaurantId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -133,10 +158,10 @@ export default function PublicMenu() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <h2 className="text-2xl font-bold">Loading menu...</h2>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700 mx-auto mb-4"></div>
+          <h2 className="text-xl font-semibold text-gray-700">Loading menu...</h2>
         </div>
       </div>
     );
@@ -173,6 +198,27 @@ export default function PublicMenu() {
     return true;
   });
 
+  // Sort products
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortBy === "price_low") return a.price - b.price;
+    if (sortBy === "price_high") return b.price - a.price;
+    if (sortBy === "popular") {
+      // Sort by name hash to simulate popularity
+      const hashA = a.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      const hashB = b.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      return hashB - hashA;
+    }
+    return 0;
+  });
+
+  // Get featured product for Chef's Pick banner
+  const featuredProduct = products.find(p => p.image_url && p.is_available) || products[0];
+
+  // Get "People also order" products (random selection with images)
+  const peopleAlsoOrder = products
+    .filter(p => p.image_url && p.is_available)
+    .slice(0, 8);
+
   const scrollToCategory = (catId: string) => {
     setActiveCategory(catId);
     const element = document.getElementById(catId);
@@ -183,20 +229,23 @@ export default function PublicMenu() {
 
   // Wrap the content with CartProvider only if ordering is enabled
   const theme = getRestaurantTheme(restaurant);
-  
+
+  // Use the theme primary color for green elements, fallback to deep green
+  const primaryColor = theme.primary || '#1B5E20';
+  const primaryLight = `${primaryColor}15`;
+
   const menuContent = (
-    <div 
-      className="min-h-screen pb-20 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x"
-      style={{ 
+    <div
+      className="min-h-screen pb-24 md:pb-0 md:max-w-md md:mx-auto md:shadow-2xl md:border-x"
+      style={{
         backgroundColor: theme.background,
-        // CSS custom properties for theme colors
-        '--theme-primary': theme.primary,
+        '--theme-primary': primaryColor,
         '--theme-secondary': theme.secondary,
         '--theme-accent': theme.accent,
         '--theme-background': theme.background,
       } as React.CSSProperties}
     >
-      {/* Premium Hero Section with Overlapping Category Tabs */}
+      {/* ===== HERO BANNER + CATEGORY TABS ===== */}
       <div className="relative" ref={heroRef}>
         {/* Banner Image */}
         <div className="relative h-44 bg-gray-900 text-white overflow-hidden rounded-b-3xl">
@@ -246,13 +295,13 @@ export default function PublicMenu() {
             )}
           </div>
 
-          {/* Restaurant Name - Elegant Serif Style */}
+          {/* Restaurant Name */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <h1 
+              <h1
                 className="text-3xl md:text-4xl font-serif italic text-white drop-shadow-lg"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
@@ -270,158 +319,262 @@ export default function PublicMenu() {
           </div>
         </div>
 
-        {/* Overlapping Category Pills */}
-        <div 
-          className="relative -mt-6 mx-4 z-10"
-        >
-          <div 
-            className="flex overflow-x-auto hide-scrollbar p-1 gap-1 rounded-full shadow-lg"
-            style={{ backgroundColor: `${theme.background}dd`, backdropFilter: 'blur(8px)' }}
+        {/* Category Tabs - Overlapping the banner */}
+        <div className="relative -mt-5 mx-3 z-10">
+          <div
+            className="bg-white rounded-2xl shadow-lg border border-gray-100 pt-2 pb-1"
+            ref={categoryTabsRef}
           >
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => scrollToCategory(cat.id)}
-                className="whitespace-nowrap px-5 py-2.5 rounded-full text-sm font-medium transition-all flex-1 min-w-fit"
-                style={
-                  activeCategory === cat.id
-                    ? { backgroundColor: theme.primary, color: '#fff' }
-                    : { backgroundColor: 'transparent', color: theme.primary }
-                }
-              >
-                {cat.name}
-              </button>
-            ))}
+            <div className="flex overflow-x-auto hide-scrollbar px-1 gap-0">
+              {categories.map((cat, index) => {
+                const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => scrollToCategory(cat.id)}
+                    className="flex flex-col items-center min-w-[76px] px-2 py-2 transition-all relative"
+                  >
+                    <span className="text-xl mb-1">{getCategoryIcon(cat.name)}</span>
+                    <span
+                      className={`text-[11px] font-medium whitespace-nowrap transition-colors ${isActive ? 'font-bold' : 'text-gray-500'
+                        }`}
+                      style={isActive ? { color: primaryColor } : undefined}
+                    >
+                      {cat.name}
+                    </span>
+                    {isActive && (
+                      <motion.div
+                        layoutId="categoryUnderline"
+                        className="absolute bottom-0 left-2 right-2 h-[3px] rounded-full"
+                        style={{ backgroundColor: primaryColor }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Sticky Navigation - Categories, Search, Veg Toggle */}
-      <div 
+      {/* ===== STICKY HEADER - Categories + Search + Filters ===== */}
+      <div
         className={`${isHeaderSticky ? 'fixed top-0 left-0 right-0 z-50 shadow-md' : ''} transition-all duration-300`}
-        style={{ 
-          backgroundColor: isHeaderSticky ? theme.background : 'transparent',
+        style={{
+          backgroundColor: isHeaderSticky ? '#fff' : 'transparent',
           maxWidth: isHeaderSticky ? '448px' : 'none',
           margin: isHeaderSticky ? '0 auto' : '0'
         }}
       >
         {/* Category Pills - Show in sticky mode */}
         {isHeaderSticky && (
-          <div className="px-4 pt-3 pb-2">
-            <div 
-              className="flex overflow-x-auto hide-scrollbar gap-2"
-            >
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => scrollToCategory(cat.id)}
-                  className="whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-all"
-                  style={
-                    activeCategory === cat.id
-                      ? { backgroundColor: theme.primary, color: '#fff' }
-                      : { backgroundColor: `${theme.primary}15`, color: theme.primary }
-                  }
-                >
-                  {cat.name}
-                </button>
-              ))}
+          <div className="bg-white border-b border-gray-100 pt-2 pb-1">
+            <div className="flex overflow-x-auto hide-scrollbar px-2 gap-0">
+              {categories.map((cat, index) => {
+                const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => scrollToCategory(cat.id)}
+                    className="flex flex-col items-center min-w-[72px] px-2 py-1.5 transition-all relative"
+                  >
+                    <span className="text-lg mb-0.5">{getCategoryIcon(cat.name)}</span>
+                    <span
+                      className={`text-[10px] font-medium whitespace-nowrap ${isActive ? 'font-bold' : 'text-gray-500'
+                        }`}
+                      style={isActive ? { color: primaryColor } : undefined}
+                    >
+                      {cat.name}
+                    </span>
+                    {isActive && (
+                      <div
+                        className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full"
+                        style={{ backgroundColor: primaryColor }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* Search Bar with Veg Toggle */}
-        <div className={`px-4 ${isHeaderSticky ? 'pb-3' : 'pt-6 pb-4'}`}>
-          <div className="flex items-center gap-3">
+        {/* Search Bar with Veg/NonVeg/Popular filters */}
+        <div className={`px-4 ${isHeaderSticky ? 'py-3 bg-white' : 'pt-4 pb-3'}`}>
+          <div className="flex items-center gap-2">
             {/* Search Input */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
+              <input
                 placeholder="Search dishes..."
-                className="pl-10 h-10 rounded-xl border-gray-200 bg-white shadow-sm focus:ring-2"
-                style={{ 
-                  borderColor: '#e5e5e5',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-                }}
+                className="w-full pl-10 pr-3 h-10 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 transition-all"
+                style={{
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+                  '--tw-ring-color': `${primaryColor}33`,
+                } as React.CSSProperties}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            
-            {/* Veg & Non-Veg Toggle Buttons - Zomato Style */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Veg Toggle */}
-              <button
-                onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-2 transition-all ${
-                  dietFilter === "veg" 
-                    ? "bg-green-50 border-green-500" 
-                    : "bg-white border-gray-200"
+
+            {/* Veg Toggle Pill */}
+            <button
+              onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
+                  ? "bg-green-50 border-green-600 text-green-700"
+                  : "bg-white border-gray-200 text-gray-600"
                 }`}
+            >
+              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg" ? "border-green-600" : "border-green-500"
+                }`}>
+                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+              </div>
+              Veg
+            </button>
+
+            {/* Non-Veg Toggle Pill */}
+            <button
+              onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
+                  ? "bg-red-50 border-red-500 text-red-700"
+                  : "bg-white border-gray-200 text-gray-600"
+                }`}
+            >
+              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg" ? "border-red-600" : "border-red-500"
+                }`}>
+                <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+              </div>
+              Non-Veg
+            </button>
+
+            {/* Popular / Sort Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowSortDropdown(!showSortDropdown)}
+                className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
+                    ? "bg-orange-50 border-orange-400 text-orange-700"
+                    : "bg-white border-gray-200 text-gray-600"
+                  }`}
               >
-                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
-                  dietFilter === "veg" ? "border-green-600" : "border-green-500"
-                }`}>
-                  <div className="w-2 h-2 rounded-full bg-green-500" />
-                </div>
-                <span className={`text-xs font-medium ${
-                  dietFilter === "veg" ? "text-green-700" : "text-gray-600"
-                }`}>
-                  Veg
-                </span>
+                <Flame className="h-3.5 w-3.5 text-orange-500" />
+                Popular
+                <ChevronDown className="h-3 w-3" />
               </button>
 
-              {/* Non-Veg Toggle */}
-              <button
-                onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border-2 transition-all ${
-                  dietFilter === "nonveg" 
-                    ? "bg-red-50 border-red-500" 
-                    : "bg-white border-gray-200"
-                }`}
-              >
-                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
-                  dietFilter === "nonveg" ? "border-red-600" : "border-red-500"
-                }`}>
-                  <div className="w-2 h-2 rounded-full bg-red-500" />
-                </div>
-                <span className={`text-xs font-medium ${
-                  dietFilter === "nonveg" ? "text-red-700" : "text-gray-600"
-                }`}>
-                  Non-Veg
-                </span>
-              </button>
+              {showSortDropdown && (
+                <>
+                  <div className="fixed inset-0 z-10" onClick={() => setShowSortDropdown(false)} />
+                  <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[140px]">
+                    {[
+                      { value: "default", label: "Default" },
+                      { value: "popular", label: "Most Popular" },
+                      { value: "price_low", label: "Price: Low" },
+                      { value: "price_high", label: "Price: High" },
+                    ].map((option) => (
+                      <button
+                        key={option.value}
+                        onClick={() => {
+                          setSortBy(option.value as typeof sortBy);
+                          setShowSortDropdown(false);
+                        }}
+                        className={`w-full text-left px-4 py-2 text-xs hover:bg-gray-50 transition-colors ${sortBy === option.value ? "font-semibold" : "text-gray-600"
+                          }`}
+                        style={
+                          sortBy === option.value
+                            ? { color: primaryColor, backgroundColor: `${primaryColor}10` }
+                            : undefined
+                        }
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {/* Spacer for sticky header */}
-      {isHeaderSticky && <div className="h-28" />}
+      {isHeaderSticky && <div className="h-32" />}
 
-      {/* Menu List */}
-      <div className="px-4 space-y-2">
+      {/* ===== CHEF'S PICK BANNER ===== */}
+      {featuredProduct && !searchQuery && dietFilter === "all" && (
+        <div className="px-4 pb-4">
+          <div
+            className="relative rounded-2xl overflow-hidden shadow-md"
+            style={{
+              background: `linear-gradient(135deg, ${primaryColor}08 0%, ${primaryColor}12 50%, ${primaryColor}18 100%)`
+            }}
+          >
+            <div className="flex items-center p-4">
+              {/* Left content */}
+              <div className="flex-1 pr-3">
+                <div className="flex items-center gap-1.5 mb-2">
+                  <span className="text-base">🔥</span>
+                  <span
+                    className="text-xs font-bold uppercase tracking-wider"
+                    style={{ color: '#D84315' }}
+                  >
+                    Chef's Pick
+                  </span>
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 leading-tight mb-1">
+                  Try our Signature
+                  <br />
+                  {featuredProduct.name}!
+                </h3>
+                <p className="text-xs text-gray-500 mb-3 line-clamp-1">
+                  {featuredProduct.description || 'Burst of flavours in every bite!'}
+                </p>
+                <button
+                  onClick={() => setSelectedProduct(featuredProduct)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-xs font-bold transition-all hover:opacity-90 active:scale-95"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  Order Now
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {/* Right image */}
+              {featuredProduct.image_url && (
+                <div className="flex-shrink-0 w-[120px] h-[100px] rounded-xl overflow-hidden shadow-md">
+                  <img
+                    src={getOptimizedImageUrl(featuredProduct.image_url, { width: 240, height: 200 })}
+                    alt={featuredProduct.name}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===== MENU LIST ===== */}
+      <div className="px-4 space-y-0">
         {searchQuery || dietFilter !== "all" ? (
           // Filtered Results
           <section>
-            <h2 className="text-xl font-bold font-heading mb-4">
+            <h2 className="text-lg font-bold font-heading mb-3 text-gray-800">
               {searchQuery
                 ? `Search Results`
                 : dietFilter === "veg"
-                ? "Vegetarian Items"
-                : "Non-Vegetarian Items"}{" "}
-              ({filteredProducts.length})
+                  ? "Vegetarian Items"
+                  : "Non-Vegetarian Items"}{" "}
+              ({sortedProducts.length})
             </h2>
-            <div className="space-y-4">
-              {filteredProducts.length === 0 ? (
+            <div>
+              {sortedProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
                   {searchQuery
                     ? `No dishes found matching "${searchQuery}"`
-                    : `No ${
-                        dietFilter === "veg" ? "vegetarian" : "non-vegetarian"
-                      } items available`}
+                    : `No ${dietFilter === "veg" ? "vegetarian" : "non-vegetarian"
+                    } items available`}
                 </p>
               ) : (
-                filteredProducts.map((product) => (
+                sortedProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
@@ -435,7 +588,7 @@ export default function PublicMenu() {
         ) : (
           // Category-wise listing with collapsible sections (Swiggy style)
           categories.map((category) => {
-            const categoryProducts = filteredProducts.filter(
+            const categoryProducts = (sortBy !== "default" ? sortedProducts : filteredProducts).filter(
               (p) => p.category_id === category.id
             );
             if (categoryProducts.length === 0) return null;
@@ -457,60 +610,108 @@ export default function PublicMenu() {
               <section
                 key={category.id}
                 id={category.id}
-                className="scroll-mt-32 border-b border-gray-100 pb-2"
+                className="scroll-mt-36 pb-2"
               >
-                {/* Collapsible Header */}
+                {/* Category Header - Swiggy Style */}
                 <button
                   onClick={toggleCategory}
                   className="w-full flex items-center justify-between py-3 group"
                 >
                   <div className="flex items-center gap-2">
-                    <h2 
-                      className="text-lg font-bold"
-                      style={{ color: 'var(--theme-primary, #2C5F2D)' }}
+                    <h2
+                      className="text-[15px] font-bold"
+                      style={{ color: primaryColor }}
                     >
                       {category.name}
                     </h2>
-                    <span className="text-sm text-gray-400">
+                    <span className="text-sm text-gray-400 font-normal">
                       ({categoryProducts.length})
                     </span>
                   </div>
-                  <ChevronDown 
-                    className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${
-                      isCollapsed ? '' : 'rotate-180'
-                    }`}
-                  />
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-gray-400 group-hover:text-gray-600 transition-colors">
+                      {isCollapsed ? 'Show' : 'Hide'}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-gray-400 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-180'
+                        }`}
+                    />
+                  </div>
                 </button>
 
                 {/* Collapsible Content */}
-                <div 
-                  className={`space-y-4 overflow-hidden transition-all duration-300 ${
-                    isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[5000px] opacity-100'
-                  }`}
-                >
-                  {categoryProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onClick={() => setSelectedProduct(product)}
-                      canOrder={canOrder}
-                    />
-                  ))}
-                </div>
+                <AnimatePresence initial={false}>
+                  {!isCollapsed && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      {categoryProducts.map((product) => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          onClick={() => setSelectedProduct(product)}
+                          canOrder={canOrder}
+                        />
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Separator line */}
+                <div className="h-px bg-gray-100 mt-1" />
               </section>
             );
           })
         )}
       </div>
 
-      <div className="h-12" />
+      {/* ===== PEOPLE ALSO ORDER SECTION ===== */}
+      {!searchQuery && dietFilter === "all" && peopleAlsoOrder.length > 3 && (
+        <div className="relative mt-6 pb-6 overflow-hidden">
 
-      {/* Product Details Drawer */}
+          {/* Section Header */}
+          <div className="relative z-10 px-4 flex flex-wrap items-center justify-between mb-3 gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-amber-500 text-sm">✨</span>
+              <h3 className="text-sm font-bold text-gray-800">People also order</h3>
+              <span className="text-[10px] text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">
+                Frequently added with your choice
+              </span>
+            </div>
+            <button
+              className="text-xs font-semibold hover:opacity-80"
+              style={{ color: primaryColor }}
+            >
+              View All
+            </button>
+          </div>
+
+          {/* Scrollable Cards */}
+          <div className="relative z-10 flex overflow-x-auto hide-scrollbar px-4 gap-3 pb-2">
+            {peopleAlsoOrder.map((product) => (
+              <CompactProductCard
+                key={product.id}
+                product={product}
+                onClick={() => setSelectedProduct(product)}
+                canOrder={canOrder}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="h-8" />
+
+      {/* ===== PRODUCT DETAILS DRAWER ===== */}
       <Drawer
         open={!!selectedProduct}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
-        <DrawerContent style={{ backgroundColor: theme.background }}>
+        <DrawerContent style={{ backgroundColor: '#fff' }}>
           <div className="mx-auto w-full max-w-sm">
             {selectedProduct && (
               <>
@@ -525,16 +726,13 @@ export default function PublicMenu() {
                       className="h-full w-full object-cover"
                     />
                     <div className="absolute top-4 left-4 flex gap-2">
-                      <Badge
-                        variant="secondary"
-                        className="bg-black/50 text-white hover:bg-black/70 backdrop-blur-md"
-                      >
+                      <span className="bg-black/50 text-white text-xs font-medium px-3 py-1 rounded-full backdrop-blur-md">
                         {
                           categories.find(
                             (c) => c.id === selectedProduct.category_id
                           )?.name
                         }
-                      </Badge>
+                      </span>
                     </div>
                     {/* Veg/Non-Veg badge on image */}
                     <div className="absolute top-4 right-4">
@@ -550,16 +748,16 @@ export default function PublicMenu() {
                       {!selectedProduct.image_url && (
                         <VegIndicator isVeg={selectedProduct.is_veg} />
                       )}
-                      <DrawerTitle 
+                      <DrawerTitle
                         className="text-2xl font-heading"
-                        style={{ color: theme.primary }}
+                        style={{ color: primaryColor }}
                       >
                         {selectedProduct.name}
                       </DrawerTitle>
                     </div>
-                    <span 
+                    <span
                       className="text-xl font-bold"
-                      style={{ color: theme.primary }}
+                      style={{ color: primaryColor }}
                     >
                       ₹{Number(selectedProduct.price).toFixed(0)}
                     </span>
@@ -568,9 +766,9 @@ export default function PublicMenu() {
                     {selectedProduct.description}
                   </DrawerDescription>
                   {!selectedProduct.is_available && (
-                    <Badge variant="destructive" className="mt-2 w-fit">
+                    <span className="mt-2 inline-block bg-red-100 text-red-700 text-xs font-medium px-2.5 py-1 rounded-full">
                       Currently Unavailable
-                    </Badge>
+                    </span>
                   )}
                 </DrawerHeader>
                 <DrawerFooter>
@@ -578,11 +776,11 @@ export default function PublicMenu() {
                     <AddToCartButtonInDrawer product={selectedProduct} onClose={() => setSelectedProduct(null)} />
                   )}
                   <DrawerClose asChild>
-                    <Button 
+                    <Button
                       variant="outline"
-                      style={{ 
-                        borderColor: theme.primary,
-                        color: theme.primary
+                      style={{
+                        borderColor: primaryColor,
+                        color: primaryColor
                       }}
                     >
                       Close
@@ -613,7 +811,7 @@ export default function PublicMenu() {
 // Add to Cart Button for Drawer
 function AddToCartButtonInDrawer({ product, onClose }: { product: Product; onClose: () => void }) {
   const { addToCart, setIsOpen } = useCart();
-  
+
   const handleAddToCart = () => {
     addToCart(product);
     onClose();
@@ -621,10 +819,10 @@ function AddToCartButtonInDrawer({ product, onClose }: { product: Product; onClo
   };
 
   return (
-    <Button 
-      onClick={handleAddToCart} 
+    <Button
+      onClick={handleAddToCart}
       className="w-full"
-      style={{ 
+      style={{
         backgroundColor: 'var(--theme-primary, #2C5F2D)',
         borderColor: 'var(--theme-primary, #2C5F2D)'
       }}

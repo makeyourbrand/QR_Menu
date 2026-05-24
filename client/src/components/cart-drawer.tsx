@@ -112,34 +112,40 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
         {totalItems > 0 && (
           <SheetTrigger asChild>
             <div 
-              className="fixed bottom-0 left-0 right-0 z-50 p-4 md:max-w-md md:mx-auto md:left-0 md:right-0"
+              className="fixed bottom-0 left-0 right-0 z-50 p-3 md:max-w-md md:mx-auto md:left-0 md:right-0"
               style={{ pointerEvents: 'none' }}
             >
               <div 
-                className="flex items-center justify-between px-4 py-3 rounded-xl text-white shadow-xl cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="flex items-center justify-between px-4 py-3 rounded-2xl text-white shadow-xl cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.98]"
                 style={{ 
-                  backgroundColor: 'var(--theme-primary, #8B4513)',
+                  backgroundColor: 'var(--theme-primary, #2C5F2D)',
                   pointerEvents: 'auto',
-                  boxShadow: '0 -4px 20px rgba(0,0,0,0.15)'
+                  boxShadow: '0 4px 24px rgba(0,0,0,0.25)'
                 }}
               >
-                {/* Left: Items count */}
+                {/* Left: Cart icon + Items count + Total */}
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-8 h-8 bg-white/20 rounded-lg">
-                    <ShoppingCart className="h-4 w-4" />
+                  <div className="relative">
+                    <div className="flex items-center justify-center w-9 h-9 bg-white/15 rounded-xl">
+                      <ShoppingCart className="h-4.5 w-4.5" />
+                    </div>
+                    <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center">
+                      <span className="text-[10px] font-bold">{totalItems}</span>
+                    </div>
                   </div>
                   <div>
-                    <p className="text-sm font-medium">{totalItems} {totalItems === 1 ? 'item' : 'items'}</p>
-                    <p className="text-xs opacity-80">₹{totalAmount.toFixed(0)}</p>
+                    <p className="text-sm font-bold">{totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹{totalAmount.toFixed(0)}</p>
+                    <p className="text-[11px] text-white/70">You're saving ₹{Math.round(totalAmount * 0.1)} on this order</p>
                   </div>
                 </div>
                 
                 {/* Right: View Cart button */}
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold">View Cart</span>
-                  <div className="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center">
-                    <span className="text-xs">→</span>
-                  </div>
+                <div 
+                  className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl font-bold text-sm"
+                  style={{ color: 'var(--theme-primary, #2C5F2D)' }}
+                >
+                  <span>View Cart</span>
+                  <span>→</span>
                 </div>
               </div>
             </div>

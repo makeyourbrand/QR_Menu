@@ -1,7 +1,7 @@
 import { useCart } from "@/lib/cart-context";
 import type { Product } from "@/lib/supabase";
 
-// Add to Cart Button Component (Zomato-style for product card)
+// Add to Cart Button Component - Swiggy/Zomato style themed button
 export function AddToCartButton({ product }: { product: Product }) {
   const { addToCart, removeFromCart, updateQuantity, items } = useCart();
   const itemInCart = items.find((item) => item.product.id === product.id);
@@ -30,25 +30,25 @@ export function AddToCartButton({ product }: { product: Product }) {
   };
 
   if (itemInCart) {
-    // Show compact quantity controls matching UI: - 1 +
+    // Quantity controls: — 1 + with theme primary background
     return (
-      <div 
-        className="flex items-center text-white rounded-lg overflow-hidden"
+      <div
+        className="flex items-center rounded-lg overflow-hidden shadow-sm"
         onClick={(e) => e.stopPropagation()}
-        style={{ backgroundColor: 'var(--theme-primary, #8B4513)' }}
+        style={{ backgroundColor: 'var(--theme-primary, #2C5F2D)' }}
       >
         <button
           onClick={handleDecrement}
-          className="h-7 w-7 flex items-center justify-center hover:opacity-80 transition-colors font-medium text-lg"
+          className="h-8 w-8 flex items-center justify-center text-white hover:bg-white/10 transition-colors font-medium text-lg"
         >
           −
         </button>
-        <span className="w-6 text-center font-semibold text-sm">
+        <span className="w-7 text-center font-bold text-sm text-white">
           {itemInCart.quantity}
         </span>
         <button
           onClick={handleIncrement}
-          className="h-7 w-7 flex items-center justify-center hover:opacity-80 transition-colors font-medium text-lg"
+          className="h-8 w-8 flex items-center justify-center text-white hover:bg-white/10 transition-colors font-medium text-lg"
         >
           +
         </button>
@@ -56,17 +56,18 @@ export function AddToCartButton({ product }: { product: Product }) {
     );
   }
 
-  // Show "ADD" button matching the filled green style from the screenshot, themed
+  // Outlined "+ Add" button using theme primary color
   return (
     <button
       onClick={handleAdd}
-      className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg font-bold text-sm text-white shadow-sm hover:opacity-90 transition-all active:scale-95"
+      className="flex items-center gap-1 px-5 py-1.5 rounded-lg font-bold text-sm border-2 bg-white transition-all active:scale-95 shadow-sm"
       style={{
-        backgroundColor: 'var(--theme-primary, #2C5F2D)',
+        borderColor: 'var(--theme-primary, #2C5F2D)',
+        color: 'var(--theme-primary, #2C5F2D)',
       }}
     >
       <span className="text-base leading-none">+</span>
-      <span>ADD</span>
+      <span>Add</span>
     </button>
   );
 }
