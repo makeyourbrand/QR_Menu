@@ -1,0 +1,10 @@
+Dish Name,Category,Price,Description,Veg
+Margherita Pizza,Pizzas,299,"Classic sourdough base with rich tomato sauce, fresh mozzarella, and aromatic basil leaves.",Veg
+Spicy Pepperoni Pizza,Pizzas,399,"Double pepperoni, mozzarella cheese, jalapenos, and hot honey drizzle.",Non-Veg
+Truffle Mushroom Pasta,Pasta,349,"Creamy wild mushroom sauce infused with white truffle oil and topped on parmesan.",Veg
+Classic Chicken Alfredo,Pasta,379,"Fettuccine pasta tossed in rich butter, parmesan, cream, and tender grilled chicken breast.",Non-Veg
+Classic Caesar Salad,Salads,249,"Crispy romaine lettuce, herb croutons, creamy Caesar dressing, and shaved parmesan.",Veg
+Double Cheese Smash Burger,Burgers & Sides,289,"Two smashed beef patties, cheddar cheese, secret burger sauce, and house pickles on a toasted brioche bun.",Non-Veg
+Golden French Fries,Burgers & Sides,129,"Crispy salted skin-on fries served with garlic aioli.",Veg
+Rich Chocolate Fudge Brownie,Desserts,189,"Warm, gooey chocolate fudge brownie served with a scoop of vanilla ice cream.",Veg
+Virgin Mojito,Beverages,149,"Refreshing blend of fresh lime juice, mint leaves, simple syrup, and sparkling soda.",Veg

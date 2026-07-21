@@ -50,7 +50,9 @@ export default function AuthPage() {
 
   // Sign up form state
   const [ownerName, setOwnerName] = useState("");
-  const [restaurantName, setRestaurantName] = useState("");
+  const [restaurantName, setRestaurantName] = useState(
+    searchParams.get("restaurant") || ""
+  );
   const [confirmPassword, setConfirmPassword] = useState("");
 
   // OTP verification state
@@ -78,11 +80,36 @@ export default function AuthPage() {
     checkUser();
   }, []);
 
-  // Update isRegister when URL changes
+  // Update isRegister and pre-fill restaurant when URL changes
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setIsRegister(params.get("mode") === "register");
+    const rest = params.get("restaurant");
+    if (rest) {
+      setRestaurantName(rest);
+    }
   }, [window.location.search]);
+
+  const handleGoogleSignIn = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`,
+        },
+      });
+      if (error) throw error;
+    } catch (error: any) {
+      toast({
+        title: "Google Sign In failed",
+        description: error.message || "Failed to authenticate with Google.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,35 +186,56 @@ export default function AuthPage() {
 
     setLoading(true);
     try {
-      // Send OTP via Edge Function
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/send-otp`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          ownerName,
-          restaurantName,
-          password,
-        }),
+      // 1. Sign up the user in Supabase Auth
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            owner_name: ownerName,
+          }
+        }
       });
 
-      const data = await response.json();
+      if (authError) throw authError;
+      if (!authData.user) throw new Error("Could not register user.");
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to send OTP");
-      }
+      // 2. Create the restaurant profile directly
+      const { error: restError } = await supabase
+        .from("restaurants")
+        .insert({
+          owner_id: authData.user.id,
+          name: restaurantName,
+          plan_type: "standard", // unlock all features for testing
+          plan_start_date: new Date().toISOString(),
+          plan_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days active
+        });
 
-      setOtpEmail(email);
-      setShowOtpInput(true);
+      if (restError) throw restError;
+
       toast({
-        title: "OTP Sent!",
-        description: "Please check your email for the verification code.",
+        title: "Registration successful!",
+        description: "Your account and restaurant have been created. Logging in...",
       });
+
+      // 3. Auto login
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) throw signInError;
+
+      setLocation("/dashboard");
     } catch (error: any) {
       console.error("Signup error:", error);
+      let errMsg = error.message || "Failed to sign up. Please try again.";
+      if (error.code === "over_email_send_rate_limit" || (error.message && error.message.includes("rate limit"))) {
+        errMsg = "Email rate limit exceeded. Since you are running locally, please go to your Supabase Dashboard -> Auth -> Providers -> Email and turn OFF 'Confirm email', or create a user manually in Auth -> Users with 'Auto-confirm' enabled to sign in.";
+      }
       toast({
         title: "Sign up failed",
-        description: error.message || "Failed to send OTP. Please try again.",
+        description: errMsg,
         variant: "destructive",
       });
     } finally {
@@ -279,9 +327,13 @@ export default function AuthPage() {
         description: "A new verification code has been sent to your email.",
       });
     } catch (error: any) {
+      let errMsg = error.message || "Failed to resend OTP";
+      if (errMsg.toLowerCase().includes("rate limit") || errMsg.toLowerCase().includes("limit")) {
+        errMsg = "Email rate limit exceeded. Since you are running locally, please go to your Supabase Dashboard -> Auth -> Providers -> Email and turn OFF 'Confirm email', or create a user manually in Auth -> Users with 'Auto-confirm' enabled to sign in.";
+      }
       toast({
         title: "Failed to resend",
-        description: error.message,
+        description: errMsg,
         variant: "destructive",
       });
     } finally {
@@ -588,6 +640,30 @@ export default function AuthPage() {
                           )}
                         </Button>
 
+                        <div className="relative w-full my-1">
+                          <div className="absolute inset-0 flex items-center">
+                            <span className="w-full border-t border-stone-200" />
+                          </div>
+                          <div className="relative flex justify-center text-xs uppercase">
+                            <span className="bg-white px-3 text-stone-400">
+                              Or register with
+                            </span>
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleGoogleSignIn}
+                          className="w-full h-12 text-base font-semibold border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                          disabled={loading}
+                        >
+                          <svg className="h-5 w-5 text-stone-600" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
+                            <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path>
+                          </svg>
+                          Sign up with Google
+                        </Button>
+
                         <div className="text-center text-sm text-stone-500">
                           Already have an account?{" "}
                           <span
@@ -667,6 +743,30 @@ export default function AuthPage() {
                         {!loading && (
                           <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                         )}
+                      </Button>
+
+                      <div className="relative w-full my-1">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-stone-200" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-white px-3 text-stone-400">
+                            Or continue with
+                          </span>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleGoogleSignIn}
+                        className="w-full h-12 text-base font-semibold border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                        disabled={loading}
+                      >
+                        <svg className="h-5 w-5 text-stone-600" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
+                          <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path>
+                        </svg>
+                        Continue with Google
                       </Button>
 
                       <div className="relative w-full">

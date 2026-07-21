@@ -1,3 +1,8 @@
+-- Drop policies if they already exist to prevent push failures
+DROP POLICY IF EXISTS "Authenticated users can upload images" ON storage.objects;
+DROP POLICY IF EXISTS "Public can view images" ON storage.objects;
+DROP POLICY IF EXISTS "Users can delete own images" ON storage.objects;
+
 -- Allow authenticated users to upload images
 CREATE POLICY "Authenticated users can upload images" ON storage.objects
   FOR INSERT TO authenticated

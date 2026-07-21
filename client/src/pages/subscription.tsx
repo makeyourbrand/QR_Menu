@@ -88,7 +88,7 @@ export default function SubscriptionPage() {
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
   const hasPaidBefore =
-    restaurant?.razorpay_payment_id && restaurant?.last_payment_amount > 0;
+    !!restaurant?.razorpay_payment_id && (restaurant?.last_payment_amount ?? 0) > 0;
   
   // Get current plan display info
   const currentPlanName = isGrowthPlan ? "Growth Plan" : "Starter Plan";

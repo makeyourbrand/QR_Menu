@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +22,7 @@ import {
   QrCode,
   ArrowRight,
   Lock,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +50,44 @@ export default function Dashboard() {
   const [newProductPrice, setNewProductPrice] = useState("");
   const [newProductCategory, setNewProductCategory] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Setup first restaurant form state
+  const [setupRestName, setSetupRestName] = useState("");
+  const [setupLoading, setSetupLoading] = useState(false);
+
+  const setupRestaurantMutation = useMutation({
+    mutationFn: api.createRestaurant,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+      toast({
+        title: "Restaurant Created!",
+        description: "Your digital menu workspace is ready.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Setup failed",
+        description: err.message || "Failed to create restaurant profile.",
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleSetupSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setupRestName.trim()) {
+      toast({
+        title: "Name required",
+        description: "Please enter your restaurant's name.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSetupLoading(true);
+    setupRestaurantMutation.mutate({ name: setupRestName.trim() }, {
+      onSettled: () => setSetupLoading(false)
+    });
+  };
   
   // Get subscription status
   const { isExpired } = useSubscription();
@@ -162,16 +202,64 @@ export default function Dashboard() {
   };
 
   // Only show loading during initial fetch, not on cached data re-renders
-  if (isLoading || !restaurant) {
+  if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
         <div className="text-center p-8">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-6"></div>
           <h2 className="text-2xl font-bold mb-2">
-            Setting up your restaurant...
+            Loading your dashboard...
           </h2>
           <p className="text-muted-foreground">This will only take a moment.</p>
         </div>
+      </div>
+    );
+  }
+
+  if (restaurants.length === 0) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-stone-50 via-white to-stone-50 p-6">
+        <Card className="w-full max-w-md border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm p-6">
+          <CardHeader className="space-y-2 text-center pb-6">
+            <div className="mx-auto inline-flex items-center justify-center h-16 w-16 rounded-full bg-[#2C5F2D]/10 mb-2">
+              <Sparkles className="h-8 w-8 text-[#2C5F2D]" />
+            </div>
+            <CardTitle className="text-2xl font-bold font-heading text-stone-900">
+              Welcome to QR Menu!
+            </CardTitle>
+            <CardDescription className="text-stone-500">
+              Let's set up your digital menu workspace by creating your restaurant profile.
+            </CardDescription>
+          </CardHeader>
+          <form onSubmit={handleSetupSubmit}>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="setupRestName" className="text-stone-700">
+                  Restaurant Name
+                </Label>
+                <Input
+                  id="setupRestName"
+                  type="text"
+                  placeholder="My Amazing Restaurant"
+                  value={setupRestName}
+                  onChange={(e) => setSetupRestName(e.target.value)}
+                  disabled={setupLoading}
+                  required
+                  className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                />
+              </div>
+            </CardContent>
+            <CardFooter className="pt-4">
+              <Button
+                type="submit"
+                className="w-full h-12 text-base font-semibold bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl cursor-pointer"
+                disabled={setupLoading || !setupRestName.trim()}
+              >
+                {setupLoading ? "Creating profile..." : "Create Restaurant Profile"}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
       </div>
     );
   }

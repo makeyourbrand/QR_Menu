@@ -14,6 +14,8 @@ import {
   ShoppingCart,
   Palette,
   BarChart3,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +24,46 @@ import * as api from "@/lib/api";
 import { assets } from "@/assets/assets";
 import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+
+export function ThemeToggle() {
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("theme") || "light";
+    }
+    return "light";
+  });
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (theme === "dark") {
+      root.classList.add("dark");
+      localStorage.setItem("theme", "dark");
+    } else {
+      root.classList.remove("dark");
+      localStorage.setItem("theme", "light");
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
+      className="h-9 w-9 rounded-xl hover:bg-secondary/80 text-muted-foreground hover:text-foreground transition-all duration-200"
+      title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+    >
+      {theme === "dark" ? (
+        <Sun className="h-4.5 w-4.5 text-amber-500 animate-in spin-in-12 duration-300" />
+      ) : (
+        <Moon className="h-4.5 w-4.5 text-stone-500 dark:text-stone-400 animate-in spin-in-12 duration-300" />
+      )}
+    </Button>
+  );
+}
 
 export function Sidebar() {
   const { signOut, user } = useAuth();
@@ -99,7 +141,7 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 p-3 md:p-4 space-y-1 md:space-y-2 overflow-y-auto">
-        {navItems.filter(item => !item.hidden).map((item) => (
+        {navItems.filter((item: any) => !item.hidden).map((item) => (
           <Link key={item.href} href={item.locked ? "/dashboard/subscription" : item.href}>
             <div
               onClick={onNavigate}
@@ -162,6 +204,11 @@ export function Sidebar() {
         </Link>
       </div>
 
+      <div className="p-3 md:p-4 border-t flex items-center justify-between gap-2 text-muted-foreground">
+        <span className="text-xs font-semibold uppercase tracking-wider">Theme Mode</span>
+        <ThemeToggle />
+      </div>
+
       <div className="p-3 md:p-4 border-t">
         <Button
           variant="ghost"
@@ -183,18 +230,21 @@ export function Sidebar() {
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b h-16 flex items-center justify-between px-4">
         <img src={assets.logo} alt="Logo" className="h-10 w-auto" />
-        <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-10 w-10">
-              <MenuIcon className="h-6 w-6" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-72 p-0">
-            <div className="h-full flex flex-col">
-              <SidebarContent onNavigate={() => setIsMobileOpen(false)} />
-            </div>
-          </SheetContent>
-        </Sheet>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-10 w-10">
+                <MenuIcon className="h-6 w-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-0">
+              <div className="h-full flex flex-col">
+                <SidebarContent onNavigate={() => setIsMobileOpen(false)} />
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
       </div>
 
       {/* Desktop Sidebar */}
@@ -277,6 +327,7 @@ export function Navbar() {
 
         {/* CTA Buttons */}
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {user ? (
             <Link href="/dashboard">
               <Button

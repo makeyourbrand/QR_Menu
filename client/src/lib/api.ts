@@ -58,7 +58,13 @@ export async function createRestaurant(restaurantData: { name: string; logo_url?
   
   const { data, error } = await supabase
     .from('restaurants')
-    .insert({ ...restaurantData, owner_id: user.id })
+    .insert({ 
+      ...restaurantData, 
+      owner_id: user.id,
+      plan_type: "standard", // unlock all features for testing
+      plan_start_date: new Date().toISOString(),
+      plan_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days active
+    })
     .select()
     .single();
   
@@ -233,6 +239,8 @@ export async function createOrder(
     customer_phone: string;
     items: Array<{ product_id: string; product_name: string; product_price: number; quantity: number }>;
     customer_notes?: string;
+    status?: 'pending' | 'confirmed' | 'preparing' | 'completed' | 'cancelled';
+    payment_status?: 'pending' | 'paid';
   },
   restaurantName?: string // Optional, for SMS
 ): Promise<Order> {
@@ -259,7 +267,8 @@ export async function createOrder(
         total_amount,
         customer_notes: orderData.customer_notes || null,
         payment_mode: 'cash', // Only cash for now
-        status: 'confirmed', // Auto-confirm orders
+        status: orderData.status || 'confirmed', // Auto-confirm orders unless overridden
+        payment_status: orderData.payment_status || 'pending',
       })
       .select()
       .single();
@@ -290,17 +299,20 @@ export async function createOrder(
 
     if (itemsError) throw itemsError;
 
-    // Send WhatsApp notification (async, don't wait for response)
-    sendOrderSMS({
-      phone: orderData.customer_phone,
-      orderToken: order.order_token,
-      restaurantName: restaurantName || 'Restaurant',
-      totalAmount: total_amount,
-      tableNumber: orderData.table_number,
-    }).catch((err) => {
-      console.error('Failed to send WhatsApp notification:', err);
-      // Don't throw - WhatsApp failure shouldn't fail the order
-    });
+    // Send WhatsApp notification if a valid phone number is provided
+    const cleanPhone = orderData.customer_phone.replace(/\D/g, "");
+    if (cleanPhone.length === 10 || (cleanPhone.startsWith("91") && cleanPhone.length === 12)) {
+      sendOrderSMS({
+        phone: orderData.customer_phone,
+        orderToken: order.order_token,
+        restaurantName: restaurantName || 'Restaurant',
+        totalAmount: total_amount,
+        tableNumber: orderData.table_number,
+      }).catch((err) => {
+        console.error('Failed to send WhatsApp notification:', err);
+        // Don't throw - WhatsApp failure shouldn't fail the order
+      });
+    }
 
     return order;
   }

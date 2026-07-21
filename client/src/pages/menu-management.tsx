@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SubscriptionGuard } from "@/components/subscription-guard";
 import { ImageCropper } from "@/components/ui/image-cropper";
+import { ExcelImportDialog } from "@/components/menu/excel-import-dialog";
 
 const MAX_CATEGORIES = 8;
 
@@ -69,6 +70,7 @@ export default function MenuManagement() {
   const [isEditItemOpen, setIsEditItemOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isExcelImportOpen, setIsExcelImportOpen] = useState(false);
 
   // New item form state
   const [itemName, setItemName] = useState("");
@@ -798,6 +800,27 @@ export default function MenuManagement() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Excel Import Dialog Trigger Button */}
+        <Button
+          variant="outline"
+          className="w-full sm:w-auto gap-2"
+          onClick={() => setIsExcelImportOpen(true)}
+        >
+          <Upload className="h-4 w-4 text-green-600" />
+          Import Menu (Excel)
+        </Button>
+
+        {/* Excel Import Dialog */}
+        <ExcelImportDialog
+          restaurantId={restaurantId!}
+          open={isExcelImportOpen}
+          onOpenChange={setIsExcelImportOpen}
+          onImportComplete={() => {
+            queryClient.invalidateQueries({ queryKey: ["categories", restaurantId] });
+            queryClient.invalidateQueries({ queryKey: ["products", restaurantId] });
+          }}
+        />
       </div>
 
       {/* Stats */}

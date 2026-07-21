@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import * as api from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import type { Order, Product } from "@/lib/supabase";
+import type { Order, Product, Category } from "@/lib/supabase";
 import type { OrderWithItems } from "@/lib/api";
 
 const PAYMENT_STATUSES = {
@@ -70,10 +70,10 @@ body{font-family:'Courier New',monospace;width:280px;margin:0 auto;padding:16px 
 <div class="center"><div class="header">${restaurantName}</div>
 <div>Order Receipt</div></div><div class="line"></div>
 <div class="row"><span>Token:</span><span class="bold">${order.order_token}</span></div>
-<div class="row"><span>Table:</span><span>#${order.table_number}</span></div>
+<div class="row"><span>Table:</span><span>${order.table_number === 0 ? "Counter" : `#${order.table_number}`}</span></div>
 <div class="row"><span>Date:</span><span>${dateStr}</span></div>
 <div class="row"><span>Time:</span><span>${timeStr}</span></div>
-<div class="row"><span>Phone:</span><span>${order.customer_phone}</span></div>
+<div class="row"><span>Phone:</span><span>${order.customer_phone || "-"}</span></div>
 <div class="line"></div>
 <div class="items"><div class="row bold"><span>Item</span><span>Amt</span></div>
 ${order.order_items.map(i => `<div class="row"><span>${i.quantity}x ${i.product_name}</span><span>₹${Number(i.subtotal).toFixed(0)}</span></div>`).join("")}
@@ -97,8 +97,15 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   const [itemSearch, setItemSearch] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [selectedItems, setSelectedItems] = useState<Array<{ product: Product; quantity: number }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories", restaurantId],
+    queryFn: () => api.getCategories(restaurantId),
+    enabled: open && !!restaurantId,
+  });
 
   const { data: products = [] } = useQuery({
     queryKey: ["products", restaurantId],
@@ -106,9 +113,12 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
     enabled: open && !!restaurantId,
   });
 
-  const filteredProducts = products.filter(p =>
-    p.is_available && p.name.toLowerCase().includes(itemSearch.toLowerCase())
-  );
+  const filteredProducts = products.filter(p => {
+    if (!p.is_available) return false;
+    if (selectedCategoryId !== "all" && p.category_id !== selectedCategoryId) return false;
+    if (itemSearch && !p.name.toLowerCase().includes(itemSearch.toLowerCase())) return false;
+    return true;
+  });
 
   const addItem = (product: Product) => {
     setSelectedItems(prev => {
@@ -116,7 +126,6 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
       if (existing) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i);
       return [...prev, { product, quantity: 1 }];
     });
-    setItemSearch("");
   };
 
   const updateQty = (productId: string, delta: number) => {
@@ -133,28 +142,52 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
 
   const total = selectedItems.reduce((sum, i) => sum + Number(i.product.price) * i.quantity, 0);
 
-  const handleSubmit = async () => {
-    if (!tableNumber || !customerPhone || selectedItems.length === 0) {
-      toast({ title: "Missing fields", description: "Fill table, phone, and add items.", variant: "destructive" });
+  const handleSubmit = async (quickBill: boolean = false) => {
+    if (selectedItems.length === 0) {
+      toast({ title: "No items selected", description: "Please add at least one item.", variant: "destructive" });
       return;
     }
     setIsSubmitting(true);
     try {
-      await api.createOrder(restaurantId, {
-        table_number: Number(tableNumber),
-        customer_phone: customerPhone,
+      const order = await api.createOrder(restaurantId, {
+        table_number: tableNumber ? Number(tableNumber) : 0,
+        customer_phone: customerPhone || "",
         customer_notes: customerNotes || undefined,
+        status: quickBill ? "completed" : "confirmed",
+        payment_status: quickBill ? "paid" : "pending",
         items: selectedItems.map(i => ({
           product_id: i.product.id,
           product_name: i.product.name,
           product_price: Number(i.product.price),
           quantity: i.quantity,
-        })),
+        }))
       }, restaurantName);
+
       queryClient.invalidateQueries({ queryKey: ["orders", restaurantId] });
-      toast({ title: "Order created!", description: `Table #${tableNumber} — ₹${total.toFixed(0)}` });
+      toast({ 
+        title: quickBill ? "Bill Generated & Paid!" : "Order created!", 
+        description: `${!tableNumber || Number(tableNumber) === 0 ? "Counter" : `Table #${tableNumber}`} — ₹${total.toFixed(0)}` 
+      });
+
+      if (quickBill) {
+        // Build receipt payload matching printBill expectation
+        const printPayload = {
+          ...order,
+          order_items: selectedItems.map(i => ({
+            id: i.product.id,
+            order_id: order.id,
+            product_id: i.product.id,
+            product_name: i.product.name,
+            product_price: Number(i.product.price),
+            quantity: i.quantity,
+            subtotal: Number(i.product.price) * i.quantity
+          }))
+        };
+        printBill(printPayload as any, restaurantName);
+      }
+
       onOpenChange(false);
-      setTableNumber(""); setCustomerPhone(""); setCustomerNotes(""); setSelectedItems([]);
+      setTableNumber(""); setCustomerPhone(""); setCustomerNotes(""); setSelectedItems([]); setSelectedCategoryId("all"); setItemSearch("");
     } catch (err: any) {
       toast({ title: "Failed", description: err.message || "Could not create order", variant: "destructive" });
     } finally {
@@ -164,75 +197,247 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>New Order</DialogTitle>
-          <DialogDescription>Create an order manually for walk-in or phone orders</DialogDescription>
+      <DialogContent className="max-w-4xl max-h-[90vh] h-[720px] flex flex-col p-0 overflow-hidden gap-0">
+        <DialogHeader className="px-6 py-4 border-b">
+          <DialogTitle className="text-xl font-bold flex items-center gap-2">
+            <ShoppingBag className="h-5 w-5 text-primary" />
+            New Order & Quick Bill
+          </DialogTitle>
+          <DialogDescription>
+            Select items to generate a bill. Table and phone details are optional.
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 mt-2">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Table Number *</Label>
-              <Input type="number" placeholder="e.g. 5" value={tableNumber} onChange={e => setTableNumber(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Phone *</Label>
-              <Input type="tel" placeholder="9876543210" value={customerPhone} onChange={e => setCustomerPhone(e.target.value)} />
-            </div>
-          </div>
-
-          {/* Item Search & Picker */}
-          <div className="space-y-1.5">
-            <Label>Add Items *</Label>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input placeholder="Search menu items..." value={itemSearch} onChange={e => setItemSearch(e.target.value)} className="pl-9" />
-            </div>
-            {itemSearch && (
-              <div className="border rounded-lg max-h-40 overflow-y-auto divide-y">
-                {filteredProducts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground p-3">No items found</p>
-                ) : filteredProducts.slice(0, 8).map(p => (
-                  <button key={p.id} onClick={() => addItem(p)} className="w-full flex items-center justify-between px-3 py-2 hover:bg-secondary/50 text-left text-sm">
-                    <span>{p.name}</span>
-                    <span className="text-muted-foreground">₹{Number(p.price).toFixed(0)}</span>
-                  </button>
+        
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
+          {/* Left Panel: Available Items */}
+          <div className="flex-1 md:w-3/5 flex flex-col border-r h-full overflow-hidden p-4 min-h-0 bg-background">
+            {/* Category and Search Row */}
+            <div className="flex flex-col gap-3 mb-4 shrink-0">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search items..."
+                  value={itemSearch}
+                  onChange={e => setItemSearch(e.target.value)}
+                  className="pl-9 h-9 text-sm"
+                />
+              </div>
+              
+              {/* Categories Pills */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-muted-foreground/20 scrollbar-track-transparent">
+                <Button
+                  key="all"
+                  variant={selectedCategoryId === "all" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectedCategoryId("all")}
+                  className={`rounded-full px-4 text-xs font-semibold shrink-0 transition-all ${
+                    selectedCategoryId === "all"
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground hover:border-secondary-foreground/20"
+                  }`}
+                >
+                  All
+                </Button>
+                {categories.map(cat => (
+                  <Button
+                    key={cat.id}
+                    variant={selectedCategoryId === cat.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedCategoryId(cat.id)}
+                    className={`rounded-full px-4 text-xs font-semibold shrink-0 whitespace-nowrap transition-all ${
+                      selectedCategoryId === cat.id
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "hover:bg-secondary/80 text-muted-foreground hover:text-foreground hover:border-secondary-foreground/20"
+                    }`}
+                  >
+                    {cat.name}
+                  </Button>
                 ))}
               </div>
-            )}
+            </div>
+
+            {/* Items Grid */}
+            <div className="flex-1 overflow-y-auto pr-1">
+              {filteredProducts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-48 text-muted-foreground border border-dashed rounded-xl p-8 bg-muted/10">
+                  <Search className="h-8 w-8 mb-2 stroke-1 text-muted-foreground/60" />
+                  <p className="text-sm font-medium">No available items found</p>
+                  <p className="text-xs text-muted-foreground/80 mt-1">Try clearing your search filter</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {filteredProducts.map(p => {
+                    const cartItem = selectedItems.find(i => i.product.id === p.id);
+                    const qty = cartItem ? cartItem.quantity : 0;
+                    return (
+                      <button
+                        key={p.id}
+                        onClick={() => addItem(p)}
+                        className={`group relative flex flex-col justify-between p-3.5 rounded-xl border text-left transition-all duration-200 ${
+                          qty > 0
+                            ? "border-primary bg-primary/5 ring-1 ring-primary/20 shadow-sm"
+                            : "hover:border-primary/50 hover:bg-secondary/30 hover:shadow-sm bg-card"
+                        }`}
+                      >
+                        <div className="flex flex-col gap-1 w-full">
+                          <div className="flex items-start justify-between gap-1">
+                            <span className="font-semibold text-sm line-clamp-2 leading-tight group-hover:text-primary transition-colors">
+                              {p.name}
+                            </span>
+                            {p.is_veg !== undefined && (
+                              <span
+                                className={`h-2.5 w-2.5 rounded-full shrink-0 mt-0.5 border ${
+                                  p.is_veg ? "bg-green-500 border-green-200" : "bg-red-500 border-red-200"
+                                }`}
+                                title={p.is_veg ? "Veg" : "Non-Veg"}
+                              />
+                            )}
+                          </div>
+                          <span className="text-xs text-muted-foreground font-medium mt-1">
+                            ₹{Number(p.price).toFixed(0)}
+                          </span>
+                        </div>
+                        {qty > 0 && (
+                          <Badge className="absolute -top-1.5 -right-1.5 h-5 min-w-[20px] px-1 rounded-full flex items-center justify-center bg-primary text-primary-foreground font-bold text-xs shadow-md border-2 border-background animate-in zoom-in-50 duration-200">
+                            {qty}
+                          </Badge>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Selected Items */}
-          {selectedItems.length > 0 && (
-            <div className="border rounded-lg divide-y">
-              {selectedItems.map(i => (
-                <div key={i.product.id} className="flex items-center justify-between px-3 py-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{i.product.name}</p>
-                    <p className="text-xs text-muted-foreground">₹{Number(i.product.price).toFixed(0)} each</p>
+          {/* Right Panel: Cart & Details */}
+          <div className="md:w-2/5 flex flex-col h-full overflow-hidden bg-muted/5 border-t md:border-t-0 min-h-0">
+            {/* Selected Items / Cart */}
+            <div className="flex-1 flex flex-col p-4 overflow-hidden min-h-0">
+              <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5 shrink-0 text-muted-foreground">
+                <span>Selected Items</span>
+                {selectedItems.length > 0 && (
+                  <Badge variant="secondary" className="font-bold px-1.5 py-0 h-5">
+                    {selectedItems.reduce((acc, i) => acc + i.quantity, 0)}
+                  </Badge>
+                )}
+              </h4>
+              
+              <div className="flex-1 overflow-y-auto min-h-0 border rounded-lg bg-card divide-y">
+                {selectedItems.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center p-6 text-muted-foreground text-center">
+                    <ShoppingBag className="h-8 w-8 mb-2 stroke-1 text-muted-foreground/50" />
+                    <p className="text-sm font-medium">Cart is empty</p>
+                    <p className="text-xs text-muted-foreground mt-1">Click items on the left to add</p>
                   </div>
-                  <div className="flex items-center gap-1.5 ml-3">
-                    <button onClick={() => updateQty(i.product.id, -1)} className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary"><Minus className="h-3 w-3" /></button>
-                    <span className="text-sm w-6 text-center font-medium">{i.quantity}</span>
-                    <button onClick={() => updateQty(i.product.id, 1)} className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary"><Plus className="h-3 w-3" /></button>
-                    <button onClick={() => removeItem(i.product.id)} className="h-6 w-6 rounded flex items-center justify-center text-red-500 hover:bg-red-50 ml-1"><X className="h-3 w-3" /></button>
-                  </div>
+                ) : (
+                  selectedItems.map(i => (
+                    <div key={i.product.id} className="flex items-center justify-between p-3 hover:bg-muted/10 transition-colors">
+                      <div className="flex-1 min-w-0 pr-2">
+                        <p className="text-sm font-semibold truncate">{i.product.name}</p>
+                        <p className="text-xs text-muted-foreground">₹{Number(i.product.price).toFixed(0)} each</p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => updateQty(i.product.id, -1)}
+                          className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary transition-colors"
+                        >
+                          <Minus className="h-3 w-3" />
+                        </button>
+                        <span className="text-sm w-6 text-center font-bold">{i.quantity}</span>
+                        <button
+                          onClick={() => updateQty(i.product.id, 1)}
+                          className="h-6 w-6 rounded border flex items-center justify-center hover:bg-secondary transition-colors"
+                        >
+                          <Plus className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => removeItem(i.product.id)}
+                          className="h-6 w-6 rounded flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors ml-1"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {selectedItems.length > 0 && (
+                <div className="flex justify-between items-center px-2 py-3 border-t font-bold text-base shrink-0">
+                  <span className="text-muted-foreground text-sm">Total Amount</span>
+                  <span className="text-primary text-lg">₹{total.toFixed(0)}</span>
                 </div>
-              ))}
-              <div className="flex justify-between px-3 py-2 font-semibold text-sm">
-                <span>Total</span><span>₹{total.toFixed(0)}</span>
+              )}
+            </div>
+
+            {/* Form details & Submit Buttons */}
+            <div className="p-4 border-t bg-card shrink-0 space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-muted-foreground">Table Number</Label>
+                  <Input
+                    type="number"
+                    placeholder="Counter"
+                    value={tableNumber}
+                    onChange={e => setTableNumber(e.target.value)}
+                    className="h-9 text-sm focus-visible:ring-primary"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold text-muted-foreground">Phone Number</Label>
+                  <Input
+                    type="tel"
+                    placeholder="Optional"
+                    value={customerPhone}
+                    onChange={e => setCustomerPhone(e.target.value)}
+                    className="h-9 text-sm focus-visible:ring-primary"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted-foreground">Notes (optional)</Label>
+                <Input
+                  placeholder="Special instructions..."
+                  value={customerNotes}
+                  onChange={e => setCustomerNotes(e.target.value)}
+                  className="h-9 text-sm focus-visible:ring-primary"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => handleSubmit(false)}
+                  disabled={isSubmitting || selectedItems.length === 0}
+                  className="flex-1 text-sm h-10 hover:bg-secondary"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    "Place Order Only"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => handleSubmit(true)}
+                  disabled={isSubmitting || selectedItems.length === 0}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-1.5 text-sm h-10 shadow-sm transition-colors"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Printer className="h-4 w-4" />
+                      Generate Bill
+                    </>
+                  )}
+                </Button>
               </div>
             </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label>Notes (optional)</Label>
-            <Input placeholder="Special instructions..." value={customerNotes} onChange={e => setCustomerNotes(e.target.value)} />
           </div>
-
-          <Button onClick={handleSubmit} disabled={isSubmitting || selectedItems.length === 0} className="w-full">
-            {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating...</> : `Create Order — ₹${total.toFixed(0)}`}
-          </Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -316,7 +521,7 @@ function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
         <DialogHeader>
           <DialogTitle>Add Items to Order {order.order_token}</DialogTitle>
           <DialogDescription>
-            Add more items to this order (Table #{order.table_number}). Current total: ₹{Number(order.total_amount).toFixed(0)}
+            Add more items to this order ({order.table_number === 0 ? "Counter" : `Table #${order.table_number}`}). Current total: ₹{Number(order.total_amount).toFixed(0)}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 mt-2">
@@ -689,13 +894,13 @@ export default function OrdersPage() {
                           </div>
 
                           {/* Table */}
-                          <span className="text-sm">
-                            #{order.table_number}
+                          <span className="text-sm font-medium">
+                            {order.table_number === 0 ? "Counter" : `#${order.table_number}`}
                           </span>
 
                           {/* Phone */}
                           <span className="text-sm text-muted-foreground">
-                            {order.customer_phone}
+                            {order.customer_phone || "-"}
                           </span>
 
                           {/* Items Summary */}
@@ -816,7 +1021,7 @@ export default function OrdersPage() {
                               </span>
                               <span className="text-sm text-muted-foreground flex items-center gap-1">
                                 <Hash className="h-3 w-3" />
-                                {order.table_number}
+                                {order.table_number === 0 ? "Counter" : order.table_number}
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
@@ -861,7 +1066,7 @@ export default function OrdersPage() {
                             </span>
                             <span className="flex items-center gap-1">
                               <Phone className="h-3 w-3" />
-                              {order.customer_phone}
+                              {order.customer_phone || "-"}
                             </span>
                           </div>
 
