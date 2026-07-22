@@ -44,55 +44,52 @@ const staggerContainer = {
 };
 
 export default function LandingPage() {
-  const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const [quickRestaurantName, setQuickRestaurantName] = useState("");
 
   // ROI Calculator states
-  const [orders, setOrders] = useState(1500);
-  const [ticketSize, setTicketSize] = useState(350);
-  const [printCost, setPrintCost] = useState(2000);
+  const [dailyOrders, setDailyOrders] = useState(50);
+  const [ticketSize, setTicketSize] = useState(150);
 
-  const incrementalRevenue = Math.round(orders * ticketSize * 0.18);
-  const totalSavings = incrementalRevenue + printCost;
+  const incrementalRevenue = Math.round(dailyOrders * 30 * ticketSize * 0.15);
+  const totalSavings = incrementalRevenue;
   const annualSavings = totalSavings * 12;
 
   return (
     <div className="min-h-screen bg-background font-sans text-foreground overflow-hidden bg-gradient-to-b from-background via-muted/5 to-background">
       <Navbar />
 
-      {/* Hero - Sales Funnel Hook */}
-      <section className="relative pt-32 pb-24 px-4">
+      {/* Hero Section */}
+      <section className="relative pt-36 pb-24 px-4">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-20 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl" />
           <div className="absolute top-40 right-1/4 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl" />
         </div>
 
-        <div className="container mx-auto max-w-6xl relative">
+        <div className="container mx-auto max-w-5xl relative">
           <div className="text-center space-y-8">
             {/* Value Proposition Badge */}
             <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2C5F2D]/10 border border-[#2C5F2D]/20 text-[#2C5F2D] text-sm font-semibold"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 border border-[#2C5F2D]/20 text-[#2C5F2D] text-xs font-semibold"
             >
-              <Sparkles className="h-4 w-4 text-amber-500 animate-pulse" />
-              <span>Start Free - Create Your Menu in 5 Minutes</span>
+              <Sparkles className="h-3.5 w-3.5 text-amber-500 animate-pulse" />
+              <span>Sleek Cafe System: QR Menu, Orders & Alerts</span>
             </motion.div>
 
             {/* Direct Problem-Solution Headline */}
             <motion.h1
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-4xl md:text-7xl font-heading font-bold tracking-tight text-foreground leading-[1.1] max-w-4xl mx-auto"
+              className="text-4xl md:text-6xl lg:text-7xl font-heading font-bold tracking-tight text-foreground leading-[1.1] max-w-3xl mx-auto"
             >
-              The Smart QR Menu
+              The Easy Cafe Order
               <br />
               <span className="relative">
                 <span className="bg-gradient-to-r from-[#2C5F2D] via-[#3d7a3e] to-[#2C5F2D] bg-clip-text text-transparent">
-                  That Pays For Itself.
+                  & QR Menu System.
                 </span>
                 <svg
                   className="absolute -bottom-2 left-0 w-full"
@@ -111,98 +108,49 @@ export default function LandingPage() {
             </motion.h1>
 
             <motion.p
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed"
+              className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
             >
-              Increase average ticket size by <span className="text-[#2C5F2D] font-bold">18%</span> using visual food upselling, cut printing costs to zero, and free up your staff. No credit card required.
+              Track table & counter orders, display your digital menu, and send WhatsApp alerts. Designed to make order management simple and affordable for local cafes and eateries. No complex hardware required.
             </motion.p>
 
-            {/* Onboarding Friction Reducer (Micro-Commitment) */}
+            {/* Minimalist CTAs */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
-              className="max-w-md mx-auto bg-card p-2 rounded-2xl shadow-xl border border-border flex flex-col sm:flex-row gap-2"
+              className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2"
             >
-              <div className="relative flex-1">
-                <UtensilsCrossed className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-stone-400" />
-                <input
-                  type="text"
-                  placeholder="Enter Restaurant Name..."
-                  value={quickRestaurantName}
-                  onChange={e => setQuickRestaurantName(e.target.value)}
-                  className="w-full pl-10 pr-4 h-12 text-sm text-foreground bg-transparent rounded-xl focus:outline-none focus:ring-0 border-none placeholder:text-muted-foreground/60"
-                />
-              </div>
-              <Button
-                onClick={() => {
-                  if (!quickRestaurantName.trim()) {
-                    toast({
-                      title: "Please enter a name",
-                      description: "Enter your restaurant name to generate your menu template.",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                  setLocation("/auth?mode=register&restaurant=" + encodeURIComponent(quickRestaurantName.trim()));
-                }}
-                className="h-12 px-6 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-bold transition-all shadow-md group shrink-0"
-              >
-                Generate My QR Menu
-                <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </Button>
+              <Link href="/auth?mode=register">
+                <Button className="h-12 px-8 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-bold transition-all shadow-md group border-none cursor-pointer">
+                  Create Your Cafe Menu
+                  <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </Link>
+              <Link href="/demo">
+                <Button variant="outline" className="h-12 px-8 border border-border hover:bg-muted/80 rounded-xl font-semibold transition-all cursor-pointer">
+                  View Live Demo
+                </Button>
+              </Link>
             </motion.div>
 
-            {/* Risk-Reversal Subtext */}
+            {/* Risk-Reversal Subtext & Social Proof */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.35 }}
-              className="flex items-center justify-center gap-6 text-xs text-muted-foreground font-medium"
+              className="flex flex-col items-center gap-2 pt-2"
             >
-              <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-green-600" /> No credit card required</span>
-              <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-green-600" /> Setup in 5 minutes</span>
-              <span className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-green-600" /> Cancel in 1-click</span>
-            </motion.div>
-
-            {/* Social Proof Avatars */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.4 }}
-              className="flex items-center justify-center gap-2 pt-2"
-            >
-              <div className="flex flex-wrap items-center justify-center p-1 px-4 rounded-full bg-card border border-border text-sm shadow-sm gap-2">
-                <div className="flex items-center">
-                  <img
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover"
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=60&h=60&auto=format&fit=crop"
-                    alt="Restaurateur 1"
-                  />
-                  <img
-                    className="w-7 h-7 rounded-full border-2 border-white -translate-x-2 object-cover"
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=60&h=60&auto=format&fit=crop"
-                    alt="Restaurateur 2"
-                  />
-                  <img
-                    className="w-7 h-7 rounded-full border-2 border-white -translate-x-4 object-cover"
-                    src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=60&h=60&auto=format&fit=crop"
-                    alt="Restaurateur 3"
-                  />
-                </div>
-                <div className="flex items-center gap-1 -translate-x-2 text-xs font-semibold text-muted-foreground">
-                  <div className="flex text-amber-500">
-                    <Star className="h-3 w-3 fill-current" />
-                    <Star className="h-3 w-3 fill-current" />
-                    <Star className="h-3 w-3 fill-current" />
-                    <Star className="h-3 w-3 fill-current" />
-                    <Star className="h-3 w-3 fill-current" />
-                  </div>
-                  <span>Trusted by 1,200+ Restaurateurs</span>
-                </div>
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+                <Check className="h-3.5 w-3.5 text-[#2C5F2D]" />
+                <span>Starts at ₹199/month. Setup in 10 minutes. No credit card required.</span>
               </div>
+              <p className="text-xs text-muted-foreground/80 font-medium flex items-center gap-1 mt-1">
+                <span className="text-amber-500">★</span>
+                <span>Loved by 1,200+ cafes & local eateries</span>
+              </p>
             </motion.div>
           </div>
 
@@ -212,30 +160,30 @@ export default function LandingPage() {
       </section>
 
       {/* Trust & Metric Bar */}
-      <section className="py-16 border-y border-border bg-gradient-to-r from-muted/20 via-background to-muted/20">
+      <section className="py-12 border-y border-border bg-gradient-to-r from-muted/10 via-background to-muted/10">
         <div className="container mx-auto px-4">
           <motion.div
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
             variants={staggerContainer}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 max-w-5xl mx-auto"
+            className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 max-w-5xl mx-auto"
           >
             {[
               {
                 icon: Smartphone,
-                text: "Instant Client Loading",
-                subtext: "No app downloads. Customers scan & order directly from Chrome, Safari, or Samsung browser.",
+                text: "Instant Kiosk Setup",
+                subtext: "Ready in under 10 minutes. Add items from your smartphone. No complex setups or installations.",
               },
               {
                 icon: Zap,
-                text: "Real-Time Menu Sync",
-                subtext: "Out of stock items? Edit pricing or hide dishes instantly from your admin dashboard.",
+                text: "Simplified Orders",
+                subtext: "Track table, takeaway, and counter orders in real time on a clean, single-screen dashboard.",
               },
               {
                 icon: TrendingUp,
-                text: "+22% Upselling Rate",
-                subtext: "Beautiful high-res food images and prompt layouts tempt clients to order appetizers and desserts.",
+                text: "WhatsApp Alerts",
+                subtext: "Automatically notify customers via WhatsApp when their coffee or food order is ready.",
               },
             ].map((item, idx) => (
               <motion.div
@@ -243,12 +191,12 @@ export default function LandingPage() {
                 variants={fadeInUp}
                 className="flex items-start gap-4 group"
               >
-                <div className="h-12 w-12 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center shrink-0 group-hover:bg-[#2C5F2D]/20 transition-colors">
-                  <item.icon className="h-6 w-6 text-[#2C5F2D]" />
+                <div className="h-10 w-10 rounded-lg bg-[#2C5F2D]/10 flex items-center justify-center shrink-0 group-hover:bg-[#2C5F2D]/20 transition-colors">
+                  <item.icon className="h-5 w-5 text-[#2C5F2D]" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-foreground text-base">{item.text}</h3>
-                  <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{item.subtext}</p>
+                  <h3 className="font-bold text-foreground text-sm leading-tight">{item.text}</h3>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{item.subtext}</p>
                 </div>
               </motion.div>
             ))}
@@ -256,217 +204,145 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Pain Points vs relief (Agitation Section) */}
-      <section className="py-24 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-background via-muted/5 to-background" />
+      {/* Key Benefits Grid (Decluttered Showcase) */}
+      <section className="py-20 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-muted/5 to-background pointer-events-none" />
         <div className="container mx-auto px-4 max-w-5xl relative">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-12"
           >
-            <span className="inline-block px-4 py-1.5 rounded-full bg-stone-100 text-stone-600 text-sm font-semibold mb-4">
-              Why Switch?
+            <span className="inline-block px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-semibold mb-3">
+              Features
             </span>
-            <h2 className="text-3xl md:text-5xl font-heading font-bold text-stone-900 mb-4 leading-tight">
-              Running a Restaurant is Hard.
-              <br />
-              <span className="text-muted-foreground/60">Your Menu Shouldn't Make It Harder.</span>
+            <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-3 tracking-tight">
+              Everything your cafe needs, simplified.
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto mt-2">
-              Every month, restaurants throw away thousands on printing and lose even more in uncompleted upsells. Let's look at the difference.
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+              Manage daily orders, QR menus, and customer communication without expensive computer setups or POS devices.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            {/* The Old Way - Friction & Loss */}
-            <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="bg-card p-8 rounded-2xl border border-border shadow-lg flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center gap-3 mb-8">
-                  <div className="h-12 w-12 rounded-xl bg-red-50 flex items-center justify-center">
-                    <X className="h-6 w-6 text-red-500" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-foreground">The Expensive Paper Way</h3>
-                    <p className="text-sm text-muted-foreground">Outdated & high maintenance</p>
-                  </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            {[
+              {
+                title: "QR Table Menus",
+                desc: "Let customers view items, photos, and descriptions instantly by scanning table-specific QR codes.",
+                icon: Smartphone,
+              },
+              {
+                title: "Live Order Board",
+                desc: "Track incoming orders from tables or takeaways in real-time, preventing kitchen confusion.",
+                icon: Zap,
+              },
+              {
+                title: "Quick Bill Generator",
+                desc: "Generate instant bills for counter customers and print receipts easily when needed.",
+                icon: Sparkles,
+              },
+              {
+                title: "WhatsApp Status Alerts",
+                desc: "Send automatic WhatsApp notifications when food is ready, perfect for self-service setups.",
+                icon: ChefHat,
+              },
+            ].map((item, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 15 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.05 }}
+                className="bg-card p-6 rounded-xl border border-border shadow-sm flex items-start gap-4 hover:shadow-md transition-shadow"
+              >
+                <div className="h-10 w-10 rounded-lg bg-[#2C5F2D]/10 flex items-center justify-center shrink-0">
+                  <item.icon className="h-5 w-5 text-[#2C5F2D]" />
                 </div>
-
-                <ul className="space-y-4">
-                  {[
-                    "Changing menu prices requires reprinting all booklets (Cost: ₹2,000 - ₹5,000 each time).",
-                    "Staff must explain that specific dishes are 'out of stock' repeatedly, upsetting diners.",
-                    "Sticky, worn-out paper menus feel unhygienic and hurt your brand's reputation.",
-                    "No room for high-quality food photos, reducing visual appetites and impulse purchases.",
-                  ].map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-muted-foreground">
-                      <div className="h-5 w-5 rounded-full bg-red-50 flex items-center justify-center shrink-0 mt-0.5 border border-red-100">
-                        <X className="h-3 text-red-500" />
-                      </div>
-                      <span className="text-sm leading-relaxed">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              
-              <div className="border-t pt-6 mt-8 text-center text-xs font-semibold text-red-500 bg-red-50/50 rounded-xl p-3 border-red-100">
-                Hidden Cost: Lose up to ₹8,000/month in print and updates
-              </div>
-            </motion.div>
-
-            {/* The New Way - Value & Profit */}
-            <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="relative bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] p-8 rounded-2xl shadow-xl shadow-[#2C5F2D]/20 flex flex-col justify-between"
-            >
-              <div className="absolute top-4 right-4">
-                <span className="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold">
-                  Recommended
-                </span>
-              </div>
-              
-              <div>
-                <div className="flex items-center gap-3 mb-8">
-                  <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center">
-                    <Check className="h-6 w-6 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-white">The Smart QR Menu Way</h3>
-                    <p className="text-sm text-white/70 font-medium">Automatic, visual & profitable</p>
-                  </div>
+                <div>
+                  <h3 className="font-bold text-foreground text-base mb-1">{item.title}</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
                 </div>
-
-                <ul className="space-y-4">
-                  {[
-                    "Update prices instantly from your dashboard, with zero reprinting costs.",
-                    "Hide sold-out items with a single tap to manage kitchen orders cleanly.",
-                    "Contactless QR code is always clean, fresh, and scanned from table seats.",
-                    "Upload appetizing HD pictures that boost side and dessert orders by 18% - 30%.",
-                  ].map((item, idx) => (
-                    <li key={idx} className="flex items-start gap-3 text-white/90">
-                      <div className="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <Check className="h-3 text-white" />
-                      </div>
-                      <span className="text-sm leading-relaxed">{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="border-t border-white/20 pt-6 mt-8 text-center text-xs font-bold text-amber-300 bg-white/10 rounded-xl p-3">
-                Net Result: Save print budget and increase average bill sizes!
-              </div>
-            </motion.div>
+              </motion.div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Dynamic ROI Calculator Section (Psychological Greed/Logic Trigger) */}
-      <section className="py-24 relative overflow-hidden bg-muted/10 border-y border-border">
+      {/* Dynamic ROI Calculator Section */}
+      <section className="py-20 relative overflow-hidden bg-muted/10 border-y border-border">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/2 left-0 w-72 h-72 bg-[#2C5F2D]/5 rounded-full blur-3xl" />
           <div className="absolute top-1/2 right-0 w-72 h-72 bg-amber-500/5 rounded-full blur-3xl" />
         </div>
         
         <div className="container mx-auto px-4 max-w-5xl relative">
-          <div className="text-center mb-16">
-            <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-semibold mb-4">
-              ROI Calculator
+          <div className="text-center mb-12">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-xs font-semibold mb-3">
+              Calculator
             </span>
-            <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground mb-4">
-              Calculate Your Monthly Revenue Boost
+            <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-3">
+              Estimate Your Cafe Savings & Growth
             </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Paper menus lose money on printing budgets and missed side sales. Adjust the sliders below to see what you could save.
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+              See how digital order management and visual QR menus increase order frequency and sizes.
             </p>
           </div>
 
           <div className="grid md:grid-cols-12 gap-8 items-stretch">
             {/* Sliders Panel */}
-            <div className="md:col-span-7 bg-card p-6 md:p-8 rounded-2xl border border-border shadow-sm space-y-6 flex flex-col justify-between">
+            <div className="md:col-span-7 bg-card p-6 md:p-8 rounded-2xl border border-border shadow-sm flex flex-col justify-between space-y-6">
               <div className="space-y-6">
                 {/* Slider 1 */}
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center text-sm font-semibold">
-                    <span className="text-foreground font-medium">Average Monthly Orders</span>
-                    <span className="text-primary bg-primary/10 px-2 py-0.5 rounded text-xs">{orders} orders</span>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-foreground font-medium">Average Daily Orders</span>
+                    <span className="text-primary bg-primary/10 px-2 py-0.5 rounded text-xs font-semibold">{dailyOrders} orders</span>
                   </div>
                   <input
                     type="range"
-                    min="100"
-                    max="10000"
-                    step="100"
-                    value={orders}
-                    onChange={(e) => setOrders(Number(e.target.value))}
-                    className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-[#2C5F2D]"
+                    min="10"
+                    max="500"
+                    step="5"
+                    value={dailyOrders}
+                    onChange={(e) => setDailyOrders(Number(e.target.value))}
+                    className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-[#2C5F2D]"
                   />
                   <div className="flex justify-between text-[10px] text-muted-foreground/60">
-                    <span>100</span>
-                    <span>5,000</span>
-                    <span>10,000</span>
+                    <span>10</span>
+                    <span>250</span>
+                    <span>500</span>
                   </div>
                 </div>
 
                 {/* Slider 2 */}
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center text-sm font-semibold">
-                    <span className="text-foreground font-medium">Average Ticket Size (AOV)</span>
-                    <span className="text-primary bg-primary/10 px-2 py-0.5 rounded text-xs">₹{ticketSize}</span>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-foreground font-medium">Average Order Value (AOV)</span>
+                    <span className="text-primary bg-primary/10 px-2 py-0.5 rounded text-xs font-semibold">₹{ticketSize}</span>
                   </div>
                   <input
                     type="range"
                     min="50"
-                    max="2000"
-                    step="25"
+                    max="1000"
+                    step="10"
                     value={ticketSize}
                     onChange={(e) => setTicketSize(Number(e.target.value))}
-                    className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-[#2C5F2D]"
+                    className="w-full h-1.5 bg-secondary rounded-lg appearance-none cursor-pointer accent-[#2C5F2D]"
                   />
                   <div className="flex justify-between text-[10px] text-muted-foreground/60">
                     <span>₹50</span>
+                    <span>₹500</span>
                     <span>₹1,000</span>
-                    <span>₹2,000</span>
-                  </div>
-                </div>
-
-                {/* Slider 3 */}
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center text-sm font-semibold">
-                    <span className="text-foreground font-medium">Monthly Menu Printing Budget</span>
-                    <span className="text-primary bg-primary/10 px-2 py-0.5 rounded text-xs">₹{printCost}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="10000"
-                    step="250"
-                    value={printCost}
-                    onChange={(e) => setPrintCost(Number(e.target.value))}
-                    className="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-[#2C5F2D]"
-                  />
-                  <div className="flex justify-between text-[10px] text-muted-foreground/60">
-                    <span>₹0</span>
-                    <span>₹5,000</span>
-                    <span>₹10,000</span>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-border text-xs text-muted-foreground/80 leading-normal flex items-start gap-2">
+              <div className="pt-4 border-t border-border text-[11px] text-muted-foreground/80 leading-normal flex items-start gap-2">
                 <Sparkles className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                 <span>
-                  * Upselling gain assumes a conservative 18% increase in order size due to visual item displays and self-service table convenience.
+                  * Assumes a conservative 15% billing size growth using photographic upselling and customer self-service.
                 </span>
               </div>
             </div>
@@ -474,98 +350,86 @@ export default function LandingPage() {
             {/* Results Panel */}
             <div className="md:col-span-5 bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] text-white p-8 rounded-2xl shadow-xl flex flex-col justify-between">
               <div className="space-y-6">
-                <h3 className="text-xl font-bold border-b border-white/20 pb-4">Estimated Monthly Gain</h3>
+                <h3 className="text-lg font-bold border-b border-white/20 pb-3">Monthly Business Growth</h3>
                 
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-white/80 text-sm">Visual Order Upsells (+18%)</span>
-                    <span className="font-semibold text-lg text-white">₹{incrementalRevenue.toLocaleString("en-IN")}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-white/80 text-sm">Menu Printing Cost Saved</span>
-                    <span className="font-semibold text-lg text-white">₹{printCost.toLocaleString("en-IN")}</span>
+                  <div>
+                    <p className="text-white/70 text-xs uppercase tracking-wider font-semibold">Estimated Monthly Increase</p>
+                    <p className="text-4xl font-black text-white mt-1">₹{incrementalRevenue.toLocaleString("en-IN")}</p>
                   </div>
                   
-                  <div className="border-t border-white/20 pt-4 mt-2">
-                    <p className="text-white/70 text-xs uppercase tracking-wider font-semibold">Total Monthly Savings</p>
-                    <p className="text-4xl font-black text-white mt-1">₹{totalSavings.toLocaleString("en-IN")}</p>
+                  <div className="bg-white/10 rounded-xl p-3 border border-white/10 text-center">
+                    <span className="text-white/80 text-[11px] block uppercase font-medium">Estimated Annual Boost</span>
+                    <span className="text-lg font-bold text-amber-400">₹{annualSavings.toLocaleString("en-IN")} / yr</span>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-4 mt-8">
-                <div className="bg-white/10 rounded-xl p-3 border border-white/10 text-center">
-                  <span className="text-white/80 text-xs block">Estimated Annual Return</span>
-                  <span className="text-xl font-bold text-amber-400">₹{annualSavings.toLocaleString("en-IN")} / year</span>
-                </div>
-
-                <Button
-                  onClick={() => setLocation("/auth?mode=register")}
-                  className="w-full h-12 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl font-bold transition-all shadow-md group border-none"
-                >
-                  Claim My Revenue Boost
-                  <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </div>
+              <Button
+                onClick={() => setLocation("/auth?mode=register")}
+                className="w-full h-11 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl font-bold transition-all shadow-md group border-none mt-6 cursor-pointer"
+              >
+                Boost Cafe Business
+                <ArrowRight className="ml-1.5 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+              </Button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* How It Works - Premium Steps */}
-      <section className="py-24 bg-gradient-to-b from-muted/5 to-background">
+      {/* How It Works */}
+      <section className="py-20 bg-gradient-to-b from-muted/5 to-background">
         <div className="container mx-auto px-4 max-w-5xl">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-12"
           >
-            <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-semibold mb-4">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-xs font-semibold mb-3">
               How It Works
             </span>
-            <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground">
+            <h2 className="text-3xl font-heading font-bold text-foreground">
               Three Simple Steps
             </h2>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-8 relative">
-            {/* Connection line */}
-            <div className="hidden md:block absolute top-16 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-[#2C5F2D]/20 via-[#2C5F2D]/40 to-[#2C5F2D]/20" />
+          <div className="grid md:grid-cols-3 gap-6 relative">
+            <div className="hidden md:block absolute top-12 left-1/6 right-1/6 h-0.5 bg-border pointer-events-none" />
 
             {[
               {
                 num: "1",
                 title: "Setup Your Menu",
-                desc: "Type your restaurant name, upload categories and food descriptions with HD photos.",
+                desc: "Upload dishes, pricing, and high-res photos to your dashboard.",
               },
               {
                 num: "2",
-                title: "Print QR Table Cards",
-                desc: "Download and print our automatically formatted table codes and place them on seats.",
+                title: "Place Table QRs",
+                desc: "Download and print automatically formatted table QR codes.",
               },
               {
                 num: "3",
-                title: "Watch Sales Grow",
-                desc: "Diners scan the table QR code to browse, view pictures, and submit orders instantly.",
+                title: "Receive Orders",
+                desc: "Diners scan the table QR code to browse and order instantly.",
               },
             ].map((step, idx) => (
               <motion.div
                 key={idx}
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: idx * 0.1 }}
-                className="relative text-center group bg-card p-6 rounded-2xl border border-border shadow-sm hover:shadow-md transition-shadow"
+                transition={{ duration: 0.5, delay: idx * 0.1 }}
+                className="relative text-center bg-card p-6 rounded-xl border border-border shadow-sm"
               >
-                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] text-white font-bold text-xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-[#2C5F2D]/20 group-hover:scale-105 transition-transform">
+                <div className="h-10 w-10 rounded-full bg-[#2C5F2D] text-white font-bold text-sm flex items-center justify-center mx-auto mb-4">
                   {step.num}
                 </div>
-                <h3 className="text-lg font-bold text-foreground mb-2">
+                <h3 className="text-base font-bold text-foreground mb-1.5">
                   {step.title}
                 </h3>
-                <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed px-2">{step.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -573,217 +437,181 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing Preview */}
-      <section className="py-24 relative">
-        <div className="absolute inset-0 bg-gradient-to-b from-background via-muted/5 to-background" />
-        <div className="container mx-auto px-4 max-w-6xl relative">
+      <section className="py-20 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-muted/5 to-background pointer-events-none" />
+        <div className="container mx-auto px-4 max-w-5xl relative">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-12"
           >
-            <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-semibold mb-4">
-              Simple Pricing
+            <span className="inline-block px-3 py-1 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-xs font-semibold mb-3">
+              Pricing
             </span>
-            <h2 className="text-3xl md:text-5xl font-heading font-bold text-foreground mb-4 leading-tight">
-              Flexible Plans That Grow
-              <br />
-              <span className="text-muted-foreground/60">With Your Restaurant</span>
+            <h2 className="text-3xl font-heading font-bold text-foreground mb-2">
+              Simple, Transparent Plans
             </h2>
-            <p className="text-lg text-muted-foreground max-w-xl mx-auto">
-              Start free today, upgrade when you need to unlock table orders and WhatsApp alerts.
+            <p className="text-xs text-muted-foreground">
+              Start free today, upgrade anytime.
             </p>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
             {/* Starter */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="bg-card p-6 md:p-8 rounded-2xl border border-border shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+              transition={{ duration: 0.5, delay: 0.05 }}
+              className="bg-card p-6 rounded-xl border border-border shadow-sm flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
-                    <Zap className="h-5 w-5 text-[#2C5F2D]" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground">Starter</h3>
+                <div className="flex items-center gap-2 mb-3">
+                  <Zap className="h-4.5 w-4.5 text-[#2C5F2D]" />
+                  <h3 className="text-lg font-bold text-foreground">Starter</h3>
                 </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-foreground">₹199</span>
-                    <span className="text-muted-foreground">/month</span>
+                <div className="mb-4">
+                  <div className="flex items-baseline gap-0.5">
+                    <span className="text-3xl font-bold text-foreground">₹199</span>
+                    <span className="text-xs text-muted-foreground">/mo</span>
                   </div>
-                  <p className="text-xs text-[#2C5F2D] font-bold mt-1 uppercase tracking-wider">First month FREE</p>
+                  <p className="text-[10px] text-[#2C5F2D] font-bold mt-0.5 uppercase tracking-wider">For Kiosks & Tea Stalls</p>
                 </div>
-                <ul className="space-y-3 mb-8">
+                <ul className="space-y-2 mb-6">
                   {[
                     "1 QR Code Menu",
-                    "Unlimited dishes & pricing",
+                    "Unlimited dishes & categories",
                     "HD food picture uploads",
-                    "Availability toggles",
                   ].map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-muted-foreground text-sm">
-                      <Check className="h-4 w-4 text-[#2C5F2D] shrink-0" />
+                    <li key={idx} className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                      <Check className="h-3.5 w-3.5 text-[#2C5F2D] shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <Link href="/auth?mode=register">
-                <Button className="w-full h-11 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-semibold transition-all duration-300">
+                <Button className="w-full h-10 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl text-xs font-semibold cursor-pointer">
                   Get Started Free
                 </Button>
               </Link>
             </motion.div>
 
-            {/* Growth - Highlighted */}
+            {/* Growth */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="relative bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] p-6 md:p-8 rounded-2xl shadow-xl shadow-[#2C5F2D]/20 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="relative bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] p-6 rounded-xl shadow-md flex flex-col justify-between text-white"
             >
-              <div className="absolute top-4 right-4">
-                <span className="px-3 py-1 rounded-full bg-white/20 text-white text-xs font-semibold">
-                  Most Popular
+              <div className="absolute top-3 right-3">
+                <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[9px] font-semibold uppercase">
+                  Popular
                 </span>
               </div>
               
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-xl bg-white/20 flex items-center justify-center">
-                    <Star className="h-5 w-5 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold text-white">Growth</h3>
+                <div className="flex items-center gap-2 mb-3">
+                  <Star className="h-4.5 w-4.5 text-white" />
+                  <h3 className="text-lg font-bold text-white">Growth</h3>
                 </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-white">₹499</span>
-                    <span className="text-white/70">/month</span>
+                <div className="mb-4">
+                  <div className="flex items-baseline gap-0.5">
+                    <span className="text-3xl font-bold text-white">₹499</span>
+                    <span className="text-xs text-white/70">/mo</span>
                   </div>
-                  <p className="text-xs text-amber-300 font-bold mt-1 uppercase tracking-wider">Everything in Starter +</p>
+                  <p className="text-[10px] text-amber-300 font-bold mt-0.5 uppercase tracking-wider">For Mid-Range Cafes</p>
                 </div>
-                <ul className="space-y-3 mb-8">
+                <ul className="space-y-2 mb-6">
                   {[
-                    "Table-wise Ordering QRs",
-                    "Real-Time Kitchen Notifications",
-                    "Counter Bill Generator & Print",
-                    "Customer WhatsApp Alerts",
+                    "Table QR ordering & status tracking",
+                    "Live orders & kitchen display screen",
+                    "WhatsApp receipt & pickup alerts",
                   ].map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-white/90 text-sm">
-                      <Check className="h-4 w-4 text-white shrink-0" />
+                    <li key={idx} className="flex items-center gap-1.5 text-white/90 text-xs">
+                      <Check className="h-3.5 w-3.5 text-white shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <Link href="/auth?mode=register">
-                <Button className="w-full h-11 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl transition-all duration-300 font-bold">
-                  Start Growth Trial
+                <Button className="w-full h-10 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl text-xs font-bold border-none cursor-pointer">
+                  Start Trial
                 </Button>
               </Link>
             </motion.div>
 
             {/* Scale */}
             <motion.div
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.3 }}
-              className="relative bg-card p-6 md:p-8 rounded-2xl border border-border shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between"
+              transition={{ duration: 0.5, delay: 0.15 }}
+              className="relative bg-card p-6 rounded-xl border border-border shadow-sm flex flex-col justify-between"
             >
-              <div className="absolute top-4 right-4">
-                <span className="px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 text-xs font-semibold">
-                  Coming Soon
-                </span>
-              </div>
-              
               <div>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-                    <Sparkles className="h-5 w-5 text-purple-400" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground">Scale</h3>
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="h-4.5 w-4.5 text-[#2C5F2D]" />
+                  <h3 className="text-lg font-bold text-foreground">Scale</h3>
                 </div>
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-foreground">Custom</span>
+                <div className="mb-4">
+                  <div className="flex items-baseline gap-0.5">
+                    <span className="text-3xl font-bold text-foreground">Custom</span>
                   </div>
-                  <p className="text-xs text-muted-foreground font-bold mt-1 uppercase tracking-wider">Everything in Growth +</p>
+                  <p className="text-[10px] text-muted-foreground font-bold mt-0.5 uppercase tracking-wider">For Multi-outlet Cafes</p>
                 </div>
-                <ul className="space-y-3 mb-8">
+                <ul className="space-y-2 mb-6">
                   {[
-                    "Custom Domain White-labeling",
-                    "Advanced sales analytics",
-                    "Priority 24/7 account support",
-                    "Multiple restaurant locations",
+                    "Custom domain white-labeling",
+                    "Advanced multi-store analytics",
+                    "Dedicated support team",
                   ].map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2 text-muted-foreground text-sm">
-                      <Check className="h-4 w-4 text-purple-400 shrink-0" />
+                    <li key={idx} className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                      <Check className="h-3.5 w-3.5 text-[#2C5F2D] shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <Button variant="outline" className="w-full h-11 border-2 border-border hover:bg-muted rounded-xl transition-all duration-300" disabled>
-                Scale Plan Setup
-              </Button>
+              <Link href="/auth?mode=register">
+                <Button className="w-full h-10 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl text-xs font-semibold cursor-pointer">
+                  Contact Us
+                </Button>
+              </Link>
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* Pricing CTA - Risk-Reversal */}
-      <section className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2C5F2D] via-[#234a24] to-[#1a3a1b]" />
-        <div className="absolute inset-0 opacity-10">
-          <div
-            className="absolute top-0 left-0 w-full h-full"
-            style={{
-              backgroundImage: `radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%),
-                             radial-gradient(circle at 80% 50%, rgba(255,255,255,0.1) 0%, transparent 50%)`,
-            }}
-          />
-        </div>
-
-        <div className="container mx-auto px-4 text-center max-w-3xl relative">
+      {/* Pricing CTA */}
+      <section className="py-16 relative overflow-hidden bg-[#2C5F2D] text-white">
+        <div className="container mx-auto px-4 text-center max-w-2xl relative">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
+            className="space-y-6"
           >
-            <span className="inline-block px-4 py-1.5 rounded-full bg-white/20 text-white text-sm font-semibold mb-6">
-              100% Risk-Free Trial
-            </span>
-            <h2 className="text-4xl md:text-5xl font-heading font-bold text-white mb-4">
-              Unlock Your Restaurant's Potential Today
+            <h2 className="text-2xl md:text-3xl font-heading font-bold">
+              Upgrade Your Cafe Operations Today
             </h2>
-            <p className="text-lg text-white/80 mb-10 leading-relaxed">
-              Sign up in less than a minute. Create your menu template, download your table QRs, and see the difference immediately. No credit card required.
+            <p className="text-sm text-white/80 max-w-md mx-auto">
+              Get started in minutes. Setup table QRs, track counter or takeaway orders, and alert customers instantly.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
               <Link href="/auth?mode=register">
-                <Button
-                  size="lg"
-                  className="h-14 px-10 text-lg bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl shadow-lg transition-all duration-300 hover:-translate-y-0.5 group border-none font-bold"
-                >
+                <Button className="h-11 px-8 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl text-xs font-bold border-none cursor-pointer">
                   Create Free Account
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
               <Link href="/demo">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="h-14 px-10 text-lg text-white border-2 border-white/30 hover:bg-white/10 rounded-xl transition-all duration-300 font-semibold"
-                >
-                  See Interactive Demo
+                <Button variant="outline" className="h-11 px-8 border border-white/30 text-white hover:bg-white/10 rounded-xl text-xs font-semibold cursor-pointer">
+                  View Demo Menu
                 </Button>
               </Link>
             </div>
@@ -791,71 +619,68 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FAQ - Premium */}
-      <section className="py-24">
-        <div className="container mx-auto px-4 max-w-3xl">
+      {/* FAQ */}
+      <section className="py-20">
+        <div className="container mx-auto px-4 max-w-2xl">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="text-center mb-16"
+            className="text-center mb-12"
           >
-            <span className="inline-block px-4 py-1.5 rounded-full bg-muted text-muted-foreground text-sm font-medium mb-4">
+            <span className="inline-block px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-semibold mb-3">
               FAQ
             </span>
-            <h2 className="text-4xl md:text-5xl font-heading font-bold text-foreground">
-              Got Questions?
+            <h2 className="text-2xl font-heading font-bold text-foreground">
+              Frequently Asked Questions
             </h2>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            transition={{ duration: 0.6, delay: 0.05 }}
           >
-            <Accordion type="single" collapsible className="w-full space-y-4">
+            <Accordion type="single" collapsible className="w-full space-y-3">
               <FAQItem
                 question="Do customers need an app?"
-                answer="No. They simply scan with their camera and view the menu in their browser. Works on any smartphone."
+                answer="No. Diners simply scan the QR code with their default camera and view the menu immediately in their browser."
               />
               <FAQItem
-                question="Can I edit my menu anytime?"
-                answer="Yes. Changes appear instantly on all devices. Update prices, add items, or hide sold-out dishes in seconds."
+                question="Do I need a computer or thermal printer?"
+                answer="No. You can manage everything—menus, orders, and counter billing—directly from any smartphone or tablet."
               />
               <FAQItem
-                question="Does it work on all phones?"
-                answer="Yes, any smartphone with a camera and browser. No special apps or downloads required."
-              />
-              <FAQItem
-                question="How long does setup take?"
-                answer="Most restaurants are live in under 15 minutes. Our intuitive interface makes it easy to get started."
+                question="Does this support takeaway and self-service?"
+                answer="Yes! You can record takeaway orders and use WhatsApp alerts to notify customers automatically when their order is ready for pickup."
               />
             </Accordion>
           </motion.div>
         </div>
       </section>
 
-      {/* Final CTA - Premium */}
-      <section className="py-20 border-t border-border bg-gradient-to-b from-background to-muted/10">
+      {/* Final CTA */}
+      <section className="py-16 border-t border-border bg-gradient-to-b from-background to-muted/10">
         <div className="container mx-auto px-4 text-center">
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
+            className="space-y-4"
           >
-            <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-6">
+            <h2 className="text-2xl font-heading font-bold text-foreground">
               Ready to go digital?
             </h2>
             <Link href="/auth?mode=register">
               <Button
                 size="lg"
-                className="h-14 px-10 text-lg bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/25 transition-all duration-300 hover:shadow-xl hover:shadow-[#2C5F2D]/30 hover:-translate-y-0.5 group"
+                className="h-12 px-8 bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl text-xs font-bold cursor-pointer"
               >
-                Create Your Menu
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                Create Your Cafe Menu
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
           </motion.div>
