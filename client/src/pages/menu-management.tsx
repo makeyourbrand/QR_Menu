@@ -22,6 +22,7 @@ import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
+import { useLocation } from "wouter";
 import * as api from "@/lib/api";
 import { uploadProductImage, getOptimizedImageUrl } from "@/lib/cloudinary";
 import {
@@ -61,7 +62,8 @@ const PREDEFINED_CATEGORIES = [
 export default function MenuManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Dialog states
@@ -103,14 +105,25 @@ export default function MenuManagement() {
   const [showEditCropper, setShowEditCropper] = useState(false);
   const [editCropperImageSrc, setEditCropperImageSrc] = useState("");
 
-  // Fetch user's restaurant
+  // Check if admin is impersonating a restaurant
+  const adminActiveRestaurantId = localStorage.getItem("adminActiveRestaurantId");
+  const adminActiveRestaurantName = localStorage.getItem("adminActiveRestaurantName");
+
+  // Fetch user's restaurant (disabled if admin is impersonating)
   const { data: restaurants = [] } = useQuery({
     queryKey: ["restaurants"],
     queryFn: api.getMyRestaurants,
-    enabled: !!user,
+    enabled: !!user && !adminActiveRestaurantId,
   });
 
-  const restaurant = restaurants[0];
+  // Fetch specific restaurant if admin is impersonating
+  const { data: adminRestaurant } = useQuery({
+    queryKey: ["restaurant", adminActiveRestaurantId],
+    queryFn: () => api.getRestaurant(adminActiveRestaurantId!),
+    enabled: !!user && !!adminActiveRestaurantId,
+  });
+
+  const restaurant = adminActiveRestaurantId ? adminRestaurant : restaurants[0];
   const restaurantId = restaurant?.id;
 
   // Fetch categories and products
@@ -125,6 +138,16 @@ export default function MenuManagement() {
     queryFn: () => api.getProducts(restaurantId!),
     enabled: !!restaurantId,
   });
+
+  const handleExitImpersonation = () => {
+    localStorage.removeItem("adminActiveRestaurantId");
+    localStorage.removeItem("adminActiveRestaurantName");
+    toast({
+      title: "Context Cleared",
+      description: "Returned to Admin Panel.",
+    });
+    setLocation("/dashboard/admin");
+  };
 
   // Create category mutation
   const createCategoryMutation = useMutation({
@@ -494,12 +517,38 @@ export default function MenuManagement() {
     );
   }
 
+  const GuardWrapper = isAdmin
+    ? ({ children }: { children: React.ReactNode }) => <>{children}</>
+    : SubscriptionGuard;
+
   return (
-    <SubscriptionGuard>
+    <GuardWrapper>
       <DashboardLayout
         title="Menu Management"
-        description="Add and manage your menu items and categories"
+        description="Create categories and add dishes to build your digital menu."
       >
+        {adminActiveRestaurantId && (
+          <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center justify-between text-amber-800 mb-6 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 rounded-lg text-amber-800">
+                <Plus className="h-5 w-5 rotate-45" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Viewing menu in admin context</p>
+                <p className="text-xs text-amber-700">
+                  Currently inspecting and modifying menu for: <strong>{adminActiveRestaurantName}</strong>
+                </p>
+              </div>
+            </div>
+            <Button
+              onClick={handleExitImpersonation}
+              variant="outline"
+              className="border-amber-300 hover:bg-amber-100 text-amber-800 text-xs font-semibold rounded-xl"
+            >
+              Exit Context
+            </Button>
+          </div>
+        )}
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         {/* Add Category Dialog */}
@@ -1248,6 +1297,6 @@ export default function MenuManagement() {
         aspect={4 / 3}
       />
     </DashboardLayout>
-    </SubscriptionGuard>
+    </GuardWrapper>
   );
 }

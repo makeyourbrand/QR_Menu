@@ -1,0 +1,609 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/hooks/use-toast";
+import * as api from "@/lib/api";
+import { DashboardLayout } from "@/components/layout";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Search,
+  Users,
+  CreditCard,
+  AlertCircle,
+  IndianRupee,
+  Shield,
+  Eye,
+  Settings,
+  Lock,
+} from "lucide-react";
+
+export default function AdminPage() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+
+  // Search and filter state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [planFilter, setPlanFilter] = useState("all");
+
+  // Edit subscription modal state
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  
+  // Selected details for edit
+  const [selectedProfile, setSelectedProfile] = useState<any>(null);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<any>(null);
+  
+  // Edit form state
+  const [newPlanType, setNewPlanType] = useState("free");
+  const [newExpiryDate, setNewExpiryDate] = useState("");
+  const [newPaymentAmount, setNewPaymentAmount] = useState("");
+  
+  // Admin password confirmation state
+  const [adminPassword, setAdminPassword] = useState("");
+  const [verifyingPassword, setVerifyingPassword] = useState(false);
+
+  // System parameters mockup state
+  const [trialDays, setTrialDays] = useState(30);
+
+  // Queries
+  const { data: profiles = [], isLoading: loadingProfiles } = useQuery({
+    queryKey: ["admin_profiles"],
+    queryFn: api.getAllProfiles,
+    enabled: !!user,
+  });
+
+  const { data: restaurants = [], isLoading: loadingRestaurants } = useQuery({
+    queryKey: ["admin_restaurants"],
+    queryFn: api.getAllRestaurants,
+    enabled: !!user,
+  });
+
+  // Mutation to update subscription
+  const updateSubscriptionMutation = useMutation({
+    mutationFn: (variables: {
+      restaurantId: string;
+      planType: string;
+      planEndDate: string | null;
+      lastPaymentAmount: number | null;
+    }) =>
+      api.updateRestaurantSubscription(
+        variables.restaurantId,
+        variables.planType,
+        variables.planEndDate,
+        variables.lastPaymentAmount
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin_restaurants"] });
+      queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+      toast({
+        title: "Subscription Updated",
+        description: "The subscription details have been updated successfully.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Update Failed",
+        description: err.message || "Failed to update restaurant subscription.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditClick = (profile: any, restaurant: any) => {
+    setSelectedProfile(profile);
+    setSelectedRestaurant(restaurant);
+    setNewPlanType(restaurant?.plan_type || "free");
+    
+    // Format expiration date for HTML input type="date"
+    if (restaurant?.plan_end_date) {
+      const dateStr = new Date(restaurant.plan_end_date).toISOString().split("T")[0];
+      setNewExpiryDate(dateStr);
+    } else {
+      setNewExpiryDate("");
+    }
+    
+    setNewPaymentAmount(restaurant?.last_payment_amount?.toString() || "0");
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveClick = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRestaurant) return;
+    setIsEditModalOpen(false);
+    setIsConfirmModalOpen(true);
+  };
+
+  const handleConfirmSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRestaurant || !adminPassword) {
+      toast({
+        title: "Password required",
+        description: "Please enter your password to confirm changes.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setVerifyingPassword(true);
+    try {
+      // 1. Verify admin password by re-signing in with Supabase Auth
+      await api.signIn(user?.email || "", adminPassword);
+
+      // 2. Perform the update
+      await updateSubscriptionMutation.mutateAsync({
+        restaurantId: selectedRestaurant.id,
+        planType: newPlanType,
+        planEndDate: newExpiryDate ? new Date(newExpiryDate).toISOString() : null,
+        lastPaymentAmount: newPaymentAmount ? parseInt(newPaymentAmount, 10) : 0,
+      });
+
+      setIsConfirmModalOpen(false);
+      setAdminPassword("");
+      toast({
+        title: "Success",
+        description: `Successfully updated plan for ${selectedRestaurant.name}.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Authorization Failed",
+        description: err.message || "Incorrect admin password. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setVerifyingPassword(false);
+    }
+  };
+
+  const handleImpersonate = (restaurantId: string, restaurantName: string) => {
+    localStorage.setItem("adminActiveRestaurantId", restaurantId);
+    localStorage.setItem("adminActiveRestaurantName", restaurantName);
+    toast({
+      title: "Context Switched",
+      description: `Now viewing menu as: ${restaurantName}`,
+    });
+    setLocation("/dashboard/menu");
+  };
+
+  // Helper formatting functions
+  const getDaysRemaining = (endDateStr: string | null) => {
+    if (!endDateStr) return 0;
+    const endDate = new Date(endDateStr);
+    const today = new Date();
+    const diffTime = endDate.getTime() - today.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(0, diffDays);
+  };
+
+  const isPlanActive = (planType: string | null, endDateStr: string | null) => {
+    if (!planType || planType === "free") return false;
+    const days = getDaysRemaining(endDateStr);
+    return days > 0;
+  };
+
+  // Filters & Search
+  const filteredProfiles = profiles.filter((profile) => {
+    const restaurant = restaurants.find((r) => r.owner_id === profile.id);
+    
+    // Search filter
+    const matchesSearch =
+      profile.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (profile.full_name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (restaurant?.name || "").toLowerCase().includes(searchQuery.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    // Plan type filter
+    if (planFilter === "all") return true;
+    if (planFilter === "free") {
+      return !restaurant || restaurant.plan_type === "free" || !isPlanActive(restaurant.plan_type, restaurant.plan_end_date);
+    }
+    return restaurant?.plan_type === planFilter && isPlanActive(restaurant.plan_type, restaurant.plan_end_date);
+  });
+
+  // Calculate high-level stats
+  const activeSubsCount = restaurants.filter((r) => isPlanActive(r.plan_type, r.plan_end_date)).length;
+  const expiredSubsCount = restaurants.length - activeSubsCount;
+  const totalRevenue = restaurants.reduce((sum, r) => sum + (r.last_payment_amount || 0), 0);
+
+  const loading = loadingProfiles || loadingRestaurants;
+
+  return (
+    <DashboardLayout
+      title="Master Admin Panel"
+      description="Manage customer accounts, update subscription terms, and audit restaurant configurations."
+    >
+      {/* Metrics Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <Card className="bg-stone-50 border-stone-200">
+          <CardContent className="pt-6 flex items-center justify-between">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Users</span>
+              <h3 className="text-3xl font-bold text-stone-900">{profiles.length}</h3>
+            </div>
+            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+              <Users className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-stone-50 border-stone-200">
+          <CardContent className="pt-6 flex items-center justify-between">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Active Plans</span>
+              <h3 className="text-3xl font-bold text-stone-900">{activeSubsCount}</h3>
+            </div>
+            <div className="p-3 bg-green-50 text-green-600 rounded-xl">
+              <CreditCard className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-stone-50 border-stone-200">
+          <CardContent className="pt-6 flex items-center justify-between">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Expired Tiers</span>
+              <h3 className="text-3xl font-bold text-stone-900">{expiredSubsCount}</h3>
+            </div>
+            <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-stone-50 border-stone-200">
+          <CardContent className="pt-6 flex items-center justify-between">
+            <div className="space-y-1">
+              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Sales Logged</span>
+              <h3 className="text-3xl font-bold text-stone-900">₹{totalRevenue.toLocaleString()}</h3>
+            </div>
+            <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
+              <IndianRupee className="h-6 w-6" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Panel Content */}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
+            <Input
+              placeholder="Search email, name or brand..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-xl"
+            />
+          </div>
+          <div className="flex gap-2 w-full sm:w-auto">
+            <Select value={planFilter} onValueChange={setPlanFilter}>
+              <SelectTrigger className="w-full sm:w-48 bg-stone-50 border-stone-200 rounded-xl">
+                <SelectValue placeholder="All Tiers" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Subscriptions</SelectItem>
+                <SelectItem value="basic">Starter (Basic)</SelectItem>
+                <SelectItem value="standard">Growth (Standard)</SelectItem>
+                <SelectItem value="pro">Scale (Pro)</SelectItem>
+                <SelectItem value="free">Free / Expired</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Users Table */}
+        <Card className="border-stone-200 overflow-hidden shadow-sm">
+          <CardContent className="p-0">
+            {loading ? (
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2C5F2D]"></div>
+              </div>
+            ) : filteredProfiles.length === 0 ? (
+              <div className="text-center p-12 text-stone-500">
+                No accounts found matching search filters.
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-stone-50 hover:bg-stone-50">
+                    <TableHead>Owner & Restaurant</TableHead>
+                    <TableHead>Contact Details</TableHead>
+                    <TableHead>Subscription Tier</TableHead>
+                    <TableHead>Expiration Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredProfiles.map((profile) => {
+                    const restaurant = restaurants.find((r) => r.owner_id === profile.id);
+                    const daysRemaining = getDaysRemaining(restaurant?.plan_end_date || null);
+                    const active = isPlanActive(restaurant?.plan_type || null, restaurant?.plan_end_date || null);
+
+                    return (
+                      <TableRow key={profile.id} className="hover:bg-stone-50/50">
+                        <TableCell>
+                          <div className="font-semibold text-stone-900">
+                            {profile.full_name || "Unnamed User"}
+                          </div>
+                          <div className="text-xs font-semibold text-[#2C5F2D] mt-0.5">
+                            {restaurant?.name || "No Restaurant Profile"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-stone-700">{profile.email}</div>
+                          <div className="text-xs text-stone-400">ID: {profile.id}</div>
+                        </TableCell>
+                        <TableCell>
+                          {restaurant ? (
+                            <Badge
+                              variant="outline"
+                              className={
+                                active
+                                  ? restaurant.plan_type === "standard" || restaurant.plan_type === "pro"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
+                                    : "bg-green-50 text-green-700 border-green-200 font-semibold"
+                                  : "bg-stone-100 text-stone-600 border-stone-200"
+                              }
+                            >
+                              {active
+                                ? restaurant.plan_type === "standard"
+                                  ? "Growth (Standard)"
+                                  : restaurant.plan_type === "pro"
+                                  ? "Scale (Pro)"
+                                  : "Starter (Basic)"
+                                : "Expired / Free"}
+                            </Badge>
+                          ) : (
+                            <span className="text-stone-400 text-xs">No profile</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-stone-700">
+                          {restaurant?.plan_end_date ? (
+                            <div>
+                              <span className="font-medium">
+                                {new Date(restaurant.plan_end_date).toLocaleDateString()}
+                              </span>
+                              {active ? (
+                                <div className="text-xs text-stone-400">
+                                  ({daysRemaining} days remaining)
+                                </div>
+                              ) : (
+                                <div className="text-xs text-red-500 font-semibold">
+                                  Expired
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-stone-400">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right space-x-1.5">
+                          {restaurant && (
+                            <>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleEditClick(profile, restaurant)}
+                                className="h-8 text-xs font-semibold rounded-lg bg-white border-stone-200 hover:bg-stone-50"
+                              >
+                                Edit Plan
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => handleImpersonate(restaurant.id, restaurant.name)}
+                                className="h-8 text-xs font-semibold rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
+                              >
+                                <Eye className="h-3 w-3 mr-1" /> Inspect Menu
+                              </Button>
+                            </>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Global Platform configuration card */}
+        <Card className="border-stone-200 shadow-sm max-w-2xl">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Settings className="h-5 w-5 text-[#2C5F2D]" />
+              Platform Defaults
+            </CardTitle>
+            <CardDescription>
+              Configure default settings applied to new client restaurant accounts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between py-2 border-b">
+              <div>
+                <Label className="font-semibold">Free Trial Period (Days)</Label>
+                <p className="text-xs text-stone-400">Length of the Starter Plan trial on account creation.</p>
+              </div>
+              <Input
+                type="number"
+                value={trialDays}
+                onChange={(e) => setTrialDays(parseInt(e.target.value, 10))}
+                className="w-20 bg-stone-50 border-stone-200 rounded-lg"
+              />
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button
+                onClick={() =>
+                  toast({
+                    title: "Settings Saved",
+                    description: "Global system defaults have been updated.",
+                  })
+                }
+                className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl font-semibold"
+              >
+                Save Config
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* DIALOG: EDIT SUBSCRIPTION PLAN */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="max-w-md bg-white rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Plan Status</DialogTitle>
+            <DialogDescription>
+              Adjust subscription details for this account.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveClick} className="space-y-4 py-2">
+            <div className="space-y-1">
+              <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Restaurant</Label>
+              <Input value={selectedRestaurant?.name || ""} disabled className="bg-stone-50 border-stone-200 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Owner Email</Label>
+              <Input value={selectedProfile?.email || ""} disabled className="bg-stone-50 border-stone-200 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Subscription Plan</Label>
+              <Select value={newPlanType} onValueChange={setNewPlanType}>
+                <SelectTrigger className="bg-stone-50 border-stone-200 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="free">Free / Expired</SelectItem>
+                  <SelectItem value="basic">Starter (Basic)</SelectItem>
+                  <SelectItem value="standard">Growth (Standard)</SelectItem>
+                  <SelectItem value="pro">Scale (Pro)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Expiration Date</Label>
+              <Input
+                type="date"
+                value={newExpiryDate}
+                onChange={(e) => setNewExpiryDate(e.target.value)}
+                className="bg-stone-50 border-stone-200 rounded-xl"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Payment Amount Logged (INR)</Label>
+              <Input
+                type="number"
+                value={newPaymentAmount}
+                onChange={(e) => setNewPaymentAmount(e.target.value)}
+                className="bg-stone-50 border-stone-200 rounded-xl"
+              />
+            </div>
+            <DialogFooter className="pt-4 flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)} className="rounded-xl border-stone-200">
+                Cancel
+              </Button>
+              <Button type="submit" className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl font-semibold">
+                Proceed
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIALOG: PASSWORD CONFIRMATION */}
+      <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
+        <DialogContent className="max-w-md bg-white rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600">
+              <Lock className="h-5 w-5" />
+              Confirm Administrator Password
+            </DialogTitle>
+            <DialogDescription>
+              To complete the subscription update for <strong>{selectedRestaurant?.name}</strong>, please enter your admin password.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmSubmit} className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="admin-password">Admin Password</Label>
+              <Input
+                id="admin-password"
+                type="password"
+                placeholder="••••••••"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                required
+                className="bg-stone-50 border-stone-200 rounded-xl"
+              />
+            </div>
+            <DialogFooter className="pt-4 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsConfirmModalOpen(false);
+                  setIsEditModalOpen(true);
+                  setAdminPassword("");
+                }}
+                disabled={verifyingPassword}
+                className="rounded-xl border-stone-200"
+              >
+                Back
+              </Button>
+              <Button
+                type="submit"
+                disabled={verifyingPassword}
+                className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl font-semibold flex items-center gap-2"
+              >
+                {verifyingPassword ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    Verifying...
+                  </>
+                ) : (
+                  "Confirm Change"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </DashboardLayout>
+  );
+}

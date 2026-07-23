@@ -66,7 +66,7 @@ export function ThemeToggle() {
 }
 
 export function Sidebar() {
-  const { signOut, user } = useAuth();
+  const { signOut, user, isAdmin } = useAuth();
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -116,18 +116,23 @@ export function Sidebar() {
 
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
-    { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive },
-    { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher },
-    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher },
-    { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher },
-    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive },
-    { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive },
-    {
-      href: "/dashboard/subscription",
-      icon: CreditCard,
-      label: "Subscription",
-      showAlert: needsAttention,
-    },
+    ...(isAdmin ? [{ href: "/dashboard/admin", icon: Lock, label: "Admin Panel" }] : []),
+    { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin },
+    { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin },
+    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin },
+    { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher && !isAdmin },
+    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive && !isAdmin },
+    { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive && !isAdmin },
+    ...(!isAdmin
+      ? [
+          {
+            href: "/dashboard/subscription",
+            icon: CreditCard,
+            label: "Subscription",
+            showAlert: needsAttention,
+          },
+        ]
+      : []),
   ];
 
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
@@ -169,40 +174,42 @@ export function Sidebar() {
       </nav>
 
       {/* Subscription Status Card */}
-      <div className="p-3 md:p-4 border-t">
-        <Link href="/dashboard/subscription">
-          <div
-            onClick={onNavigate}
-            className={`p-3 rounded-xl cursor-pointer transition-all duration-300 hover:scale-[1.02] ${
-              isActive
-                ? isStandardOrHigher
-                  ? "bg-gradient-to-r from-purple-50 to-purple-100 border border-purple-200 shadow-sm"
-                  : "bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 shadow-sm"
-                : "bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 shadow-sm"
-            }`}
-          >
-            {isActive ? (
-              <>
-                <p className={`text-xs font-medium ${isStandardOrHigher ? "text-purple-600" : "text-green-600"}`}>
-                  {isStandardOrHigher ? "Growth Plan" : "Starter Plan"}
-                </p>
-                <p className={`text-xl md:text-lg font-bold ${isStandardOrHigher ? "text-purple-700" : "text-green-700"}`}>
-                  {daysRemaining} days left
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-xs text-amber-600 font-medium">
-                  {restaurant?.plan_type ? "Plan Expired" : "No Active Plan"}
-                </p>
-                <p className="text-sm font-medium text-amber-700">
-                  Subscribe now →
-                </p>
-              </>
-            )}
-          </div>
-        </Link>
-      </div>
+      {!isAdmin && (
+        <div className="p-3 md:p-4 border-t">
+          <Link href="/dashboard/subscription">
+            <div
+              onClick={onNavigate}
+              className={`p-3 rounded-xl cursor-pointer transition-all duration-300 hover:scale-[1.02] ${
+                isActive
+                  ? isStandardOrHigher
+                    ? "bg-gradient-to-r from-purple-50 to-purple-100 border border-purple-200 shadow-sm"
+                    : "bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 shadow-sm"
+                  : "bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 shadow-sm"
+              }`}
+            >
+              {isActive ? (
+                <>
+                  <p className={`text-xs font-medium ${isStandardOrHigher ? "text-purple-600" : "text-green-600"}`}>
+                    {isStandardOrHigher ? "Growth Plan" : "Starter Plan"}
+                  </p>
+                  <p className={`text-xl md:text-lg font-bold ${isStandardOrHigher ? "text-purple-700" : "text-green-700"}`}>
+                    {daysRemaining} days left
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-amber-600 font-medium">
+                    {restaurant?.plan_type ? "Plan Expired" : "No Active Plan"}
+                  </p>
+                  <p className="text-sm font-medium text-amber-700">
+                    Subscribe now →
+                  </p>
+                </>
+              )}
+            </div>
+          </Link>
+        </div>
+      )}
 
       <div className="p-3 md:p-4 border-t flex items-center justify-between gap-2 text-muted-foreground">
         <span className="text-xs font-semibold uppercase tracking-wider">Theme Mode</span>

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Admin Dashboard - Make Your Brand</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* Glassmorphism utilities */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+    .dark-glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-slate-900 text-slate-200 flex flex-col fixed h-full z-20">
+    <!-- Header/Logo -->
+    <div class="h-20 flex items-center px-6 border-b border-slate-800 gap-3">
+      <div class="p-2.5 bg-[#2C5F2D] rounded-xl text-white shadow-lg shadow-[#2C5F2D]/30">
+        <i data-lucide="shield-check" class="h-6 w-6"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight text-white">Make Your Brand</h1>
+        <span class="text-xs text-slate-400 font-semibold tracking-wider uppercase">Master Admin</span>
+      </div>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-4 py-6 space-y-1">
+      <a href="#" onclick="switchTab('overview')" id="nav-overview" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl bg-slate-800 text-white transition-all duration-200">
+        <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+        Overview
+      </a>
+      <a href="#" onclick="switchTab('users')" id="nav-users" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200">
+        <i data-lucide="users" class="h-5 w-5"></i>
+        User Accounts
+      </a>
+      <a href="#" onclick="switchTab('menus')" id="nav-menus" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200">
+        <i data-lucide="menu" class="h-5 w-5"></i>
+        Menu Manager
+      </a>
+      <a href="#" onclick="switchTab('settings')" id="nav-settings" class="flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200">
+        <i data-lucide="settings" class="h-5 w-5"></i>
+        System Settings
+      </a>
+    </nav>
+
+    <!-- User Profile Footer -->
+    <div class="p-4 border-t border-slate-800 flex items-center gap-3">
+      <div class="h-10 w-10 rounded-full bg-[#2C5F2D] flex items-center justify-center text-white font-bold text-sm shadow">
+        MA
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-semibold text-white truncate">Master Administrator</p>
+        <p class="text-xs text-slate-400 truncate">admin@makeyourbrand.com</p>
+      </div>
+      <button class="text-slate-400 hover:text-white">
+        <i data-lucide="log-out" class="h-4 w-4"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 pl-64 min-h-screen flex flex-col">
+    <!-- Topbar -->
+    <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-8 sticky top-0 z-10 shadow-sm">
+      <div class="flex items-center gap-4">
+        <h2 id="page-title" class="text-2xl font-bold text-slate-800">System Overview</h2>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="relative">
+          <i data-lucide="search" class="absolute left-3 top-2.5 h-4 w-4 text-slate-400"></i>
+          <input type="text" placeholder="Search anything..." class="pl-9 pr-4 py-2 border border-slate-200 rounded-full text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#2C5F2D] w-64 transition-all">
+        </div>
+        <button class="p-2 text-slate-400 hover:text-slate-600 relative">
+          <i data-lucide="bell" class="h-5 w-5"></i>
+          <span class="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tab Contents -->
+    <div class="flex-1 p-8">
+      
+      <!-- TAB: OVERVIEW -->
+      <section id="tab-overview" class="space-y-8">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition duration-200 flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Total Accounts</span>
+              <h3 class="text-3xl font-extrabold text-slate-900">142</h3>
+              <span class="text-xs text-green-500 font-medium flex items-center gap-1">
+                <i data-lucide="trending-up" class="h-3 w-3"></i> +12% this month
+              </span>
+            </div>
+            <div class="p-4 bg-blue-50 text-blue-600 rounded-2xl">
+              <i data-lucide="users" class="h-6 w-6"></i>
+            </div>
+          </div>
+          
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition duration-200 flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Active Subscriptions</span>
+              <h3 class="text-3xl font-extrabold text-slate-900">98</h3>
+              <span class="text-xs text-green-500 font-medium flex items-center gap-1">
+                <i data-lucide="trending-up" class="h-3 w-3"></i> +8% this week
+              </span>
+            </div>
+            <div class="p-4 bg-emerald-50 text-emerald-600 rounded-2xl">
+              <i data-lucide="credit-card" class="h-6 w-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition duration-200 flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Expired Tiers</span>
+              <h3 class="text-3xl font-extrabold text-slate-900">44</h3>
+              <span class="text-xs text-slate-400 font-medium">Free trial or expired</span>
+            </div>
+            <div class="p-4 bg-amber-50 text-amber-600 rounded-2xl">
+              <i data-lucide="alert-circle" class="h-6 w-6"></i>
+            </div>
+          </div>
+
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition duration-200 flex items-center justify-between">
+            <div class="space-y-1">
+              <span class="text-xs font-semibold uppercase text-slate-400 tracking-wider">Monthly Revenue</span>
+              <h3 class="text-3xl font-extrabold text-slate-900">₹45,200</h3>
+              <span class="text-xs text-green-500 font-medium flex items-center gap-1">
+                <i data-lucide="trending-up" class="h-3 w-3"></i> +15% vs last month
+              </span>
+            </div>
+            <div class="p-4 bg-indigo-50 text-indigo-600 rounded-2xl">
+              <i data-lucide="indian-rupee" class="h-6 w-6"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activities & Performance -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Recent Signups -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <h4 class="font-bold text-lg text-slate-800">Recent Restaurant Signups</h4>
+              <button onclick="switchTab('users')" class="text-xs font-semibold text-[#2C5F2D] hover:underline">View All</button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center font-bold text-sm">
+                    BD
+                  </div>
+                  <div>
+                    <h5 class="text-sm font-semibold">Biryani Delight</h5>
+                    <p class="text-xs text-slate-400">Owner: Ramesh Kumar • ramesh@delight.com</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">Growth Plan</span>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center font-bold text-sm">
+                    TC
+                  </div>
+                  <div>
+                    <h5 class="text-sm font-semibold">The Cafe Nook</h5>
+                    <p class="text-xs text-slate-400">Owner: Sarah D'souza • sarah@cafenook.com</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Starter Plan</span>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="h-10 w-10 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center font-bold text-sm">
+                    PK
+                  </div>
+                  <div>
+                    <h5 class="text-sm font-semibold">Punjab Kitchen</h5>
+                    <p class="text-xs text-slate-400">Owner: Harpreet Singh • info@punjabkitchen.in</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">Free Trial</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick System Actions -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+            <h4 class="font-bold text-lg text-slate-800">Admin Actions</h4>
+            <div class="grid grid-cols-1 gap-3">
+              <button onclick="switchTab('users')" class="w-full flex items-center gap-3 px-4 py-3 bg-[#2C5F2D]/5 hover:bg-[#2C5F2D]/10 text-[#2C5F2D] rounded-xl text-sm font-semibold transition">
+                <i data-lucide="user-cog" class="h-5 w-5"></i>
+                Manage User Subscriptions
+              </button>
+              <button onclick="switchTab('menus')" class="w-full flex items-center gap-3 px-4 py-3 bg-[#2C5F2D]/5 hover:bg-[#2C5F2D]/10 text-[#2C5F2D] rounded-xl text-sm font-semibold transition">
+                <i data-lucide="menu" class="h-5 w-5"></i>
+                Inspect Restaurant Menus
+              </button>
+              <button onclick="alert('Sending notifications to all users (Simulated)')" class="w-full flex items-center gap-3 px-4 py-3 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-semibold transition">
+                <i data-lucide="megaphone" class="h-5 w-5"></i>
+                Broadcast System Announcement
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: USER ACCOUNTS & SUBSCRIPTIONS -->
+      <section id="tab-users" class="hidden space-y-6">
+        <!-- Filter Controls -->
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-800">User Subscription Management</h3>
+          <div class="flex gap-2">
+            <select id="plan-filter" onchange="filterUsers()" class="px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2C5F2D]">
+              <option value="all">All Plans</option>
+              <option value="standard">Growth (Standard)</option>
+              <option value="basic">Starter (Basic)</option>
+              <option value="free">Free/Expired</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold uppercase text-slate-400 tracking-wider">
+                  <th class="px-6 py-4">Owner & Restaurant</th>
+                  <th class="px-6 py-4">Contact Details</th>
+                  <th class="px-6 py-4">Subscription Status</th>
+                  <th class="px-6 py-4">Plan Expiry</th>
+                  <th class="px-6 py-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Row 1 -->
+                <tr class="user-row" data-plan="standard">
+                  <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-800">Ramesh Kumar</div>
+                    <div class="text-xs text-[#2C5F2D] font-medium">Biryani Delight</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div>ramesh@delight.com</div>
+                    <div class="text-xs text-slate-400">+91 98765 43210</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">Growth (Standard)</span>
+                  </td>
+                  <td class="px-6 py-4 text-slate-600 font-medium">
+                    2026-12-15
+                    <div class="text-xs text-slate-400">(144 days remaining)</div>
+                  </td>
+                  <td class="px-6 py-4 text-right space-x-2">
+                    <button onclick="openSubscriptionModal(' Biryani Delight', 'ramesh@delight.com', 'standard', '2026-12-15')" class="px-3.5 py-1.5 bg-[#2C5F2D] text-white rounded-lg hover:bg-[#234a24] text-xs font-semibold transition">Edit Plan</button>
+                    <button onclick="impersonateRestaurant('Biryani Delight')" class="px-3.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-xs font-semibold transition">Manage Menu</button>
+                  </td>
+                </tr>
+                <!-- Row 2 -->
+                <tr class="user-row" data-plan="basic">
+                  <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-800">Sarah D'souza</div>
+                    <div class="text-xs text-blue-600 font-medium">The Cafe Nook</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div>sarah@cafenook.com</div>
+                    <div class="text-xs text-slate-400">+91 99887 76655</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Starter (Basic)</span>
+                  </td>
+                  <td class="px-6 py-4 text-slate-600 font-medium">
+                    2026-08-10
+                    <div class="text-xs text-slate-400">(17 days remaining)</div>
+                  </td>
+                  <td class="px-6 py-4 text-right space-x-2">
+                    <button onclick="openSubscriptionModal('The Cafe Nook', 'sarah@cafenook.com', 'basic', '2026-08-10')" class="px-3.5 py-1.5 bg-[#2C5F2D] text-white rounded-lg hover:bg-[#234a24] text-xs font-semibold transition">Edit Plan</button>
+                    <button onclick="impersonateRestaurant('The Cafe Nook')" class="px-3.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-xs font-semibold transition">Manage Menu</button>
+                  </td>
+                </tr>
+                <!-- Row 3 -->
+                <tr class="user-row" data-plan="free">
+                  <td class="px-6 py-4">
+                    <div class="font-semibold text-slate-800">Harpreet Singh</div>
+                    <div class="text-xs text-slate-500 font-medium">Punjab Kitchen</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div>info@punjabkitchen.in</div>
+                    <div class="text-xs text-slate-400">+91 98888 77777</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-slate-100 text-slate-600">Expired</span>
+                  </td>
+                  <td class="px-6 py-4 text-slate-400">
+                    2026-06-01
+                    <div class="text-xs text-red-500 font-semibold">(Expired)</div>
+                  </td>
+                  <td class="px-6 py-4 text-right space-x-2">
+                    <button onclick="openSubscriptionModal('Punjab Kitchen', 'info@punjabkitchen.in', 'free', '2026-06-01')" class="px-3.5 py-1.5 bg-[#2C5F2D] text-white rounded-lg hover:bg-[#234a24] text-xs font-semibold transition">Edit Plan</button>
+                    <button onclick="impersonateRestaurant('Punjab Kitchen')" class="px-3.5 py-1.5 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-xs font-semibold transition">Manage Menu</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MENU MANAGER (IMPERSONATED) -->
+      <section id="tab-menus" class="hidden space-y-6">
+        <div id="impersonate-banner" class="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex items-center justify-between text-amber-800">
+          <div class="flex items-center gap-3">
+            <div class="p-2 bg-amber-100 rounded-xl text-amber-800">
+              <i data-lucide="eye" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <p class="text-sm font-semibold">Viewing menu in admin context</p>
+              <p class="text-xs text-amber-700">Currently inspecting menu for: <strong id="impersonated-restaurant-name">Biryani Delight</strong></p>
+            </div>
+          </div>
+          <button onclick="switchTab('users')" class="px-4 py-2 border border-amber-300 hover:bg-amber-100 rounded-xl text-xs font-semibold transition">
+            Switch Restaurant Context
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Categories -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-800">Categories</h4>
+              <button onclick="alert('Add Category (Simulated)')" class="p-1.5 bg-[#2C5F2D]/10 hover:bg-[#2C5F2D]/20 text-[#2C5F2D] rounded-lg">
+                <i data-lucide="plus" class="h-4 w-4"></i>
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 bg-slate-50 border border-slate-100 rounded-xl flex items-center justify-between cursor-pointer hover:bg-slate-100 transition">
+                <span class="font-semibold text-sm">Biryani Specials</span>
+                <i data-lucide="chevron-right" class="h-4 w-4 text-slate-400"></i>
+              </div>
+              <div class="p-3 bg-white border border-slate-100 rounded-xl flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+                <span class="font-semibold text-sm">Starters & Kebabs</span>
+                <i data-lucide="chevron-right" class="h-4 w-4 text-slate-400"></i>
+              </div>
+              <div class="p-3 bg-white border border-slate-100 rounded-xl flex items-center justify-between cursor-pointer hover:bg-slate-50 transition">
+                <span class="font-semibold text-sm">Desserts</span>
+                <i data-lucide="chevron-right" class="h-4 w-4 text-slate-400"></i>
+              </div>
+            </div>
+          </div>
+
+          <!-- Products under Category -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm lg:col-span-2 space-y-4">
+            <div class="flex items-center justify-between">
+              <h4 class="font-bold text-slate-800">Products under Biryani Specials</h4>
+              <button onclick="alert('Add Product (Simulated)')" class="px-3 py-1.5 bg-[#2C5F2D] text-white rounded-lg hover:bg-[#234a24] text-xs font-semibold transition">
+                Add Product
+              </button>
+            </div>
+            <div class="divide-y divide-slate-100">
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center font-semibold text-slate-500 text-xs">
+                    Image
+                  </div>
+                  <div>
+                    <h5 class="text-sm font-semibold flex items-center gap-1.5">
+                      Hyderabadi Chicken Biryani
+                      <span class="h-2 w-2 rounded-full bg-red-500" title="Non-Veg"></span>
+                    </h5>
+                    <p class="text-xs text-slate-400">Fragrant basmati rice layered with spiced chicken</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="font-bold text-slate-700">₹280.00</span>
+                  <div class="space-x-1">
+                    <button onclick="alert('Edit Product (Simulated)')" class="p-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-lg">
+                      <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
+                    </button>
+                    <button onclick="confirm('Delete this product?')" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg">
+                      <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="h-12 w-12 bg-slate-100 rounded-xl flex items-center justify-center font-semibold text-slate-500 text-xs">
+                    Image
+                  </div>
+                  <div>
+                    <h5 class="text-sm font-semibold flex items-center gap-1.5">
+                      Paneer Tikka Biryani
+                      <span class="h-2 w-2 rounded-full bg-green-500" title="Veg"></span>
+                    </h5>
+                    <p class="text-xs text-slate-400">Slow cooked biryani with marinated paneer cubes</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="font-bold text-slate-700">₹240.00</span>
+                  <div class="space-x-1">
+                    <button onclick="alert('Edit Product (Simulated)')" class="p-1.5 bg-slate-50 hover:bg-slate-100 text-slate-600 rounded-lg">
+                      <i data-lucide="edit-3" class="h-3.5 w-3.5"></i>
+                    </button>
+                    <button onclick="confirm('Delete this product?')" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg">
+                      <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SYSTEM SETTINGS -->
+      <section id="tab-settings" class="hidden space-y-6">
+        <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm max-w-2xl space-y-6">
+          <h4 class="font-bold text-lg text-slate-800">Platform Settings</h4>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h5 class="text-sm font-semibold">Enable Global Registration</h5>
+                <p class="text-xs text-slate-400">If disabled, new signups will require admin approval.</p>
+              </div>
+              <input type="checkbox" checked class="h-5 w-5 accent-[#2C5F2D]">
+            </div>
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h5 class="text-sm font-semibold">Free Trial Period (Days)</h5>
+                <p class="text-xs text-slate-400">Number of days for the initial Starter free trial.</p>
+              </div>
+              <input type="number" value="30" class="w-20 px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-slate-50">
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h5 class="text-sm font-semibold">System Maintenance Mode</h5>
+                <p class="text-xs text-slate-400">Locks the client application for regular users.</p>
+              </div>
+              <input type="checkbox" class="h-5 w-5 accent-red-600">
+            </div>
+          </div>
+          <div class="flex justify-end pt-4">
+            <button onclick="alert('Settings Saved')" class="px-5 py-2.5 bg-[#2C5F2D] text-white rounded-xl hover:bg-[#234a24] text-sm font-semibold transition">
+              Save Configuration
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL: EDIT SUBSCRIPTION -->
+  <div id="subscription-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h4 class="font-bold text-lg text-slate-800">Edit Subscription Plan</h4>
+        <button onclick="closeSubscriptionModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <!-- Body -->
+      <form id="edit-plan-form" onsubmit="savePlanChanges(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 tracking-wider mb-1">Restaurant</label>
+          <input type="text" id="modal-rest-name" readonly class="w-full px-4 py-2 border border-slate-200 bg-slate-50 rounded-xl text-sm font-semibold text-slate-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 tracking-wider mb-1">Owner Email</label>
+          <input type="text" id="modal-owner-email" readonly class="w-full px-4 py-2 border border-slate-200 bg-slate-50 rounded-xl text-sm font-semibold text-slate-600 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 tracking-wider mb-1">Select Tier</label>
+          <select id="modal-plan-type" class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2C5F2D]">
+            <option value="free">Free / Expired</option>
+            <option value="basic">Starter (Basic)</option>
+            <option value="standard">Growth (Standard)</option>
+            <option value="pro">Scale (Pro)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-400 tracking-wider mb-1">Expiration Date</label>
+          <input type="date" id="modal-expiry-date" class="w-full px-4 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2C5F2D]">
+        </div>
+        <!-- Actions -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-6">
+          <button type="button" onclick="closeSubscriptionModal()" class="px-4 py-2 border border-slate-200 hover:bg-slate-50 rounded-xl text-sm font-semibold transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 bg-[#2C5F2D] text-white hover:bg-[#234a24] rounded-xl text-sm font-semibold transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Lucide Icons initialization
+    lucide.createIcons();
+
+    // Tab Switching Logic
+    function switchTab(tabId) {
+      // Hide all tabs
+      document.getElementById('tab-overview').classList.add('hidden');
+      document.getElementById('tab-users').classList.add('hidden');
+      document.getElementById('tab-menus').classList.add('hidden');
+      document.getElementById('tab-settings').classList.add('hidden');
+
+      // Show selected tab
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      // Update active nav styling
+      const navIds = ['overview', 'users', 'menus', 'settings'];
+      navIds.forEach(id => {
+        const navEl = document.getElementById('nav-' + id);
+        if (id === tabId) {
+          navEl.className = "flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl bg-slate-800 text-white transition-all duration-200";
+        } else {
+          navEl.className = "flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all duration-200";
+        }
+      });
+
+      // Update Page Title
+      const titles = {
+        'overview': 'System Overview',
+        'users': 'User Accounts & Subscriptions',
+        'menus': 'Restaurant Menu Inspector',
+        'settings': 'Platform Settings'
+      };
+      document.getElementById('page-title').innerText = titles[tabId];
+    }
+
+    // Modal Control
+    function openSubscriptionModal(restaurantName, email, currentPlan, expiry) {
+      document.getElementById('modal-rest-name').value = restaurantName;
+      document.getElementById('modal-owner-email').value = email;
+      document.getElementById('modal-plan-type').value = currentPlan;
+      document.getElementById('modal-expiry-date').value = expiry;
+      
+      document.getElementById('subscription-modal').classList.remove('hidden');
+    }
+
+    function closeSubscriptionModal() {
+      document.getElementById('subscription-modal').classList.add('hidden');
+    }
+
+    function savePlanChanges(e) {
+      e.preventDefault();
+      const restaurant = document.getElementById('modal-rest-name').value;
+      const plan = document.getElementById('modal-plan-type').value;
+      const expiry = document.getElementById('modal-expiry-date').value;
+
+      alert(`Successfully updated subscription for ${restaurant}!\nPlan: ${plan}\nExpiry: ${expiry}`);
+      closeSubscriptionModal();
+      
+      // Update table mock data
+      const rows = document.querySelectorAll('.user-row');
+      rows.forEach(row => {
+        const rowRestName = row.querySelector('.text-xs.font-medium').innerText;
+        if (rowRestName.trim() === restaurant.trim()) {
+          // Update status badge
+          const statusCell = row.querySelector('td:nth-child(3)');
+          const expiryCell = row.querySelector('td:nth-child(4)');
+          
+          let planText = "Expired";
+          let badgeClass = "bg-slate-100 text-slate-600";
+          if (plan === 'standard') {
+            planText = "Growth (Standard)";
+            badgeClass = "bg-emerald-100 text-emerald-800";
+          } else if (plan === 'basic') {
+            planText = "Starter (Basic)";
+            badgeClass = "bg-blue-100 text-blue-800";
+          } else if (plan === 'pro') {
+            planText = "Scale (Pro)";
+            badgeClass = "bg-purple-100 text-purple-800";
+          }
+          
+          statusCell.innerHTML = `<span class="px-2.5 py-1 text-xs font-semibold rounded-full ${badgeClass}">${planText}</span>`;
+          expiryCell.innerHTML = `${expiry} <div class="text-xs text-slate-400 font-semibold">(Updated)</div>`;
+          row.setAttribute('data-plan', plan === 'free' ? 'free' : plan);
+        }
+      });
+    }
+
+    // Filter Users table
+    function filterUsers() {
+      const filterValue = document.getElementById('plan-filter').value;
+      const rows = document.querySelectorAll('.user-row');
+      rows.forEach(row => {
+        const rowPlan = row.getAttribute('data-plan');
+        if (filterValue === 'all' || rowPlan === filterValue) {
+          row.classList.remove('hidden');
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+    }
+
+    // Impersonation
+    function impersonateRestaurant(restaurantName) {
+      document.getElementById('impersonated-restaurant-name').innerText = restaurantName;
+      switchTab('menus');
+    }
+  </script>
+</body>
+</html>

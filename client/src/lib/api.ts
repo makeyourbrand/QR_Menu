@@ -541,3 +541,52 @@ export async function getAnalyticsData(
   };
 }
 
+// Admin API
+export interface UserProfile {
+  id: string;
+  email: string;
+  full_name: string | null;
+  is_admin: boolean;
+  created_at: string;
+}
+
+export async function getAllRestaurants(): Promise<Restaurant[]> {
+  const { data, error } = await supabase
+    .from('restaurants')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function getAllProfiles(): Promise<UserProfile[]> {
+  const { data, error } = await (supabase as any)
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data as UserProfile[];
+}
+
+export async function updateRestaurantSubscription(
+  restaurantId: string,
+  planType: string,
+  planEndDate: string | null,
+  lastPaymentAmount: number | null
+): Promise<Restaurant> {
+  const { data, error } = await supabase
+    .from('restaurants')
+    .update({
+      plan_type: planType,
+      plan_end_date: planEndDate,
+      last_payment_amount: lastPaymentAmount,
+      plan_start_date: new Date().toISOString()
+    })
+    .eq('id', restaurantId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+

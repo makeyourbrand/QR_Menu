@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import {
@@ -45,6 +46,14 @@ const staggerContainer = {
 
 export default function LandingPage() {
   const [, setLocation] = useLocation();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    // If the user is logged in and the URL hash contains auth tokens, redirect to dashboard
+    if (user && (window.location.hash.includes("access_token") || window.location.hash.includes("id_token"))) {
+      setLocation("/dashboard");
+    }
+  }, [user, setLocation]);
 
   // ROI Calculator states
   const [dailyOrders, setDailyOrders] = useState(50);

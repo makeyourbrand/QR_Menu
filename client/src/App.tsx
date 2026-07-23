@@ -28,6 +28,8 @@ import PrivacyPage from "@/pages/privacy";
 import FeaturesPage from "./pages/features";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
+import AdminRouteGuard from "@/components/admin-route-guard";
+import AdminPage from "@/pages/admin";
 
 // Protected route wrapper
 function ProtectedRoute({
@@ -74,6 +76,9 @@ function Router() {
       {/* Protected Dashboard Routes */}
       <Route path="/dashboard">
         <ProtectedRoute component={Dashboard} />
+      </Route>
+      <Route path="/dashboard/admin">
+        <AdminRouteGuard component={AdminPage} />
       </Route>
       <Route path="/dashboard/menu">
         <ProtectedRoute component={MenuManagement} />
