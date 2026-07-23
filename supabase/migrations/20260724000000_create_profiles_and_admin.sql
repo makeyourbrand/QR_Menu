@@ -63,49 +63,68 @@ SELECT
 FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
--- 4. RLS Policies for profiles table
+-- 4. Create is_admin() security definer function to avoid RLS recursion
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean AS $$
+BEGIN
+  RETURN EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND is_admin = true
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 5. RLS Policies for profiles table
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
 CREATE POLICY "Users can view own profile" ON public.profiles
   FOR SELECT TO authenticated
   USING (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile" ON public.profiles
   FOR UPDATE TO authenticated
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
 
+DROP POLICY IF EXISTS "Admins can manage all profiles" ON public.profiles;
 CREATE POLICY "Admins can manage all profiles" ON public.profiles
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
--- 5. RLS Policies for Admin bypass on other tables (Additive)
+-- 6. RLS Policies for Admin bypass on other tables (Additive)
 
 -- Restaurants admin policy
+DROP POLICY IF EXISTS "Admins can manage all restaurants" ON public.restaurants;
 CREATE POLICY "Admins can manage all restaurants" ON public.restaurants
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- Categories admin policy
+DROP POLICY IF EXISTS "Admins can manage all categories" ON public.categories;
 CREATE POLICY "Admins can manage all categories" ON public.categories
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- Products admin policy
+DROP POLICY IF EXISTS "Admins can manage all products" ON public.products;
 CREATE POLICY "Admins can manage all products" ON public.products
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- Orders admin policy
+DROP POLICY IF EXISTS "Admins can manage all orders" ON public.orders;
 CREATE POLICY "Admins can manage all orders" ON public.orders
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
 
 -- Order Items admin policy
+DROP POLICY IF EXISTS "Admins can manage all order items" ON public.order_items;
 CREATE POLICY "Admins can manage all order items" ON public.order_items
   FOR ALL TO authenticated
-  USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true))
-  WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid() AND is_admin = true));
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());

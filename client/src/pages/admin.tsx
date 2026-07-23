@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
   CardContent,
@@ -45,10 +46,11 @@ import {
   CreditCard,
   AlertCircle,
   IndianRupee,
-  Shield,
   Eye,
   Settings,
   Lock,
+  Megaphone,
+  TrendingUp,
 } from "lucide-react";
 
 export default function AdminPage() {
@@ -162,7 +164,7 @@ export default function AdminPage() {
 
     setVerifyingPassword(true);
     try {
-      // 1. Verify admin password by re-signing in with Supabase Auth
+      // 1. Verify admin password by re-signing in with Supabase Auth (using admin's own email)
       await api.signIn(user?.email || "", adminPassword);
 
       // 2. Perform the update
@@ -241,6 +243,11 @@ export default function AdminPage() {
   const expiredSubsCount = restaurants.length - activeSubsCount;
   const totalRevenue = restaurants.reduce((sum, r) => sum + (r.last_payment_amount || 0), 0);
 
+  // Recent Signups (sorted by creation date descending)
+  const recentSignups = [...profiles]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 3);
+
   const loading = loadingProfiles || loadingRestaurants;
 
   return (
@@ -248,242 +255,373 @@ export default function AdminPage() {
       title="Master Admin Panel"
       description="Manage customer accounts, update subscription terms, and audit restaurant configurations."
     >
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card className="bg-stone-50 border-stone-200">
-          <CardContent className="pt-6 flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Users</span>
-              <h3 className="text-3xl font-bold text-stone-900">{profiles.length}</h3>
-            </div>
-            <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
-              <Users className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="bg-stone-100 p-1 rounded-xl">
+          <TabsTrigger value="overview" className="rounded-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-sm">Overview</TabsTrigger>
+          <TabsTrigger value="users" className="rounded-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-sm">User Accounts</TabsTrigger>
+          <TabsTrigger value="settings" className="rounded-lg font-semibold data-[state=active]:bg-white data-[state=active]:shadow-sm">System Settings</TabsTrigger>
+        </TabsList>
 
-        <Card className="bg-stone-50 border-stone-200">
-          <CardContent className="pt-6 flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Active Plans</span>
-              <h3 className="text-3xl font-bold text-stone-900">{activeSubsCount}</h3>
-            </div>
-            <div className="p-3 bg-green-50 text-green-600 rounded-xl">
-              <CreditCard className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
+        {/* TAB 1: OVERVIEW */}
+        <TabsContent value="overview" className="space-y-6">
+          {/* Metrics Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="bg-white border-stone-200 shadow-sm">
+              <CardContent className="pt-6 flex items-center justify-between">
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Users</span>
+                  <h3 className="text-3xl font-bold text-stone-900">{profiles.length}</h3>
+                  <div className="text-[10px] text-green-500 font-medium flex items-center gap-0.5">
+                    <TrendingUp className="h-3 w-3" /> Growth active
+                  </div>
+                </div>
+                <div className="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                  <Users className="h-6 w-6" />
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-stone-50 border-stone-200">
-          <CardContent className="pt-6 flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Expired Tiers</span>
-              <h3 className="text-3xl font-bold text-stone-900">{expiredSubsCount}</h3>
-            </div>
-            <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
-              <AlertCircle className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
+            <Card className="bg-white border-stone-200 shadow-sm">
+              <CardContent className="pt-6 flex items-center justify-between">
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Active Plans</span>
+                  <h3 className="text-3xl font-bold text-stone-900">{activeSubsCount}</h3>
+                  <div className="text-[10px] text-stone-400 font-medium">Starter / Growth tiers</div>
+                </div>
+                <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                  <CreditCard className="h-6 w-6" />
+                </div>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-stone-50 border-stone-200">
-          <CardContent className="pt-6 flex items-center justify-between">
-            <div className="space-y-1">
-              <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Sales Logged</span>
-              <h3 className="text-3xl font-bold text-stone-900">₹{totalRevenue.toLocaleString()}</h3>
-            </div>
-            <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
-              <IndianRupee className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            <Card className="bg-white border-stone-200 shadow-sm">
+              <CardContent className="pt-6 flex items-center justify-between">
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Expired Tiers</span>
+                  <h3 className="text-3xl font-bold text-stone-900">{expiredSubsCount}</h3>
+                  <div className="text-[10px] text-amber-500 font-medium">Requires renewal</div>
+                </div>
+                <div className="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                  <AlertCircle className="h-6 w-6" />
+                </div>
+              </CardContent>
+            </Card>
 
-      {/* Main Panel Content */}
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
-            <Input
-              placeholder="Search email, name or brand..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-xl"
-            />
+            <Card className="bg-white border-stone-200 shadow-sm">
+              <CardContent className="pt-6 flex items-center justify-between">
+                <div className="space-y-1">
+                  <span className="text-xs font-semibold text-stone-400 uppercase tracking-wider">Total Sales</span>
+                  <h3 className="text-3xl font-bold text-stone-900">₹{totalRevenue.toLocaleString()}</h3>
+                  <div className="text-[10px] text-stone-400 font-medium">Logged subscriptions</div>
+                </div>
+                <div className="p-3 bg-purple-50 text-purple-600 rounded-xl">
+                  <IndianRupee className="h-6 w-6" />
+                </div>
+              </CardContent>
+            </Card>
           </div>
-          <div className="flex gap-2 w-full sm:w-auto">
-            <Select value={planFilter} onValueChange={setPlanFilter}>
-              <SelectTrigger className="w-full sm:w-48 bg-stone-50 border-stone-200 rounded-xl">
-                <SelectValue placeholder="All Tiers" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Subscriptions</SelectItem>
-                <SelectItem value="basic">Starter (Basic)</SelectItem>
-                <SelectItem value="standard">Growth (Standard)</SelectItem>
-                <SelectItem value="pro">Scale (Pro)</SelectItem>
-                <SelectItem value="free">Free / Expired</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
 
-        {/* Users Table */}
-        <Card className="border-stone-200 overflow-hidden shadow-sm">
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="flex items-center justify-center p-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2C5F2D]"></div>
-              </div>
-            ) : filteredProfiles.length === 0 ? (
-              <div className="text-center p-12 text-stone-500">
-                No accounts found matching search filters.
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-stone-50 hover:bg-stone-50">
-                    <TableHead>Owner & Restaurant</TableHead>
-                    <TableHead>Contact Details</TableHead>
-                    <TableHead>Subscription Tier</TableHead>
-                    <TableHead>Expiration Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredProfiles.map((profile) => {
-                    const restaurant = restaurants.find((r) => r.owner_id === profile.id);
-                    const daysRemaining = getDaysRemaining(restaurant?.plan_end_date || null);
-                    const active = isPlanActive(restaurant?.plan_type || null, restaurant?.plan_end_date || null);
-
-                    return (
-                      <TableRow key={profile.id} className="hover:bg-stone-50/50">
-                        <TableCell>
-                          <div className="font-semibold text-stone-900">
-                            {profile.full_name || "Unnamed User"}
-                          </div>
-                          <div className="text-xs font-semibold text-[#2C5F2D] mt-0.5">
-                            {restaurant?.name || "No Restaurant Profile"}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-stone-700">{profile.email}</div>
-                          <div className="text-xs text-stone-400">ID: {profile.id}</div>
-                        </TableCell>
-                        <TableCell>
-                          {restaurant ? (
-                            <Badge
-                              variant="outline"
-                              className={
-                                active
-                                  ? restaurant.plan_type === "standard" || restaurant.plan_type === "pro"
-                                    ? "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
-                                    : "bg-green-50 text-green-700 border-green-200 font-semibold"
-                                  : "bg-stone-100 text-stone-600 border-stone-200"
-                              }
-                            >
-                              {active
-                                ? restaurant.plan_type === "standard"
-                                  ? "Growth (Standard)"
-                                  : restaurant.plan_type === "pro"
-                                  ? "Scale (Pro)"
-                                  : "Starter (Basic)"
-                                : "Expired / Free"}
-                            </Badge>
-                          ) : (
-                            <span className="text-stone-400 text-xs">No profile</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-stone-700">
-                          {restaurant?.plan_end_date ? (
-                            <div>
-                              <span className="font-medium">
-                                {new Date(restaurant.plan_end_date).toLocaleDateString()}
-                              </span>
-                              {active ? (
-                                <div className="text-xs text-stone-400">
-                                  ({daysRemaining} days remaining)
-                                </div>
-                              ) : (
-                                <div className="text-xs text-red-500 font-semibold">
-                                  Expired
-                                </div>
-                              )}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent Signups */}
+            <Card className="lg:col-span-2 border-stone-200 shadow-sm">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg">Recent Signups</CardTitle>
+                  <CardDescription>Latest users registered on the platform</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {loading ? (
+                  <div className="flex items-center justify-center p-6">
+                    <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#2C5F2D]"></div>
+                  </div>
+                ) : recentSignups.length === 0 ? (
+                  <p className="text-stone-500 text-sm py-4">No users registered yet.</p>
+                ) : (
+                  <div className="divide-y divide-stone-100">
+                    {recentSignups.map((signup) => {
+                      const rest = restaurants.find((r) => r.owner_id === signup.id);
+                      const isAc = isPlanActive(rest?.plan_type || null, rest?.plan_end_date || null);
+                      return (
+                        <div key={signup.id} className="py-3 flex items-center justify-between first:pt-0 last:pb-0">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 bg-stone-100 text-stone-600 rounded-full flex items-center justify-center font-bold text-sm">
+                              {signup.full_name ? signup.full_name.substring(0, 2).toUpperCase() : "U"}
                             </div>
-                          ) : (
-                            <span className="text-stone-400">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right space-x-1.5">
-                          {restaurant && (
-                            <>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleEditClick(profile, restaurant)}
-                                className="h-8 text-xs font-semibold rounded-lg bg-white border-stone-200 hover:bg-stone-50"
-                              >
-                                Edit Plan
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => handleImpersonate(restaurant.id, restaurant.name)}
-                                className="h-8 text-xs font-semibold rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
-                              >
-                                <Eye className="h-3 w-3 mr-1" /> Inspect Menu
-                              </Button>
-                            </>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                            <div>
+                              <h5 className="text-sm font-semibold text-stone-900">
+                                {rest?.name || "No Restaurant Profile"}
+                              </h5>
+                              <p className="text-xs text-stone-400">
+                                Owner: {signup.full_name || "Unnamed Owner"} • {signup.email}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge
+                            className={
+                              isAc
+                                ? rest?.plan_type === "standard" || rest?.plan_type === "pro"
+                                  ? "bg-purple-50 hover:bg-purple-50 text-purple-700 border-purple-200"
+                                  : "bg-green-50 hover:bg-green-50 text-green-700 border-green-200"
+                                : "bg-stone-100 hover:bg-stone-100 text-stone-600 border-stone-200"
+                            }
+                          >
+                            {isAc
+                              ? rest?.plan_type === "standard"
+                                ? "Growth"
+                                : rest?.plan_type === "pro"
+                                ? "Scale"
+                                : "Starter"
+                              : "Expired"}
+                          </Badge>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-        {/* Global Platform configuration card */}
-        <Card className="border-stone-200 shadow-sm max-w-2xl">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Settings className="h-5 w-5 text-[#2C5F2D]" />
-              Platform Defaults
-            </CardTitle>
-            <CardDescription>
-              Configure default settings applied to new client restaurant accounts.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between py-2 border-b">
-              <div>
-                <Label className="font-semibold">Free Trial Period (Days)</Label>
-                <p className="text-xs text-stone-400">Length of the Starter Plan trial on account creation.</p>
-              </div>
+            {/* Quick Admin Actions */}
+            <Card className="border-stone-200 shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg">Quick Admin Actions</CardTitle>
+                <CardDescription>System control shortcuts</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 bg-[#2C5F2D]/5 hover:bg-[#2C5F2D]/10 text-[#2C5F2D] border-none rounded-xl h-12 font-semibold"
+                  onClick={() => {
+                    const tabTriggers = document.querySelectorAll('button[role="tab"]');
+                    const usersTab = tabTriggers[1] as HTMLElement;
+                    usersTab?.click();
+                  }}
+                >
+                  <Users className="h-5 w-5" />
+                  Manage User Subscriptions
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 bg-[#2C5F2D]/5 hover:bg-[#2C5F2D]/10 text-[#2C5F2D] border-none rounded-xl h-12 font-semibold"
+                  onClick={() => {
+                    const tabTriggers = document.querySelectorAll('button[role="tab"]');
+                    const usersTab = tabTriggers[1] as HTMLElement;
+                    usersTab?.click();
+                    toast({
+                      title: "Audit Context",
+                      description: "Select 'Inspect Menu' in the accounts table below.",
+                    });
+                  }}
+                >
+                  <Eye className="h-5 w-5" />
+                  Inspect Restaurant Menus
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start gap-3 bg-red-50 hover:bg-red-100 text-red-600 border-none rounded-xl h-12 font-semibold"
+                  onClick={() =>
+                    toast({
+                      title: "Broadcast Announcement",
+                      description: "Broadcast announcements feature is simulated.",
+                    })
+                  }
+                >
+                  <Megaphone className="h-5 w-5" />
+                  Broadcast Announcement
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: USER ACCOUNTS & SUBSCRIPTIONS */}
+        <TabsContent value="users" className="space-y-6">
+          <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
               <Input
-                type="number"
-                value={trialDays}
-                onChange={(e) => setTrialDays(parseInt(e.target.value, 10))}
-                className="w-20 bg-stone-50 border-stone-200 rounded-lg"
+                placeholder="Search email, name or brand..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-xl"
               />
             </div>
-            <div className="flex justify-end pt-2">
-              <Button
-                onClick={() =>
-                  toast({
-                    title: "Settings Saved",
-                    description: "Global system defaults have been updated.",
-                  })
-                }
-                className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl font-semibold"
-              >
-                Save Config
-              </Button>
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Select value={planFilter} onValueChange={setPlanFilter}>
+                <SelectTrigger className="w-full sm:w-48 bg-stone-50 border-stone-200 rounded-xl">
+                  <SelectValue placeholder="All Tiers" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Subscriptions</SelectItem>
+                  <SelectItem value="basic">Starter (Basic)</SelectItem>
+                  <SelectItem value="standard">Growth (Standard)</SelectItem>
+                  <SelectItem value="pro">Scale (Pro)</SelectItem>
+                  <SelectItem value="free">Free / Expired</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+
+          <Card className="border-stone-200 overflow-hidden shadow-sm">
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="flex items-center justify-center p-12">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2C5F2D]"></div>
+                </div>
+              ) : filteredProfiles.length === 0 ? (
+                <div className="text-center p-12 text-stone-500">
+                  No accounts found matching search filters.
+                </div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-stone-50 hover:bg-stone-50">
+                      <TableHead>Owner & Restaurant</TableHead>
+                      <TableHead>Contact Details</TableHead>
+                      <TableHead>Subscription Tier</TableHead>
+                      <TableHead>Expiration Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredProfiles.map((profile) => {
+                      const restaurant = restaurants.find((r) => r.owner_id === profile.id);
+                      const daysRemaining = getDaysRemaining(restaurant?.plan_end_date || null);
+                      const active = isPlanActive(restaurant?.plan_type || null, restaurant?.plan_end_date || null);
+
+                      return (
+                        <TableRow key={profile.id} className="hover:bg-stone-50/50">
+                          <TableCell>
+                            <div className="font-semibold text-stone-900">
+                              {profile.full_name || "Unnamed User"}
+                            </div>
+                            <div className="text-xs font-semibold text-[#2C5F2D] mt-0.5">
+                              {restaurant?.name || "No Restaurant Profile"}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-stone-700">{profile.email}</div>
+                            <div className="text-xs text-stone-400">ID: {profile.id}</div>
+                          </TableCell>
+                          <TableCell>
+                            {restaurant ? (
+                              <Badge
+                                variant="outline"
+                                className={
+                                  active
+                                    ? restaurant.plan_type === "standard" || restaurant.plan_type === "pro"
+                                      ? "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
+                                      : "bg-green-50 text-green-700 border-green-200 font-semibold"
+                                    : "bg-stone-100 text-stone-600 border-stone-200"
+                                }
+                              >
+                                {active
+                                  ? restaurant.plan_type === "standard"
+                                    ? "Growth (Standard)"
+                                    : restaurant.plan_type === "pro"
+                                    ? "Scale (Pro)"
+                                    : "Starter (Basic)"
+                                  : "Expired / Free"}
+                              </Badge>
+                            ) : (
+                              <span className="text-stone-400 text-xs">No profile</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-stone-700">
+                            {restaurant?.plan_end_date ? (
+                              <div>
+                                <span className="font-medium">
+                                  {new Date(restaurant.plan_end_date).toLocaleDateString()}
+                                </span>
+                                {active ? (
+                                  <div className="text-xs text-stone-400">
+                                    ({daysRemaining} days remaining)
+                                  </div>
+                                ) : (
+                                  <div className="text-xs text-red-500 font-semibold">
+                                    Expired
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-stone-400">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right space-x-1.5 whitespace-nowrap">
+                            {restaurant && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleEditClick(profile, restaurant)}
+                                  className="h-8 text-xs font-semibold rounded-lg bg-white border-stone-200 hover:bg-stone-50"
+                                >
+                                  Edit Plan
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => handleImpersonate(restaurant.id, restaurant.name)}
+                                  className="h-8 text-xs font-semibold rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
+                                >
+                                  <Eye className="h-3 w-3 mr-1" /> Inspect Menu
+                                </Button>
+                              </>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* TAB 3: SYSTEM SETTINGS */}
+        <TabsContent value="settings" className="space-y-6">
+          <Card className="border-stone-200 shadow-sm max-w-2xl">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Settings className="h-5 w-5 text-[#2C5F2D]" />
+                Platform Defaults
+              </CardTitle>
+              <CardDescription>
+                Configure default settings applied to new client restaurant accounts.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between py-2 border-b">
+                <div>
+                  <Label className="font-semibold">Free Trial Period (Days)</Label>
+                  <p className="text-xs text-stone-400">Length of the Starter Plan trial on account creation.</p>
+                </div>
+                <Input
+                  type="number"
+                  value={trialDays}
+                  onChange={(e) => setTrialDays(parseInt(e.target.value, 10))}
+                  className="w-20 bg-stone-50 border-stone-200 rounded-lg text-right"
+                />
+              </div>
+              <div className="flex justify-end pt-2">
+                <Button
+                  onClick={() =>
+                    toast({
+                      title: "Settings Saved",
+                      description: "Global system defaults have been updated.",
+                    })
+                  }
+                  className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl font-semibold"
+                >
+                  Save Config
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* DIALOG: EDIT SUBSCRIPTION PLAN */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
