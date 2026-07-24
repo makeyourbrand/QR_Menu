@@ -8,14 +8,47 @@ import { AddToCartButton } from "./AddToCartButton";
 import { useState } from "react";
 
 interface ProductCardProps {
-  product: Product;
-  onClick: () => void;
+  product: Product & {
+    hasOptions?: boolean;
+    variants?: Product[];
+  };
+  onClick: (variant: Product) => void;
   canOrder?: boolean;
+  categoryName?: string;
 }
 
-// Product Card Component - Swiggy/Zomato Style Horizontal Layout
-export function ProductCard({ product, onClick, canOrder = false }: ProductCardProps) {
+// Product Card Component - Swiggy/Zomato Style Premium Horizontal Layout
+export function ProductCard({ product, onClick, canOrder = false, categoryName = "" }: ProductCardProps) {
   const [isFavorited, setIsFavorited] = useState(false);
+
+  const isBeverage = categoryName ? (
+    categoryName.toLowerCase().includes("beverage") ||
+    categoryName.toLowerCase().includes("drink") ||
+    categoryName.toLowerCase().includes("juice") ||
+    categoryName.toLowerCase().includes("tea") ||
+    categoryName.toLowerCase().includes("coffee") ||
+    categoryName.toLowerCase().includes("shake") ||
+    categoryName.toLowerCase().includes("soda")
+  ) : false;
+
+  const [selectedVariant, setSelectedVariant] = useState<Product>(() => {
+    if (product.variants && product.variants.length > 0) {
+      return product.variants.find((v) => v.is_available) || product.variants[0];
+    }
+    return product;
+  });
+
+  useEffect(() => {
+    if (product.variants && product.variants.length > 0) {
+      const defaultVariant = product.variants.find((v) => v.is_available) || product.variants[0];
+      setSelectedVariant((prev) => {
+        const currentInNew = product.variants!.find((v) => v.id === prev.id);
+        return currentInNew || defaultVariant;
+      });
+    } else {
+      setSelectedVariant(product);
+    }
+  }, [product, product.variants]);
 
   const handleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -46,18 +79,18 @@ export function ProductCard({ product, onClick, canOrder = false }: ProductCardP
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      className={`flex gap-3 py-4 cursor-pointer border-b border-gray-100 last:border-b-0 ${
-        !product.is_available ? "opacity-60 grayscale" : ""
+      onClick={() => onClick(selectedVariant)}
+      className={`bg-white rounded-2xl border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.03)] p-3.5 mb-4 flex gap-4 cursor-pointer relative transition-all hover:shadow-[0_4px_12px_rgba(0,0,0,0.05)] ${
+        !selectedVariant.is_available ? "opacity-60 grayscale" : ""
       }`}
     >
-      {/* Image on Left with Veg Indicator overlay */}
-      {product.image_url && (
+      {/* Left side: Image */}
+      {selectedVariant.image_url && (
         <div className="relative flex-shrink-0">
-          <div className="h-[120px] w-[140px] rounded-xl overflow-hidden bg-gray-100">
+          <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl overflow-hidden bg-gray-50 border border-gray-100">
             <img
-              src={getOptimizedImageUrl(product.image_url, {
-                width: 280,
+              src={getOptimizedImageUrl(selectedVariant.image_url, {
+                width: 240,
                 height: 240,
               })}
               alt={product.name}
@@ -65,85 +98,123 @@ export function ProductCard({ product, onClick, canOrder = false }: ProductCardP
               loading="lazy"
             />
           </div>
-          {/* Veg/NonVeg indicator on image - bottom left */}
-          <div className="absolute bottom-2 left-2 bg-white rounded-sm p-0.5 shadow-sm">
-            <VegIndicator isVeg={product.is_veg} />
-          </div>
-          {/* Popular tag */}
+          {/* Popular tag on image */}
           {parseFloat(rating) >= 4.5 && (
-            <div className="absolute top-2 left-2">
-              <span className="bg-gradient-to-r from-orange-500 to-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
-                Popular
+            <div className="absolute -top-1.5 -left-1.5 z-10">
+              <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
+                ★ Popular
               </span>
             </div>
           )}
         </div>
       )}
 
-      {/* Content on Right */}
-      <div className="flex-1 flex flex-col justify-between min-w-0 py-0.5">
-        {/* Title Row with Heart */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-[15px] text-gray-900 line-clamp-1 leading-tight">
+      {/* Right side: Details */}
+      <div className="flex-1 flex flex-col justify-between min-w-0">
+        <div>
+          {/* Title Row with Veg Indicator */}
+          <div className="flex items-center gap-2 mb-1">
+            <VegIndicator isVeg={selectedVariant.is_veg} isBeverage={isBeverage} />
+            <h3 className="font-bold text-[15px] sm:text-base text-gray-900 truncate leading-tight">
               {product.name}
             </h3>
           </div>
-          <button
-            onClick={handleFavorite}
-            className="flex-shrink-0 p-0.5 transition-colors"
-          >
-            <Heart
-              className={`h-5 w-5 transition-all ${
-                isFavorited
-                  ? "fill-red-500 text-red-500"
-                  : "text-gray-300 hover:text-gray-400"
-              }`}
-            />
-          </button>
+
+          {/* Price */}
+          <p className="font-bold text-[13px] sm:text-sm mb-1" style={{ color: 'var(--theme-primary, #1B5E20)' }}>
+            ₹{Number(selectedVariant.price).toFixed(0)}
+          </p>
+
+          {/* Description */}
+          <p className="text-[11px] sm:text-xs text-gray-400 line-clamp-2 leading-relaxed mb-2.5">
+            {selectedVariant.description || "Freshly prepared delicious item."}
+          </p>
         </div>
 
-        {/* Description */}
-        <p className="text-xs text-gray-400 line-clamp-2 leading-relaxed mt-1">
-          {product.description}
-        </p>
+        {/* Options Selector (Veg/Non-Veg or Hot/Cold) */}
+        {product.variants && product.variants.length > 1 && (
+          <div className="flex flex-wrap gap-1.5 mb-3" onClick={(e) => e.stopPropagation()}>
+            {product.variants.map((v) => {
+              const isVegOption = v.is_veg;
+              const label = isBeverage
+                ? (isVegOption ? "Cold" : "Hot")
+                : (isVegOption ? "Veg" : "Non-Veg");
+              const icon = isBeverage
+                ? (isVegOption ? "❄️" : "☕")
+                : (isVegOption ? "🟢" : "🔴");
+              
+              const isSelected = selectedVariant.id === v.id;
+              
+              return (
+                <button
+                  key={v.id}
+                  onClick={() => setSelectedVariant(v)}
+                  className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border transition-all flex items-center gap-1 ${
+                    isSelected
+                      ? "border-emerald-600 text-emerald-800 bg-emerald-50"
+                      : "border-gray-200 text-gray-400 bg-white hover:bg-gray-55"
+                  }`}
+                  style={isSelected ? {
+                    borderColor: 'var(--theme-primary, #2C5F2D)',
+                    color: 'var(--theme-primary, #2C5F2D)',
+                    backgroundColor: 'rgba(44, 95, 45, 0.08)'
+                  } : undefined}
+                >
+                  <span>{icon}</span>
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Rating Row */}
-        <div className="flex items-center gap-1.5 mt-2">
-          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-          <span className="text-xs font-semibold text-gray-700">{rating}</span>
-          <span className="text-xs text-gray-400">({reviewCount})</span>
-          <span className="text-gray-300 mx-1">·</span>
-          <span className="font-bold text-sm text-gray-900">
-            ₹{Number(product.price).toFixed(0)}
-          </span>
-        </div>
+        {/* Bottom row: Rating, Favorite, and ADD button */}
+        <div className="flex justify-between items-center mt-auto pt-1">
+          {/* Rating */}
+          <div className="flex items-center gap-1 text-[11px] text-gray-400">
+            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+            <span className="font-bold text-gray-600">{rating}</span>
+            <span>({reviewCount})</span>
+          </div>
 
-        {/* Add Button Row */}
-        <div className="flex justify-end items-center mt-2">
-          {!product.is_available ? (
-            <Badge variant="destructive" className="text-xs">
-              Sold Out
-            </Badge>
-          ) : canOrder ? (
-            <AddToCartButton product={product} />
-          ) : null}
+          <div className="flex items-center gap-3">
+            {/* Favorite button */}
+            <button
+              onClick={handleFavorite}
+              className="p-1 hover:bg-gray-50 rounded-full transition-colors"
+            >
+              <Heart
+                className={`h-4.5 w-4.5 transition-all ${
+                  isFavorited
+                    ? "fill-red-500 text-red-500"
+                    : "text-gray-300 hover:text-gray-400"
+                }`}
+              />
+            </button>
+
+            {/* Add Button container */}
+            <div className="flex justify-end items-center h-8">
+              {!selectedVariant.is_available ? (
+                <span className="text-[10px] font-bold text-red-500 bg-red-50 px-2.5 py-1 rounded-xl border border-red-200 uppercase tracking-wider">
+                  Sold Out
+                </span>
+              ) : canOrder ? (
+                <AddToCartButton product={selectedVariant} />
+              ) : (
+                <div
+                  className="flex items-center justify-center px-4 py-1 rounded-xl font-bold text-xs border-2 bg-white transition-all shadow-sm"
+                  style={{
+                    borderColor: 'var(--theme-primary, #2C5F2D)',
+                    color: 'var(--theme-primary, #2C5F2D)',
+                  }}
+                >
+                  + ADD
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
-
-      {/* If no image — show veg indicator inline */}
-      {!product.image_url && (
-        <div className="flex flex-col justify-between items-end py-1">
-          <button onClick={handleFavorite} className="p-0.5">
-            <Heart
-              className={`h-5 w-5 ${
-                isFavorited ? "fill-red-500 text-red-500" : "text-gray-300"
-              }`}
-            />
-          </button>
-          <VegIndicator isVeg={product.is_veg} />
-        </div>
-      )}
     </motion.div>
   );
 }
@@ -156,7 +227,7 @@ export function CompactProductCard({
 }: ProductCardProps) {
   return (
     <div
-      onClick={onClick}
+      onClick={() => onClick(product)}
       className="flex-shrink-0 w-[140px] cursor-pointer group"
     >
       {product.image_url && (

@@ -56,18 +56,17 @@ export function AddToCartButton({ product }: { product: Product }) {
     );
   }
 
-  // Outlined "+ Add" button using theme primary color
+  // Outlined "+ ADD" button using theme primary color
   return (
     <button
       onClick={handleAdd}
-      className="flex items-center gap-1 px-5 py-1.5 rounded-lg font-bold text-sm border-2 bg-white transition-all active:scale-95 shadow-sm"
+      className="flex items-center justify-center px-4 py-1 rounded-xl font-bold text-xs border-2 bg-white transition-all active:scale-95 shadow-sm"
       style={{
         borderColor: 'var(--theme-primary, #2C5F2D)',
         color: 'var(--theme-primary, #2C5F2D)',
       }}
     >
-      <span className="text-base leading-none">+</span>
-      <span>Add</span>
+      + ADD
     </button>
   );
 }

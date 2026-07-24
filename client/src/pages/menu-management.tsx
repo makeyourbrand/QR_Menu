@@ -59,6 +59,11 @@ const PREDEFINED_CATEGORIES = [
   "Chef's Specials",
 ];
 
+function AdminOrSubscriptionGuard({ isAdmin, children }: { isAdmin: boolean; children: React.ReactNode }) {
+  if (isAdmin) return <>{children}</>;
+  return <SubscriptionGuard>{children}</SubscriptionGuard>;
+}
+
 export default function MenuManagement() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -517,12 +522,8 @@ export default function MenuManagement() {
     );
   }
 
-  const GuardWrapper = isAdmin
-    ? ({ children }: { children: React.ReactNode }) => <>{children}</>
-    : SubscriptionGuard;
-
   return (
-    <GuardWrapper>
+    <AdminOrSubscriptionGuard isAdmin={isAdmin}>
       <DashboardLayout
         title="Menu Management"
         description="Create categories and add dishes to build your digital menu."
@@ -1297,6 +1298,6 @@ export default function MenuManagement() {
         aspect={4 / 3}
       />
     </DashboardLayout>
-    </GuardWrapper>
+    </AdminOrSubscriptionGuard>
   );
 }

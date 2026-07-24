@@ -182,6 +182,54 @@ export default function PublicMenu() {
 
   const { restaurant, categories, products } = data;
 
+  const isBeverageCategory = (name: string) => {
+    const lower = name.toLowerCase();
+    return (
+      lower.includes("beverage") ||
+      lower.includes("drink") ||
+      lower.includes("juice") ||
+      lower.includes("tea") ||
+      lower.includes("coffee") ||
+      lower.includes("shake") ||
+      lower.includes("soda")
+    );
+  };
+
+  const groupProducts = (productList: Product[]) => {
+    const grouped: Record<string, Product[]> = {};
+    productList.forEach((p) => {
+      const key = p.name.trim().toLowerCase();
+      if (!grouped[key]) {
+        grouped[key] = [];
+      }
+      grouped[key].push(p);
+    });
+
+    const mergedList: any[] = [];
+    Object.values(grouped).forEach((group) => {
+      if (group.length === 1) {
+        mergedList.push({
+          ...group[0],
+          hasOptions: false,
+          variants: [group[0]],
+        });
+      } else {
+        const sortedGroup = [...group].sort((a, b) => {
+          if (a.is_veg && !b.is_veg) return -1;
+          if (!a.is_veg && b.is_veg) return 1;
+          return a.price - b.price;
+        });
+        
+        mergedList.push({
+          ...sortedGroup[0],
+          hasOptions: true,
+          variants: sortedGroup,
+        });
+      }
+    });
+    return mergedList;
+  };
+
   // Filter products based on search and diet preference
   const filteredProducts = products.filter((p) => {
     // Diet filter
@@ -203,13 +251,35 @@ export default function PublicMenu() {
     if (sortBy === "price_low") return a.price - b.price;
     if (sortBy === "price_high") return b.price - a.price;
     if (sortBy === "popular") {
-      // Sort by name hash to simulate popularity
       const hashA = a.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
       const hashB = b.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
       return hashB - hashA;
     }
     return 0;
   });
+
+  // Group sorted products for flat listing/search
+  const groupedSortedProducts = groupProducts(sortedProducts);
+
+  // Compute active categories that contain matching filtered products
+  const activeCategories = categories.filter((cat) => {
+    const catProducts = filteredProducts.filter((p) => p.category_id === cat.id);
+    return catProducts.length > 0;
+  });
+
+  // Sync activeCategory tab selection if current active category is filtered out
+  useEffect(() => {
+    if (activeCategories.length > 0) {
+      if (!activeCategories.some((c) => c.id === activeCategory)) {
+        setActiveCategory(activeCategories[0].id);
+      }
+    } else {
+      setActiveCategory("");
+    }
+  }, [activeCategories, activeCategory]);
+
+  const currentCategoryObj = categories.find((c) => c.id === activeCategory) || activeCategories[0];
+  const isActiveCategoryBeverage = currentCategoryObj ? isBeverageCategory(currentCategoryObj.name) : false;
 
   // Get featured product for Chef's Pick banner
   const featuredProduct = products.find(p => p.image_url && p.is_available) || products[0];
@@ -326,30 +396,30 @@ export default function PublicMenu() {
             ref={categoryTabsRef}
           >
             <div className="flex overflow-x-auto hide-scrollbar px-1 gap-0">
-              {categories.map((cat, index) => {
+              {activeCategories.map((cat, index) => {
                 const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
                 return (
-                  <button
-                    key={cat.id}
-                    onClick={() => scrollToCategory(cat.id)}
-                    className="flex flex-col items-center min-w-[76px] px-2 py-2 transition-all relative"
-                  >
-                    <span className="text-xl mb-1">{getCategoryIcon(cat.name)}</span>
-                    <span
-                      className={`text-[11px] font-medium whitespace-nowrap transition-colors ${isActive ? 'font-bold' : 'text-gray-500'
-                        }`}
-                      style={isActive ? { color: primaryColor } : undefined}
-                    >
-                      {cat.name}
-                    </span>
-                    {isActive && (
-                      <motion.div
-                        layoutId="categoryUnderline"
-                        className="absolute bottom-0 left-2 right-2 h-[3px] rounded-full"
-                        style={{ backgroundColor: primaryColor }}
-                      />
-                    )}
-                  </button>
+                   <button
+                     key={cat.id}
+                     onClick={() => scrollToCategory(cat.id)}
+                     className="flex flex-col items-center min-w-[76px] px-2 py-2 transition-all relative"
+                   >
+                     <span className="text-xl mb-1">{getCategoryIcon(cat.name)}</span>
+                     <span
+                       className={`text-[11px] font-medium whitespace-nowrap transition-colors ${isActive ? 'font-bold' : 'text-gray-500'
+                         }`}
+                       style={isActive ? { color: primaryColor } : undefined}
+                     >
+                       {cat.name}
+                     </span>
+                     {isActive && (
+                       <motion.div
+                         layoutId="categoryUnderline"
+                         className="absolute bottom-0 left-2 right-2 h-[3px] rounded-full"
+                         style={{ backgroundColor: primaryColor }}
+                       />
+                     )}
+                   </button>
                 );
               })}
             </div>
@@ -370,29 +440,29 @@ export default function PublicMenu() {
         {isHeaderSticky && (
           <div className="bg-white border-b border-gray-100 pt-2 pb-1">
             <div className="flex overflow-x-auto hide-scrollbar px-2 gap-0">
-              {categories.map((cat, index) => {
+              {activeCategories.map((cat, index) => {
                 const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
                 return (
-                  <button
-                    key={cat.id}
-                    onClick={() => scrollToCategory(cat.id)}
-                    className="flex flex-col items-center min-w-[72px] px-2 py-1.5 transition-all relative"
-                  >
-                    <span className="text-lg mb-0.5">{getCategoryIcon(cat.name)}</span>
-                    <span
-                      className={`text-[10px] font-medium whitespace-nowrap ${isActive ? 'font-bold' : 'text-gray-500'
-                        }`}
-                      style={isActive ? { color: primaryColor } : undefined}
-                    >
-                      {cat.name}
-                    </span>
-                    {isActive && (
-                      <div
-                        className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full"
-                        style={{ backgroundColor: primaryColor }}
-                      />
-                    )}
-                  </button>
+                   <button
+                     key={cat.id}
+                     onClick={() => scrollToCategory(cat.id)}
+                     className="flex flex-col items-center min-w-[72px] px-2 py-1.5 transition-all relative"
+                   >
+                     <span className="text-lg mb-0.5">{getCategoryIcon(cat.name)}</span>
+                     <span
+                       className={`text-[10px] font-medium whitespace-nowrap ${isActive ? 'font-bold' : 'text-gray-500'
+                         }`}
+                       style={isActive ? { color: primaryColor } : undefined}
+                     >
+                       {cat.name}
+                     </span>
+                     {isActive && (
+                       <div
+                         className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full"
+                         style={{ backgroundColor: primaryColor }}
+                       />
+                     )}
+                   </button>
                 );
               })}
             </div>
@@ -417,34 +487,38 @@ export default function PublicMenu() {
               />
             </div>
 
-            {/* Veg Toggle Pill */}
+            {/* Veg/Cold Toggle Pill */}
             <button
               onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
-                  ? "bg-green-50 border-green-600 text-green-700"
+                  ? (isActiveCategoryBeverage ? "bg-blue-50 border-blue-500 text-blue-700" : "bg-green-50 border-green-600 text-green-700")
                   : "bg-white border-gray-200 text-gray-600"
                 }`}
             >
-              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg" ? "border-green-600" : "border-green-500"
+              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg"
+                  ? (isActiveCategoryBeverage ? "border-blue-500" : "border-green-600")
+                  : (isActiveCategoryBeverage ? "border-blue-400" : "border-green-500")
                 }`}>
-                <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                <div className={`w-1.5 h-1.5 rounded-full ${isActiveCategoryBeverage ? "bg-blue-500" : "bg-green-500"}`} />
               </div>
-              Veg
+              {isActiveCategoryBeverage ? "Cold" : "Veg"}
             </button>
 
-            {/* Non-Veg Toggle Pill */}
+            {/* Non-Veg/Hot Toggle Pill */}
             <button
               onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
-                  ? "bg-red-50 border-red-500 text-red-700"
+                  ? (isActiveCategoryBeverage ? "bg-orange-50 border-orange-500 text-orange-700" : "bg-red-50 border-red-500 text-red-700")
                   : "bg-white border-gray-200 text-gray-600"
                 }`}
             >
-              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg" ? "border-red-600" : "border-red-500"
+              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg"
+                  ? (isActiveCategoryBeverage ? "border-orange-500" : "border-red-600")
+                  : (isActiveCategoryBeverage ? "border-orange-400" : "border-red-500")
                 }`}>
-                <div className="w-1.5 h-1.5 rounded-full bg-red-500" />
+                <div className={`w-1.5 h-1.5 rounded-full ${isActiveCategoryBeverage ? "bg-orange-500" : "bg-red-500"}`} />
               </div>
-              Non-Veg
+              {isActiveCategoryBeverage ? "Hot" : "Non-Veg"}
             </button>
 
             {/* Popular / Sort Dropdown */}
@@ -553,33 +627,26 @@ export default function PublicMenu() {
       )}
 
       {/* ===== MENU LIST ===== */}
-      <div className="px-4 space-y-0">
-        {searchQuery || dietFilter !== "all" ? (
+      <div className="px-4 space-y-3">
+        {searchQuery ? (
           // Filtered Results
           <section>
             <h2 className="text-lg font-bold font-heading mb-3 text-gray-800">
-              {searchQuery
-                ? `Search Results`
-                : dietFilter === "veg"
-                  ? "Vegetarian Items"
-                  : "Non-Vegetarian Items"}{" "}
-              ({sortedProducts.length})
+              Search Results ({groupedSortedProducts.length})
             </h2>
             <div>
-              {sortedProducts.length === 0 ? (
+              {groupedSortedProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
-                  {searchQuery
-                    ? `No dishes found matching "${searchQuery}"`
-                    : `No ${dietFilter === "veg" ? "vegetarian" : "non-vegetarian"
-                    } items available`}
+                  No dishes found matching "{searchQuery}"
                 </p>
               ) : (
-                sortedProducts.map((product) => (
+                groupedSortedProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onClick={() => setSelectedProduct(product)}
+                    onClick={(variant) => setSelectedProduct(variant)}
                     canOrder={canOrder}
+                    categoryName={categories.find(c => c.id === product.category_id)?.name || ""}
                   />
                 ))
               )}
@@ -587,10 +654,11 @@ export default function PublicMenu() {
           </section>
         ) : (
           // Category-wise listing with collapsible sections (Swiggy style)
-          categories.map((category) => {
-            const categoryProducts = (sortBy !== "default" ? sortedProducts : filteredProducts).filter(
+          activeCategories.map((category) => {
+            const categoryRawProducts = (sortBy !== "default" ? sortedProducts : filteredProducts).filter(
               (p) => p.category_id === category.id
             );
+            const categoryProducts = groupProducts(categoryRawProducts);
             if (categoryProducts.length === 0) return null;
 
             const isCollapsed = collapsedCategories.has(category.id);
@@ -653,8 +721,9 @@ export default function PublicMenu() {
                         <ProductCard
                           key={product.id}
                           product={product}
-                          onClick={() => setSelectedProduct(product)}
+                          onClick={(variant) => setSelectedProduct(variant)}
                           canOrder={canOrder}
+                          categoryName={category.name}
                         />
                       ))}
                     </motion.div>
@@ -696,7 +765,7 @@ export default function PublicMenu() {
               <CompactProductCard
                 key={product.id}
                 product={product}
-                onClick={() => setSelectedProduct(product)}
+                onClick={(variant) => setSelectedProduct(variant)}
                 canOrder={canOrder}
               />
             ))}
@@ -737,7 +806,7 @@ export default function PublicMenu() {
                     {/* Veg/Non-Veg badge on image */}
                     <div className="absolute top-4 right-4">
                       <div className="bg-white p-1 rounded">
-                        <VegIndicator isVeg={selectedProduct.is_veg} />
+                        <VegIndicator isVeg={selectedProduct.is_veg} isBeverage={isBeverageCategory(categories.find(c => c.id === selectedProduct.category_id)?.name || "")} />
                       </div>
                     </div>
                   </div>
@@ -746,7 +815,7 @@ export default function PublicMenu() {
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-2">
                       {!selectedProduct.image_url && (
-                        <VegIndicator isVeg={selectedProduct.is_veg} />
+                        <VegIndicator isVeg={selectedProduct.is_veg} isBeverage={isBeverageCategory(categories.find(c => c.id === selectedProduct.category_id)?.name || "")} />
                       )}
                       <DrawerTitle
                         className="text-2xl font-heading"
@@ -800,12 +869,7 @@ export default function PublicMenu() {
     </div>
   );
 
-  // Wrap with CartProvider if ordering is enabled
-  if (canOrder) {
-    return <CartProvider>{menuContent}</CartProvider>;
-  }
-
-  return menuContent;
+  return <CartProvider>{menuContent}</CartProvider>;
 }
 
 // Add to Cart Button for Drawer
