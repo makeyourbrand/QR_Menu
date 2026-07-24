@@ -589,4 +589,48 @@ export async function updateRestaurantSubscription(
   return data;
 }
 
+export async function adminCreateUser(
+  email: string,
+  password: string,
+  fullName: string
+): Promise<string> {
+  const { data, error } = await (supabase as any).rpc('admin_create_user', {
+    new_email: email,
+    new_password: password,
+    new_full_name: fullName
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function adminUpdateUser(
+  userId: string,
+  email: string,
+  password?: string | null,
+  fullName?: string | null
+): Promise<boolean> {
+  const { data, error } = await (supabase as any).rpc('admin_update_user', {
+    target_user_id: userId,
+    new_email: email,
+    new_password: password || null,
+    new_full_name: fullName || null
+  });
+  if (error) throw error;
+  return data as boolean;
+}
+
+export async function updateRestaurantOwner(
+  restaurantId: string,
+  ownerId: string
+): Promise<Restaurant> {
+  const { data, error } = await supabase
+    .from('restaurants')
+    .update({ owner_id: ownerId })
+    .eq('id', restaurantId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
 

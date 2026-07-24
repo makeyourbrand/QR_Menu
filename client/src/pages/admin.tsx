@@ -83,6 +83,30 @@ export default function AdminPage() {
   // System parameters mockup state
   const [trialDays, setTrialDays] = useState(30);
 
+  // Edit profile and transfer states
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [isConfirmProfileModalOpen, setIsConfirmProfileModalOpen] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Restaurant profile edit form state
+  const [editRestName, setEditRestName] = useState("");
+  const [editRestLogo, setEditRestLogo] = useState("");
+  const [editRestBanner, setEditRestBanner] = useState("");
+  const [editRestInsta, setEditRestInsta] = useState("");
+  const [editRestFb, setEditRestFb] = useState("");
+
+  // Owner credentials edit form state
+  const [editOwnerFullName, setEditOwnerFullName] = useState("");
+  const [editOwnerEmail, setEditOwnerEmail] = useState("");
+  const [editOwnerPassword, setEditOwnerPassword] = useState("");
+
+  // Transfer ownership states
+  const [transferMode, setTransferMode] = useState<"keep" | "existing" | "new">("keep");
+  const [transferTargetUserId, setTransferTargetUserId] = useState("");
+  const [newOwnerFullName, setNewOwnerFullName] = useState("");
+  const [newOwnerEmail, setNewOwnerEmail] = useState("");
+  const [newOwnerPassword, setNewOwnerPassword] = useState("");
+
   // Queries
   const { data: profiles = [], isLoading: loadingProfiles } = useQuery({
     queryKey: ["admin_profiles"],
@@ -196,6 +220,126 @@ export default function AdminPage() {
       });
     } finally {
       setVerifyingPassword(false);
+    }
+  };
+
+  const handleEditProfileClick = (profile: any, restaurant: any) => {
+    setSelectedProfile(profile);
+    setSelectedRestaurant(restaurant);
+
+    // Restaurant details
+    setEditRestName(restaurant?.name || "");
+    setEditRestLogo(restaurant?.logo_url || "");
+    setEditRestBanner(restaurant?.banner_url || "");
+    setEditRestInsta(restaurant?.instagram_url || "");
+    setEditRestFb(restaurant?.facebook_url || "");
+
+    // Owner credentials
+    setEditOwnerFullName(profile?.full_name || "");
+    setEditOwnerEmail(profile?.email || "");
+    setEditOwnerPassword(""); // keep empty initially
+
+    // Reset transfer state
+    setTransferMode("keep");
+    setTransferTargetUserId("");
+    setNewOwnerFullName("");
+    setNewOwnerEmail("");
+    setNewOwnerPassword("");
+
+    setIsEditProfileOpen(true);
+  };
+
+  const handleSaveProfileClick = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRestaurant) return;
+    setIsEditProfileOpen(false);
+    setIsConfirmProfileModalOpen(true);
+  };
+
+  const handleConfirmProfileSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedRestaurant || !adminPassword) {
+      toast({
+        title: "Password required",
+        description: "Please enter your password to confirm changes.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSavingProfile(true);
+    try {
+      // 1. Verify admin password
+      const { data: verified, error } = await (api.supabase as any).rpc(
+        "verify_admin_action_password",
+        { entered_password: adminPassword }
+      );
+
+      if (error || !verified) {
+        throw new Error("Incorrect override password. Please try again.");
+      }
+
+      let finalOwnerId = selectedProfile.id;
+
+      // 2. Handle transfer ownership if selected
+      if (transferMode === "new") {
+        if (!newOwnerEmail || !newOwnerPassword || !newOwnerFullName) {
+          throw new Error("All fields are required to create a new user profile.");
+        }
+        // Create new user credentials
+        const newUserId = await api.adminCreateUser(
+          newOwnerEmail,
+          newOwnerPassword,
+          newOwnerFullName
+        );
+        finalOwnerId = newUserId;
+      } else if (transferMode === "existing") {
+        if (!transferTargetUserId) {
+          throw new Error("Please select an existing user to transfer to.");
+        }
+        finalOwnerId = transferTargetUserId;
+      }
+
+      // 3. If ownership is transferred, run updateRestaurantOwner
+      if (finalOwnerId !== selectedProfile.id) {
+        await api.updateRestaurantOwner(selectedRestaurant.id, finalOwnerId);
+      }
+
+      // 4. Update owner credentials in auth.users (runs for original owner if not transferred, or runs anyway)
+      await api.adminUpdateUser(
+        selectedProfile.id,
+        editOwnerEmail,
+        editOwnerPassword || null,
+        editOwnerFullName
+      );
+
+      // 5. Update restaurant profile details in restaurants table
+      await api.updateRestaurant(selectedRestaurant.id, {
+        name: editRestName,
+        logo_url: editRestLogo || null,
+        banner_url: editRestBanner || null,
+        instagram_url: editRestInsta || null,
+        facebook_url: editRestFb || null,
+      });
+
+      // 6. Refresh queries
+      queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
+      queryClient.invalidateQueries({ queryKey: ["admin_restaurants"] });
+
+      setIsConfirmProfileModalOpen(false);
+      setAdminPassword("");
+      toast({
+        title: "Profile & Settings Saved",
+        description: `Successfully updated settings for ${editRestName}.`,
+      });
+    } catch (err: any) {
+      toast({
+        title: "Operation Failed",
+        description: err.message || "Failed to update profile details.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingProfile(false);
     }
   };
 
@@ -568,6 +712,14 @@ export default function AdminPage() {
                                 </Button>
                                 <Button
                                   size="sm"
+                                  variant="outline"
+                                  onClick={() => handleEditProfileClick(profile, restaurant)}
+                                  className="h-8 text-xs font-semibold rounded-lg bg-white border-stone-200 hover:bg-stone-50"
+                                >
+                                  Edit Profile
+                                </Button>
+                                <Button
+                                  size="sm"
                                   variant="secondary"
                                   onClick={() => handleImpersonate(restaurant.id, restaurant.name)}
                                   className="h-8 text-xs font-semibold rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
@@ -743,6 +895,279 @@ export default function AdminPage() {
                   </>
                 ) : (
                   "Confirm Change"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Profile & Settings Dialog */}
+      <Dialog
+        open={isEditProfileOpen}
+        onOpenChange={(open) => {
+          setIsEditProfileOpen(open);
+          if (!open) {
+            setSelectedProfile(null);
+            setSelectedRestaurant(null);
+          }
+        }}
+      >
+        <DialogContent className="mx-4 sm:mx-auto max-w-2xl max-h-[90vh] overflow-y-auto" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Edit Profile & Settings</DialogTitle>
+            <DialogDescription>
+              Manage credentials, restaurant profile information, and transfer options.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveProfileClick} className="space-y-6 py-4">
+            
+            {/* Grid for two sections: Owner Credentials and Restaurant Profile */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              
+              {/* SECTION A: OWNER CREDENTIALS */}
+              <div className="space-y-4 border-r border-stone-100 pr-0 md:pr-6">
+                <h4 className="font-bold text-stone-900 text-sm uppercase tracking-wider border-b pb-2 mb-2">Owner Credentials</h4>
+                
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ownerNameInput">Full Name</Label>
+                  <Input
+                    id="ownerNameInput"
+                    value={editOwnerFullName}
+                    onChange={(e) => setEditOwnerFullName(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ownerEmailInput">Login Email</Label>
+                  <Input
+                    id="ownerEmailInput"
+                    type="email"
+                    value={editOwnerEmail}
+                    onChange={(e) => setEditOwnerEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <div className="grid gap-1.5">
+                  <Label htmlFor="ownerPassInput">Reset Password</Label>
+                  <Input
+                    id="ownerPassInput"
+                    type="password"
+                    placeholder="Leave blank to keep unchanged"
+                    value={editOwnerPassword}
+                    onChange={(e) => setEditOwnerPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* SECTION B: RESTAURANT PROFILE */}
+              <div className="space-y-4">
+                <h4 className="font-bold text-stone-900 text-sm uppercase tracking-wider border-b pb-2 mb-2">Restaurant Profile</h4>
+                
+                <div className="grid gap-1.5">
+                  <Label htmlFor="restNameInput">Restaurant Name</Label>
+                  <Input
+                    id="restNameInput"
+                    value={editRestName}
+                    onChange={(e) => setEditRestName(e.target.value)}
+                    required
+                  />
+                </div>
+                
+                <div className="grid gap-1.5">
+                  <Label htmlFor="restLogoInput">Logo URL</Label>
+                  <Input
+                    id="restLogoInput"
+                    type="url"
+                    value={editRestLogo}
+                    onChange={(e) => setEditRestLogo(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="restBannerInput">Banner URL</Label>
+                  <Input
+                    id="restBannerInput"
+                    type="url"
+                    value={editRestBanner}
+                    onChange={(e) => setEditRestBanner(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="restInstaInput">Instagram URL</Label>
+                  <Input
+                    id="restInstaInput"
+                    type="url"
+                    value={editRestInsta}
+                    onChange={(e) => setEditRestInsta(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-1.5">
+                  <Label htmlFor="restFbInput">Facebook URL</Label>
+                  <Input
+                    id="restFbInput"
+                    type="url"
+                    value={editRestFb}
+                    onChange={(e) => setEditRestFb(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* SECTION C: TRANSFER OWNERSHIP (FULL WIDTH) */}
+            <div className="border-t border-stone-100 pt-4 space-y-4">
+              <h4 className="font-bold text-stone-900 text-sm uppercase tracking-wider border-b pb-2">Transfer Restaurant Ownership</h4>
+              
+              <div className="grid gap-2">
+                <Label htmlFor="transferSelect">Transfer Mode</Label>
+                <select
+                  id="transferSelect"
+                  value={transferMode}
+                  onChange={(e) => setTransferMode(e.target.value as any)}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                >
+                  <option value="keep">Keep Current Owner</option>
+                  <option value="existing">Transfer to Existing User</option>
+                  <option value="new">Create New User & Transfer</option>
+                </select>
+              </div>
+
+              {/* Mode: Existing User */}
+              {transferMode === "existing" && (
+                <div className="grid gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <Label htmlFor="existingUserSelect">Select Owner Account</Label>
+                  <select
+                    id="existingUserSelect"
+                    value={transferTargetUserId}
+                    onChange={(e) => setTransferTargetUserId(e.target.value)}
+                    required
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  >
+                    <option value="">Choose an account...</option>
+                    {profiles
+                      .filter((p) => p.id !== selectedProfile?.id)
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.full_name || "Unnamed Owner"} ({p.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Mode: Create New User */}
+              {transferMode === "new" && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-stone-50 border rounded-xl animate-in fade-in slide-in-from-top-1 duration-200">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newOwnerName">New Username/Full Name</Label>
+                    <Input
+                      id="newOwnerName"
+                      placeholder="e.g. John Doe"
+                      value={newOwnerFullName}
+                      onChange={(e) => setNewOwnerFullName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newOwnerEmail">New Email</Label>
+                    <Input
+                      id="newOwnerEmail"
+                      type="email"
+                      placeholder="e.g. john@example.com"
+                      value={newOwnerEmail}
+                      onChange={(e) => setNewOwnerEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="newOwnerPass">New Password</Label>
+                    <Input
+                      id="newOwnerPass"
+                      type="password"
+                      placeholder="••••••••"
+                      value={newOwnerPassword}
+                      onChange={(e) => setNewOwnerPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <DialogFooter className="border-t pt-4">
+              <Button type="button" variant="outline" onClick={() => setIsEditProfileOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" className="bg-[#2C5F2D] hover:bg-[#234a24] text-white">
+                Save Profile Settings
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile Override Confirmation Dialog */}
+      <Dialog
+        open={isConfirmProfileModalOpen}
+        onOpenChange={(open) => {
+          setIsConfirmProfileModalOpen(open);
+          if (!open) {
+            setAdminPassword("");
+          }
+        }}
+      >
+        <DialogContent className="max-w-md bg-white rounded-2xl" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600">
+              <Lock className="h-5 w-5" />
+              Authorize Profile Actions
+            </DialogTitle>
+            <DialogDescription>
+              This action modifies critical owner credentials. Enter the master admin override password to confirm.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleConfirmProfileSubmit} className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="adminPasswordConfirmProfile">Override Password</Label>
+              <Input
+                id="adminPasswordConfirmProfile"
+                type="password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                required
+                autoFocus
+                className="bg-stone-50 border-stone-200 rounded-xl"
+              />
+            </div>
+            <DialogFooter className="pt-4 flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setIsConfirmProfileModalOpen(false);
+                  setIsEditProfileOpen(true);
+                }}
+                disabled={savingProfile}
+                className="rounded-xl border-stone-200"
+              >
+                Go Back
+              </Button>
+              <Button
+                type="submit"
+                disabled={savingProfile}
+                className="bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold flex items-center gap-2"
+              >
+                {savingProfile ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                    Saving Changes...
+                  </>
+                ) : (
+                  "Confirm Override"
                 )}
               </Button>
             </DialogFooter>
