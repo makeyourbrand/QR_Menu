@@ -146,41 +146,8 @@ export default function PublicMenu() {
     return '🍽️';
   };
 
-  if (!restaurantId) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold">Invalid menu link</h2>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700 mx-auto mb-4"></div>
-          <h2 className="text-xl font-semibold text-gray-700">Loading menu...</h2>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold">Menu not found</h2>
-          <p className="text-muted-foreground mt-2">
-            This restaurant doesn't have a menu yet.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const { restaurant, categories, products } = data;
+  const categories = data?.categories || [];
+  const products = data?.products || [];
 
   const isBeverageCategory = (name: string) => {
     const lower = name.toLowerCase();
@@ -284,6 +251,41 @@ export default function PublicMenu() {
     }
   }, [activeCategories, activeCategory]);
 
+  if (!restaurantId) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold">Invalid menu link</h2>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700 mx-auto mb-4"></div>
+          <h2 className="text-xl font-semibold text-gray-700">Loading menu...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold">Menu not found</h2>
+          <p className="text-muted-foreground mt-2">
+            This restaurant doesn't have a menu yet.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const restaurant = data!.restaurant;
   const currentCategoryObj = categories.find((c) => c.id === activeCategory) || activeCategories[0];
   const isActiveCategoryBeverage = currentCategoryObj ? isBeverageCategory(currentCategoryObj.name) : false;
 
