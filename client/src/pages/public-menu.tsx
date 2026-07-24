@@ -230,13 +230,8 @@ export default function PublicMenu() {
     return mergedList;
   };
 
-  // Filter products based on search and diet preference
-  const filteredProducts = products.filter((p) => {
-    // Diet filter
-    if (dietFilter === "veg" && !p.is_veg) return false;
-    if (dietFilter === "nonveg" && p.is_veg) return false;
-
-    // Search filter
+  // Filter products based on search only (preserves both veg/non-veg variants)
+  const searchMatchedProducts = products.filter((p) => {
     if (searchQuery) {
       return (
         p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -247,7 +242,7 @@ export default function PublicMenu() {
   });
 
   // Sort products
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
+  const sortedProducts = [...searchMatchedProducts].sort((a, b) => {
     if (sortBy === "price_low") return a.price - b.price;
     if (sortBy === "price_high") return b.price - a.price;
     if (sortBy === "popular") {
@@ -258,12 +253,23 @@ export default function PublicMenu() {
     return 0;
   });
 
-  // Group sorted products for flat listing/search
-  const groupedSortedProducts = groupProducts(sortedProducts);
+  // Group sorted products first, before diet filtering!
+  const allGroupedProducts = groupProducts(sortedProducts);
 
-  // Compute active categories that contain matching filtered products
+  // Apply diet filter on the grouped items (keeps the group if any of its variants matches the diet filter)
+  const filteredGroupedProducts = allGroupedProducts.filter((group) => {
+    if (dietFilter === "veg") {
+      return group.variants.some((v: any) => v.is_veg);
+    }
+    if (dietFilter === "nonveg") {
+      return group.variants.some((v: any) => !v.is_veg);
+    }
+    return true;
+  });
+
+  // Compute active categories that contain matching filtered grouped products
   const activeCategories = categories.filter((cat) => {
-    const catProducts = filteredProducts.filter((p) => p.category_id === cat.id);
+    const catProducts = filteredGroupedProducts.filter((p) => p.category_id === cat.id);
     return catProducts.length > 0;
   });
 
@@ -632,21 +638,22 @@ export default function PublicMenu() {
           // Filtered Results
           <section>
             <h2 className="text-lg font-bold font-heading mb-3 text-gray-800">
-              Search Results ({groupedSortedProducts.length})
+              Search Results ({filteredGroupedProducts.length})
             </h2>
             <div>
-              {groupedSortedProducts.length === 0 ? (
+              {filteredGroupedProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
                   No dishes found matching "{searchQuery}"
                 </p>
               ) : (
-                groupedSortedProducts.map((product) => (
+                filteredGroupedProducts.map((product) => (
                   <ProductCard
                     key={product.id}
                     product={product}
                     onClick={(variant) => setSelectedProduct(variant)}
                     canOrder={canOrder}
                     categoryName={categories.find(c => c.id === product.category_id)?.name || ""}
+                    dietFilter={dietFilter}
                   />
                 ))
               )}
@@ -655,10 +662,9 @@ export default function PublicMenu() {
         ) : (
           // Category-wise listing with collapsible sections (Swiggy style)
           activeCategories.map((category) => {
-            const categoryRawProducts = (sortBy !== "default" ? sortedProducts : filteredProducts).filter(
+            const categoryProducts = filteredGroupedProducts.filter(
               (p) => p.category_id === category.id
             );
-            const categoryProducts = groupProducts(categoryRawProducts);
             if (categoryProducts.length === 0) return null;
 
             const isCollapsed = collapsedCategories.has(category.id);
@@ -724,6 +730,7 @@ export default function PublicMenu() {
                           onClick={(variant) => setSelectedProduct(variant)}
                           canOrder={canOrder}
                           categoryName={category.name}
+                          dietFilter={dietFilter}
                         />
                       ))}
                     </motion.div>

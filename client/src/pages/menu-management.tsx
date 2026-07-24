@@ -574,7 +574,7 @@ export default function MenuManagement() {
               </span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="mx-4 sm:mx-auto">
+          <DialogContent className="mx-4 sm:mx-auto" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
             <DialogHeader>
               <DialogTitle>Add New Categories</DialogTitle>
               <DialogDescription>
@@ -703,7 +703,7 @@ export default function MenuManagement() {
               Add Item
             </Button>
           </DialogTrigger>
-          <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
             <DialogHeader>
               <DialogTitle>Add New Menu Item</DialogTitle>
               <DialogDescription>
@@ -1102,7 +1102,7 @@ export default function MenuManagement() {
           }
         }}
       >
-        <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="mx-4 sm:mx-auto max-w-lg max-h-[90vh] overflow-y-auto" onPointerDownOutside={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Edit Menu Item</DialogTitle>
             <DialogDescription>

@@ -5,7 +5,7 @@ import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import type { Product } from "@/lib/supabase";
 import { VegIndicator } from "./VegIndicator";
 import { AddToCartButton } from "./AddToCartButton";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 interface ProductCardProps {
   product: Product & {
@@ -15,10 +15,11 @@ interface ProductCardProps {
   onClick: (variant: Product) => void;
   canOrder?: boolean;
   categoryName?: string;
+  dietFilter?: "all" | "veg" | "nonveg";
 }
 
 // Product Card Component - Swiggy/Zomato Style Premium Horizontal Layout
-export function ProductCard({ product, onClick, canOrder = false, categoryName = "" }: ProductCardProps) {
+export function ProductCard({ product, onClick, canOrder = false, categoryName = "", dietFilter = "all" }: ProductCardProps) {
   const [isFavorited, setIsFavorited] = useState(false);
 
   const isBeverage = categoryName ? (
@@ -33,6 +34,12 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
 
   const [selectedVariant, setSelectedVariant] = useState<Product>(() => {
     if (product.variants && product.variants.length > 0) {
+      if (dietFilter === "veg") {
+        return product.variants.find((v) => v.is_veg && v.is_available) || product.variants.find((v) => v.is_veg) || product.variants[0];
+      }
+      if (dietFilter === "nonveg") {
+        return product.variants.find((v) => !v.is_veg && v.is_available) || product.variants.find((v) => !v.is_veg) || product.variants[0];
+      }
       return product.variants.find((v) => v.is_available) || product.variants[0];
     }
     return product;
@@ -40,7 +47,12 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
 
   useEffect(() => {
     if (product.variants && product.variants.length > 0) {
-      const defaultVariant = product.variants.find((v) => v.is_available) || product.variants[0];
+      let defaultVariant = product.variants.find((v) => v.is_available) || product.variants[0];
+      if (dietFilter === "veg") {
+        defaultVariant = product.variants.find((v) => v.is_veg && v.is_available) || product.variants.find((v) => v.is_veg) || defaultVariant;
+      } else if (dietFilter === "nonveg") {
+        defaultVariant = product.variants.find((v) => !v.is_veg && v.is_available) || product.variants.find((v) => !v.is_veg) || defaultVariant;
+      }
       setSelectedVariant((prev) => {
         const currentInNew = product.variants!.find((v) => v.id === prev.id);
         return currentInNew || defaultVariant;
@@ -48,7 +60,7 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
     } else {
       setSelectedVariant(product);
     }
-  }, [product, product.variants]);
+  }, [product, product.variants, dietFilter]);
 
   const handleFavorite = (e: React.MouseEvent) => {
     e.stopPropagation();
