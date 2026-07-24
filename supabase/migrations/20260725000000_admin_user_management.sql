@@ -27,6 +27,7 @@ BEGIN
 
   -- Hash password using bcrypt (pgcrypto bf algorithm)
   encrypted_pass := crypt(new_password, gen_salt('bf'));
+  new_user_id := gen_random_uuid();
 
   -- Insert user into auth.users schema
   INSERT INTO auth.users (
@@ -44,7 +45,7 @@ BEGIN
     updated_at
   )
   VALUES (
-    gen_random_uuid(),
+    new_user_id,
     '00000000-0000-0000-0000-000000000000'::uuid,
     new_email,
     encrypted_pass,
@@ -56,8 +57,29 @@ BEGIN
     'authenticated',
     NOW(),
     NOW()
+  );
+
+  -- Insert identity into auth.identities schema so GoTrue recognizes the user
+  INSERT INTO auth.identities (
+    id,
+    user_id,
+    identity_data,
+    provider,
+    provider_id,
+    last_sign_in_at,
+    created_at,
+    updated_at
   )
-  RETURNING id INTO new_user_id;
+  VALUES (
+    new_user_id::text,
+    new_user_id,
+    json_build_object('sub', new_user_id::text, 'email', new_email)::jsonb,
+    'email',
+    new_user_id::text, -- GoTrue uses user_id as provider_id for email provider
+    NOW(),
+    NOW(),
+    NOW()
+  );
 
   RETURN new_user_id;
 END;
@@ -96,6 +118,13 @@ BEGIN
       END,
     updated_at = NOW()
   WHERE id = target_user_id;
+
+  -- Update identity details in auth.identities
+  UPDATE auth.identities
+  SET 
+    identity_data = json_build_object('sub', target_user_id::text, 'email', new_email)::jsonb,
+    updated_at = NOW()
+  WHERE user_id = target_user_id AND provider = 'email';
 
   -- If new password is provided, encrypt and update it
   IF new_password IS NOT NULL AND new_password <> '' THEN

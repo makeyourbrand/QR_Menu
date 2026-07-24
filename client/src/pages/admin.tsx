@@ -303,15 +303,15 @@ export default function AdminPage() {
       // 3. If ownership is transferred, run updateRestaurantOwner
       if (finalOwnerId !== selectedProfile.id) {
         await api.updateRestaurantOwner(selectedRestaurant.id, finalOwnerId);
+      } else {
+        // 4. Update owner credentials in auth.users (only if keeping the owner)
+        await api.adminUpdateUser(
+          selectedProfile.id,
+          editOwnerEmail,
+          editOwnerPassword || null,
+          editOwnerFullName
+        );
       }
-
-      // 4. Update owner credentials in auth.users (runs for original owner if not transferred, or runs anyway)
-      await api.adminUpdateUser(
-        selectedProfile.id,
-        editOwnerEmail,
-        editOwnerPassword || null,
-        editOwnerFullName
-      );
 
       // 5. Update restaurant profile details in restaurants table
       await api.updateRestaurant(selectedRestaurant.id, {
