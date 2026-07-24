@@ -1,5 +1,8 @@
--- Migration: Create profiles table and triggers for Master Admin Panel
+-- Migration: Create profiles table, triggers, and admin settings for Master Admin Panel
 -- Date: 2026-07-24
+
+-- Enable pgcrypto extension for hashing passwords
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1. Create profiles table in public schema
 CREATE TABLE IF NOT EXISTS public.profiles (
@@ -13,7 +16,21 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- Enable Row Level Security
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- 2. Create triggers to sync users from auth.users to public.profiles
+-- 2. Create system settings table for admin configurations
+CREATE TABLE IF NOT EXISTS public.system_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+-- Enable RLS on system_settings (Admins only)
+ALTER TABLE public.system_settings ENABLE ROW LEVEL SECURITY;
+
+-- Insert default action password: 'admin123' (SHA-256 hashed)
+INSERT INTO public.system_settings (key, value)
+VALUES ('admin_action_password_hash', encode(digest('admin123', 'sha256'), 'hex'))
+ON CONFLICT (key) DO NOTHING;
+
+-- 3. Create triggers to sync users from auth.users to public.profiles
 CREATE OR REPLACE FUNCTION public.handle_user_sync()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -53,7 +70,7 @@ CREATE TRIGGER on_auth_user_deleted
   AFTER DELETE ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_user_delete();
 
--- 3. Backfill existing users from auth.users to public.profiles
+-- 4. Backfill existing users from auth.users to public.profiles
 INSERT INTO public.profiles (id, email, full_name, is_admin)
 SELECT 
   id,
@@ -63,7 +80,7 @@ SELECT
 FROM auth.users
 ON CONFLICT (id) DO NOTHING;
 
--- 4. Create is_admin() security definer function to avoid RLS recursion
+-- 5. Create is_admin() security definer function to avoid RLS recursion
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean AS $$
 BEGIN
@@ -74,7 +91,28 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- 5. RLS Policies for profiles table
+-- 6. Create custom admin action password verification function
+CREATE OR REPLACE FUNCTION public.verify_admin_action_password(entered_password text)
+RETURNS boolean AS $$
+DECLARE
+  stored_hash text;
+BEGIN
+  -- Only allow admin users to perform this validation check
+  IF NOT public.is_admin() THEN
+    RETURN false;
+  END IF;
+
+  SELECT value INTO stored_hash FROM public.system_settings WHERE key = 'admin_action_password_hash';
+  
+  IF stored_hash IS NULL THEN
+    RETURN false;
+  END IF;
+
+  RETURN stored_hash = encode(digest(entered_password, 'sha256'), 'hex');
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 7. RLS Policies for profiles table
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
 CREATE POLICY "Users can view own profile" ON public.profiles
   FOR SELECT TO authenticated
@@ -92,7 +130,14 @@ CREATE POLICY "Admins can manage all profiles" ON public.profiles
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
--- 6. RLS Policies for Admin bypass on other tables (Additive)
+-- System settings RLS policy
+DROP POLICY IF EXISTS "Admins can manage system settings" ON public.system_settings;
+CREATE POLICY "Admins can manage system settings" ON public.system_settings
+  FOR ALL TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
+
+-- 8. RLS Policies for Admin bypass on other tables (Additive)
 
 -- Restaurants admin policy
 DROP POLICY IF EXISTS "Admins can manage all restaurants" ON public.restaurants;

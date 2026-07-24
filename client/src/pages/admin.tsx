@@ -164,8 +164,15 @@ export default function AdminPage() {
 
     setVerifyingPassword(true);
     try {
-      // 1. Verify admin password by re-signing in with Supabase Auth (using admin's own email)
-      await api.signIn(user?.email || "", adminPassword);
+      // 1. Verify admin password by calling the PostgreSQL RPC function
+      const { data: verified, error } = await (api.supabase as any).rpc(
+        "verify_admin_action_password",
+        { entered_password: adminPassword }
+      );
+
+      if (error || !verified) {
+        throw new Error("Incorrect override password. Please try again.");
+      }
 
       // 2. Perform the update
       await updateSubscriptionMutation.mutateAsync({
