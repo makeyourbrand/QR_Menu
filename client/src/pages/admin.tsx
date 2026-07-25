@@ -279,32 +279,40 @@ export default function AdminPage() {
         throw new Error("Incorrect override password. Please try again.");
       }
 
+      // Track the ID of the owner who will hold the restaurant at the end of the transaction
       let finalOwnerId = selectedProfile.id;
 
-      // 2. Handle transfer ownership if selected
+      // STEP 2: Handle Ownership Transfer Logic
+      // If transferring to a brand-new user, call `adminCreateUser` to spawn the user in auth.users and auth.identities
       if (transferMode === "new") {
         if (!newOwnerEmail || !newOwnerPassword || !newOwnerFullName) {
           throw new Error("All fields are required to create a new user profile.");
         }
-        // Create new user credentials
+        // Spawn the new user account and obtain the generated UUID
         const newUserId = await api.adminCreateUser(
           newOwnerEmail,
           newOwnerPassword,
           newOwnerFullName
         );
         finalOwnerId = newUserId;
-      } else if (transferMode === "existing") {
+      } 
+      // If transferring to an existing user, check if a target user was selected
+      else if (transferMode === "existing") {
         if (!transferTargetUserId) {
           throw new Error("Please select an existing user to transfer to.");
         }
         finalOwnerId = transferTargetUserId;
       }
 
-      // 3. If ownership is transferred, run updateRestaurantOwner
+      // STEP 3: Apply Owner Pointer Changes on Restaurant Table
+      // If finalOwnerId is different from the original owner's ID, perform the transfer
       if (finalOwnerId !== selectedProfile.id) {
         await api.updateRestaurantOwner(selectedRestaurant.id, finalOwnerId);
-      } else {
-        // 4. Update owner credentials in auth.users (only if keeping the owner)
+      } 
+      // STEP 4: Update Original Owner Credentials (Only when keeping ownership)
+      // We only update original user's auth credentials if the restaurant is NOT transferred,
+      // which prevents corrupting/overwriting the old owner's login details when transferring to someone else.
+      else {
         await api.adminUpdateUser(
           selectedProfile.id,
           editOwnerEmail,
@@ -313,7 +321,8 @@ export default function AdminPage() {
         );
       }
 
-      // 5. Update restaurant profile details in restaurants table
+      // STEP 5: Save Restaurant Profile Properties
+      // Update restaurant details (Name, logo, banner, and social URLs)
       await api.updateRestaurant(selectedRestaurant.id, {
         name: editRestName,
         logo_url: editRestLogo || null,
@@ -322,7 +331,8 @@ export default function AdminPage() {
         facebook_url: editRestFb || null,
       });
 
-      // 6. Refresh queries
+      // STEP 6: Refresh Cache and Invalidate Queries
+      // Trigger a react-query invalidation for profiles and restaurants list so the dashboard updates
       queryClient.invalidateQueries({ queryKey: ["admin_profiles"] });
       queryClient.invalidateQueries({ queryKey: ["admin_restaurants"] });
 

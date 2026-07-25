@@ -589,6 +589,16 @@ export async function updateRestaurantSubscription(
   return data;
 }
 
+/**
+ * Calls the secure SECURITY DEFINER database function `admin_create_user`
+ * to create a new user profile directly in the auth schema with encrypted password
+ * and registers their matching identity so they can log in.
+ *
+ * @param email - The login email for the new user profile
+ * @param password - The raw password (which will be hashed using bcrypt in PostgreSQL)
+ * @param fullName - The full name / display name of the new owner
+ * @returns The UUID of the newly spawned user
+ */
 export async function adminCreateUser(
   email: string,
   password: string,
@@ -603,6 +613,18 @@ export async function adminCreateUser(
   return data as string;
 }
 
+/**
+ * Calls the secure SECURITY DEFINER database function `admin_update_user`
+ * to update the email, metadata, or password of an existing user account.
+ * Since this runs with elevated database privileges, it performs security checks
+ * to verify the caller is a master administrator.
+ *
+ * @param userId - The UUID of the user account to update
+ * @param email - The new email address (or current email address if unchanged)
+ * @param password - Optional new password string. If omitted, the password remains unchanged.
+ * @param fullName - Optional new full name. If omitted, metadata remains unchanged.
+ * @returns boolean indicating success status of the operation
+ */
 export async function adminUpdateUser(
   userId: string,
   email: string,
@@ -619,6 +641,14 @@ export async function adminUpdateUser(
   return data as boolean;
 }
 
+/**
+ * Updates the ownership reference `owner_id` of a specific restaurant in the database.
+ * This is used to transfer a menu from one owner to another.
+ *
+ * @param restaurantId - The UUID of the restaurant to transfer
+ * @param ownerId - The UUID of the new owner account
+ * @returns The updated Restaurant record
+ */
 export async function updateRestaurantOwner(
   restaurantId: string,
   ownerId: string

@@ -236,7 +236,18 @@ export function CompactProductCard({
   product,
   onClick,
   canOrder = false,
+  categoryName = "",
 }: ProductCardProps) {
+  const isBeverage = categoryName ? (
+    categoryName.toLowerCase().includes("beverage") ||
+    categoryName.toLowerCase().includes("drink") ||
+    categoryName.toLowerCase().includes("juice") ||
+    categoryName.toLowerCase().includes("tea") ||
+    categoryName.toLowerCase().includes("coffee") ||
+    categoryName.toLowerCase().includes("shake") ||
+    categoryName.toLowerCase().includes("soda")
+  ) : false;
+
   return (
     <div
       onClick={() => onClick(product)}
@@ -255,7 +266,7 @@ export function CompactProductCard({
           />
           {/* Veg indicator */}
           <div className="absolute bottom-1.5 left-1.5 bg-white rounded-sm p-0.5 shadow-sm">
-            <VegIndicator isVeg={product.is_veg} size="sm" />
+            <VegIndicator isVeg={product.is_veg} size="sm" isBeverage={isBeverage} />
           </div>
         </div>
       )}

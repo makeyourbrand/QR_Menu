@@ -59,6 +59,19 @@ const PREDEFINED_CATEGORIES = [
   "Chef's Specials",
 ];
 
+const isBeverageCategory = (name: string) => {
+  const lower = name.toLowerCase();
+  return (
+    lower.includes("beverage") ||
+    lower.includes("drink") ||
+    lower.includes("juice") ||
+    lower.includes("tea") ||
+    lower.includes("coffee") ||
+    lower.includes("shake") ||
+    lower.includes("soda")
+  );
+};
+
 function AdminOrSubscriptionGuard({ isAdmin, children }: { isAdmin: boolean; children: React.ReactNode }) {
   if (isAdmin) return <>{children}</>;
   return <SubscriptionGuard>{children}</SubscriptionGuard>;
@@ -810,30 +823,47 @@ export default function MenuManagement() {
               </div>
 
               {/* Veg/Non-Veg Toggle */}
-              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`p-1.5 sm:p-2 rounded-full ${
-                      itemIsVeg ? "bg-green-100" : "bg-red-100"
-                    }`}
-                  >
-                    <Leaf
-                      className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                        itemIsVeg ? "text-green-600" : "text-red-600"
-                      }`}
-                    />
+              {(() => {
+                const selectedCategoryObj = categories.find((c) => c.id === itemCategory);
+                const isAddingBeverage = selectedCategoryObj ? isBeverageCategory(selectedCategoryObj.name) : false;
+                
+                return (
+                  <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${
+                          isAddingBeverage
+                            ? (itemIsVeg ? "bg-blue-50 text-blue-600" : "bg-orange-50 text-orange-600")
+                            : (itemIsVeg ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600")
+                        }`}
+                      >
+                        {isAddingBeverage ? (
+                          <span className="text-base leading-none">{itemIsVeg ? "❄️" : "☕"}</span>
+                        ) : (
+                          <Leaf
+                            className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                              itemIsVeg ? "text-green-600" : "text-red-600"
+                            }`}
+                          />
+                        )}
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm sm:text-base">
+                          {isAddingBeverage
+                            ? (itemIsVeg ? "Cold Beverage" : "Hot Beverage")
+                            : (itemIsVeg ? "Vegetarian" : "Non-Vegetarian")}
+                        </p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
+                          {isAddingBeverage
+                            ? (itemIsVeg ? "Served chilled / iced" : "Served hot / brewed")
+                            : (itemIsVeg ? "No meat" : "Contains meat")}
+                        </p>
+                      </div>
+                    </div>
+                    <Switch checked={itemIsVeg} onCheckedChange={setItemIsVeg} />
                   </div>
-                  <div>
-                    <p className="font-medium text-sm sm:text-base">
-                      {itemIsVeg ? "Vegetarian" : "Non-Vegetarian"}
-                    </p>
-                    <p className="text-xs sm:text-sm text-muted-foreground">
-                      {itemIsVeg ? "No meat" : "Contains meat"}
-                    </p>
-                  </div>
-                </div>
-                <Switch checked={itemIsVeg} onCheckedChange={setItemIsVeg} />
-              </div>
+                );
+              })()}
             </div>
             <DialogFooter>
               <Button
@@ -990,98 +1020,108 @@ export default function MenuManagement() {
                     </div>
                   ) : (
                     <div className="grid gap-3">
-                      {categoryProducts.map((product) => (
-                        <div
-                          key={product.id}
-                          className="flex items-center justify-between p-3 md:p-4 rounded-xl border bg-card hover:shadow-md transition-all"
-                        >
-                          <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
-                            {/* Veg/Non-Veg Indicator */}
-                            <div
-                              className={`w-4 h-4 md:w-5 md:h-5 border-2 flex items-center justify-center shrink-0 ${
-                                product.is_veg
-                                  ? "border-green-600"
-                                  : "border-red-600"
-                              }`}
-                            >
+                      {categoryProducts.map((product) => {
+                        const isBeverage = category ? isBeverageCategory(category.name) : false;
+                        return (
+                          <div
+                            key={product.id}
+                            className="flex items-center justify-between p-3 md:p-4 rounded-xl border bg-card hover:shadow-md transition-all"
+                          >
+                            <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
+                              {/* Veg/Non-Veg Indicator */}
                               <div
-                                className={`w-2 h-2 md:w-2.5 md:h-2.5 rounded-full ${
-                                  product.is_veg ? "bg-green-600" : "bg-red-600"
+                                className={`w-4 h-4 md:w-5 md:h-5 border-2 flex items-center justify-center shrink-0 rounded-sm ${
+                                  isBeverage
+                                    ? (product.is_veg ? "border-blue-500" : "border-orange-500")
+                                    : (product.is_veg ? "border-green-600" : "border-red-600")
                                 }`}
-                              />
-                            </div>
-
-                            {/* Image */}
-                            <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
-                              {product.image_url ? (
-                                <img
-                                  src={getOptimizedImageUrl(product.image_url, {
-                                    width: 112,
-                                    height: 112,
-                                  })}
-                                  alt={product.name}
-                                  className="h-full w-full object-cover"
-                                  loading="lazy"
+                                title={
+                                  isBeverage
+                                    ? (product.is_veg ? "Cold Beverage" : "Hot Beverage")
+                                    : (product.is_veg ? "Vegetarian" : "Non-Vegetarian")
+                                }
+                              >
+                                <div
+                                  className={`w-2 h-2 md:w-2.5 md:h-2.5 rounded-full ${
+                                    isBeverage
+                                      ? (product.is_veg ? "bg-blue-500" : "bg-orange-500")
+                                      : (product.is_veg ? "bg-green-600" : "bg-red-600")
+                                  }`}
                                 />
-                              ) : (
-                                <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                                  <Upload className="h-4 w-4 md:h-5 md:w-5" />
+                              </div>
+
+                              {/* Image */}
+                              <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
+                                {product.image_url ? (
+                                  <img
+                                    src={getOptimizedImageUrl(product.image_url, {
+                                      width: 112,
+                                      height: 112,
+                                    })}
+                                    alt={product.name}
+                                    className="h-full w-full object-cover"
+                                    loading="lazy"
+                                  />
+                                ) : (
+                                  <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                                    <Upload className="h-4 w-4 md:h-5 md:w-5" />
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Details */}
+                              <div className="min-w-0 flex-1">
+                                <div className="font-semibold text-sm md:text-base truncate">
+                                  {product.name}
                                 </div>
-                              )}
-                            </div>
-
-                            {/* Details */}
-                            <div className="min-w-0 flex-1">
-                              <div className="font-semibold text-sm md:text-base truncate">
-                                {product.name}
-                              </div>
-                              <div className="font-medium text-primary text-sm">
-                                ₹{Number(product.price).toFixed(0)}
+                                <div className="font-medium text-primary text-sm">
+                                  ₹{Number(product.price).toFixed(0)}
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          <div className="flex items-center gap-2 md:gap-4 shrink-0">
-                            {/* Availability Toggle */}
-                            <Switch
-                              checked={product.is_available}
-                              onCheckedChange={() =>
-                                toggleMutation.mutate(product.id)
-                              }
-                            />
+                            <div className="flex items-center gap-2 md:gap-4 shrink-0">
+                              {/* Availability Toggle */}
+                              <Switch
+                                checked={product.is_available}
+                                onCheckedChange={() =>
+                                  toggleMutation.mutate(product.id)
+                                }
+                              />
 
-                            {/* Actions */}
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                >
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() => openEditDialog(product)}
-                                >
-                                  <Pencil className="mr-2 h-4 w-4" />
-                                  Edit Item
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive"
-                                  onClick={() =>
-                                    deleteProductMutation.mutate(product.id)
-                                  }
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete Item
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                              {/* Actions */}
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                  >
+                                    <MoreHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    onClick={() => openEditDialog(product)}
+                                  >
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    Edit Item
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
+                                    className="text-destructive"
+                                    onClick={() =>
+                                      deleteProductMutation.mutate(product.id)
+                                    }
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Delete Item
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </CardContent>
@@ -1216,30 +1256,47 @@ export default function MenuManagement() {
             </div>
 
             {/* Veg/Non-Veg Toggle */}
-            <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
-              <div className="flex items-center gap-3">
-                <div
-                  className={`p-1.5 sm:p-2 rounded-full ${
-                    editIsVeg ? "bg-green-100" : "bg-red-100"
-                  }`}
-                >
-                  <Leaf
-                    className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                      editIsVeg ? "text-green-600" : "text-red-600"
-                    }`}
-                  />
+            {(() => {
+              const selectedCategoryObj = categories.find((c) => c.id === editCategory);
+              const isEditingBeverage = selectedCategoryObj ? isBeverageCategory(selectedCategoryObj.name) : false;
+              
+              return (
+                <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${
+                        isEditingBeverage
+                          ? (editIsVeg ? "bg-blue-50 text-blue-600" : "bg-orange-50 text-orange-600")
+                          : (editIsVeg ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600")
+                      }`}
+                    >
+                      {isEditingBeverage ? (
+                        <span className="text-base leading-none">{editIsVeg ? "❄️" : "☕"}</span>
+                      ) : (
+                        <Leaf
+                          className={`h-4 w-4 sm:h-5 sm:w-5 ${
+                            editIsVeg ? "text-green-600" : "text-red-600"
+                          }`}
+                        />
+                      )}
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm sm:text-base">
+                        {isEditingBeverage
+                          ? (editIsVeg ? "Cold Beverage" : "Hot Beverage")
+                          : (editIsVeg ? "Vegetarian" : "Non-Vegetarian")}
+                      </p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">
+                        {isEditingBeverage
+                          ? (editIsVeg ? "Served chilled / iced" : "Served hot / brewed")
+                          : (editIsVeg ? "No meat" : "Contains meat")}
+                      </p>
+                    </div>
+                  </div>
+                  <Switch checked={editIsVeg} onCheckedChange={setEditIsVeg} />
                 </div>
-                <div>
-                  <p className="font-medium text-sm sm:text-base">
-                    {editIsVeg ? "Vegetarian" : "Non-Vegetarian"}
-                  </p>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    {editIsVeg ? "No meat" : "Contains meat"}
-                  </p>
-                </div>
-              </div>
-              <Switch checked={editIsVeg} onCheckedChange={setEditIsVeg} />
-            </div>
+              );
+            })()}
           </div>
           <DialogFooter>
             <Button

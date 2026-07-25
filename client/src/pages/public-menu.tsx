@@ -47,6 +47,7 @@ export default function PublicMenu() {
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
   const heroRef = useRef<HTMLDivElement>(null);
   const categoryTabsRef = useRef<HTMLDivElement>(null);
+  const isScrollingRef = useRef(false);
 
   // Check if restaurant has Standard+ plan (can use ordering feature)
   const canOrder = data?.restaurant?.plan_type === 'standard' || data?.restaurant?.plan_type === 'pro';
@@ -251,6 +252,54 @@ export default function PublicMenu() {
     }
   }, [activeCategories, activeCategory]);
 
+  // Scroll spy to update activeCategory as user scrolls
+  useEffect(() => {
+    if (searchQuery) return; // Don't scroll spy during search results view
+
+    const observerOptions = {
+      root: null,
+      rootMargin: "-120px 0px -60% 0px", // Trigger when section is in the top portion of screen
+      threshold: 0,
+    };
+
+    const handleIntersection = (entries: IntersectionObserverEntry[]) => {
+      if (isScrollingRef.current) return;
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveCategory(entry.target.id);
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(handleIntersection, observerOptions);
+
+    // Observe all active category sections
+    activeCategories.forEach((cat) => {
+      const element = document.getElementById(cat.id);
+      if (element) observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, [activeCategories, searchQuery]);
+
+  // Scroll back to active category when filter changes to prevent layout shift disorientation
+  const firstUpdate = useRef(true);
+  useEffect(() => {
+    if (firstUpdate.current) {
+      firstUpdate.current = false;
+      return;
+    }
+    if (activeCategory) {
+      const timer = setTimeout(() => {
+        const element = document.getElementById(activeCategory);
+        if (element) {
+          element.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [dietFilter]);
+
   if (!restaurantId) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -298,10 +347,16 @@ export default function PublicMenu() {
     .slice(0, 8);
 
   const scrollToCategory = (catId: string) => {
+    isScrollingRef.current = true;
     setActiveCategory(catId);
     const element = document.getElementById(catId);
     if (element) {
       element.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => {
+        isScrollingRef.current = false;
+      }, 800);
+    } else {
+      isScrollingRef.current = false;
     }
   };
 
@@ -776,6 +831,7 @@ export default function PublicMenu() {
                 product={product}
                 onClick={(variant) => setSelectedProduct(variant)}
                 canOrder={canOrder}
+                categoryName={categories.find(c => c.id === product.category_id)?.name || ""}
               />
             ))}
           </div>
