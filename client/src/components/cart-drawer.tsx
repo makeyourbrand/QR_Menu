@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ShoppingCart, Minus, Plus, Trash2, X, Phone, Hash, CreditCard, Banknote, Loader2 } from 'lucide-react';
+import { ShoppingCart, Minus, Plus, Trash2, X, Phone, Hash, CreditCard, Banknote, Loader2, Utensils, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -26,6 +26,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
   const { items, updateQuantity, removeFromCart, clearCart, totalAmount, totalItems, isOpen, setIsOpen } = useCart();
   const { toast } = useToast();
   
+  const [orderType, setOrderType] = useState<'dine_in' | 'takeaway'>('dine_in');
   const [tableNumber, setTableNumber] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
@@ -34,7 +35,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
 
   const handleSubmitOrder = async () => {
     // Validation
-    if (!tableNumber || isNaN(parseInt(tableNumber)) || parseInt(tableNumber) <= 0) {
+    if (orderType === 'dine_in' && (!tableNumber || isNaN(parseInt(tableNumber)) || parseInt(tableNumber) <= 0)) {
       toast({
         title: 'Table number required',
         description: 'Please enter a valid table number.',
@@ -65,7 +66,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
 
     try {
       const order = await createOrder(restaurantId, {
-        table_number: parseInt(tableNumber),
+        table_number: orderType === 'dine_in' ? parseInt(tableNumber) : 0,
         customer_phone: customerPhone,
         items: items.map((item) => ({
           product_id: item.product.id,
@@ -74,10 +75,12 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
           quantity: item.quantity,
         })),
         customer_notes: customerNotes || undefined,
+        order_type: orderType,
       }, restaurantName);
 
       setOrderSuccess({ token: order.order_token });
       clearCart();
+      setOrderType('dine_in');
       setTableNumber('');
       setCustomerPhone('');
       setCustomerNotes('');
@@ -254,37 +257,85 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
 
                 {/* Order Details Form */}
                 <div className="space-y-4 pt-4 border-t">
+                  {/* Order Type Selection */}
                   <div className="space-y-2">
-                    <Label htmlFor="table" className="flex items-center gap-2">
-                      <Hash className="h-4 w-4" />
-                      Table Number *
-                    </Label>
-                    <Input
-                      id="table"
-                      type="number"
-                      min="1"
-                      placeholder="Enter your table number"
-                      value={tableNumber}
-                      onChange={(e) => setTableNumber(e.target.value)}
-                    />
+                    <Label className="text-xs font-semibold text-muted-foreground">Order Option</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOrderType('dine_in')}
+                        className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-sm font-medium transition-all ${
+                          orderType === 'dine_in'
+                            ? 'bg-primary/10 border-primary text-primary font-bold shadow-sm'
+                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        <Utensils className="h-4 w-4" />
+                        Dine In
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOrderType('takeaway')}
+                        className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-sm font-medium transition-all ${
+                          orderType === 'takeaway'
+                            ? 'bg-primary/10 border-primary text-primary font-bold shadow-sm'
+                            : 'border-gray-200 text-gray-500 hover:bg-gray-50'
+                        }`}
+                      >
+                        <ShoppingBag className="h-4 w-4" />
+                        Takeaway
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="flex items-center gap-2">
-                      <Phone className="h-4 w-4" />
-                      Phone Number (Optional)
-                    </Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="Enter your phone number"
-                      value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
-                    />
-                    <p className="text-[11px] text-gray-400 mt-1 leading-normal">
-                      If you don't enter your number, you won't receive the order details on your device.
-                    </p>
+                  <div className="grid grid-cols-2 gap-4">
+                    {orderType === 'dine_in' ? (
+                      <div className="space-y-2">
+                        <Label htmlFor="table" className="flex items-center gap-2">
+                          <Hash className="h-4 w-4" />
+                          Table Number *
+                        </Label>
+                        <Input
+                          id="table"
+                          type="number"
+                          min="1"
+                          placeholder="Table #"
+                          value={tableNumber}
+                          onChange={(e) => setTableNumber(e.target.value)}
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-2 opacity-60">
+                        <Label className="flex items-center gap-2">
+                          <Hash className="h-4 w-4" />
+                          Table Number
+                        </Label>
+                        <Input
+                          disabled
+                          value="Counter"
+                          className="bg-gray-50 cursor-not-allowed"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label htmlFor="phone" className="flex items-center gap-2">
+                        <Phone className="h-4 w-4" />
+                        Phone Number
+                      </Label>
+                      <Input
+                        id="phone"
+                        type="tel"
+                        placeholder="Phone #"
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                      />
+                    </div>
                   </div>
+
+                  <p className="text-[11px] text-gray-400 mt-1 leading-normal">
+                    If you don't enter your number, you won't receive the order details on your device.
+                  </p>
 
                   <div className="space-y-2">
                     <Label htmlFor="notes">Special Instructions (Optional)</Label>

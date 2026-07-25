@@ -239,6 +239,7 @@ export async function createOrder(
     customer_phone: string;
     items: Array<{ product_id: string; product_name: string; product_price: number; quantity: number }>;
     customer_notes?: string;
+    order_type?: string;
     status?: 'pending' | 'confirmed' | 'preparing' | 'completed' | 'cancelled';
     payment_status?: 'pending' | 'paid';
   },
@@ -266,6 +267,7 @@ export async function createOrder(
         customer_phone: orderData.customer_phone,
         total_amount,
         customer_notes: orderData.customer_notes || null,
+        order_type: orderData.order_type || 'dine_in',
         payment_mode: 'cash', // Only cash for now
         status: orderData.status || 'confirmed', // Auto-confirm orders unless overridden
         payment_status: orderData.payment_status || 'pending',

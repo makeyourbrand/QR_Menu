@@ -24,6 +24,7 @@ import {
   X,
   Minus,
   ShoppingBag,
+  Utensils,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -93,6 +94,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [orderType, setOrderType] = useState<'dine_in' | 'takeaway'>('dine_in');
   const [tableNumber, setTableNumber] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
@@ -100,6 +102,18 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [selectedItems, setSelectedItems] = useState<Array<{ product: Product; quantity: number }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setTableNumber("");
+      setCustomerPhone("");
+      setCustomerNotes("");
+      setSelectedItems([]);
+      setSelectedCategoryId("all");
+      setItemSearch("");
+      setOrderType("dine_in");
+    }
+  }, [open]);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories", restaurantId],
@@ -150,9 +164,10 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
     setIsSubmitting(true);
     try {
       const order = await api.createOrder(restaurantId, {
-        table_number: tableNumber ? Number(tableNumber) : 0,
+        table_number: orderType === 'dine_in' ? (tableNumber ? Number(tableNumber) : 0) : 0,
         customer_phone: customerPhone || "",
         customer_notes: customerNotes || undefined,
+        order_type: orderType,
         status: quickBill ? "completed" : "confirmed",
         payment_status: quickBill ? "paid" : "pending",
         items: selectedItems.map(i => ({
@@ -166,7 +181,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
       queryClient.invalidateQueries({ queryKey: ["orders", restaurantId] });
       toast({ 
         title: quickBill ? "Bill Generated & Paid!" : "Order created!", 
-        description: `${!tableNumber || Number(tableNumber) === 0 ? "Counter" : `Table #${tableNumber}`} — ₹${total.toFixed(0)}` 
+        description: `${orderType === 'takeaway' ? "Takeaway" : (!tableNumber || Number(tableNumber) === 0 ? "Counter" : `Table #${tableNumber}`)} — ₹${total.toFixed(0)}` 
       });
 
       if (quickBill) {
@@ -187,7 +202,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
       }
 
       onOpenChange(false);
-      setTableNumber(""); setCustomerPhone(""); setCustomerNotes(""); setSelectedItems([]); setSelectedCategoryId("all"); setItemSearch("");
+      setTableNumber(""); setCustomerPhone(""); setCustomerNotes(""); setSelectedItems([]); setSelectedCategoryId("all"); setItemSearch(""); setOrderType("dine_in");
     } catch (err: any) {
       toast({ title: "Failed", description: err.message || "Could not create order", variant: "destructive" });
     } finally {
@@ -373,16 +388,51 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
 
             {/* Form details & Submit Buttons */}
             <div className="p-4 border-t bg-card shrink-0 space-y-3">
+              {/* Order Option Selector */}
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted-foreground">Order Option</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={orderType === 'dine_in' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setOrderType('dine_in')}
+                    className="h-8 text-xs font-semibold"
+                  >
+                    <Utensils className="h-3.5 w-3.5 mr-1.5" />
+                    Dine In
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={orderType === 'takeaway' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setOrderType('takeaway')}
+                    className="h-8 text-xs font-semibold"
+                  >
+                    <ShoppingBag className="h-3.5 w-3.5 mr-1.5" />
+                    Takeaway
+                  </Button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-muted-foreground">Table Number</Label>
-                  <Input
-                    type="number"
-                    placeholder="Counter"
-                    value={tableNumber}
-                    onChange={e => setTableNumber(e.target.value)}
-                    className="h-9 text-sm focus-visible:ring-primary"
-                  />
+                  {orderType === 'dine_in' ? (
+                    <Input
+                      type="number"
+                      placeholder="Table #"
+                      value={tableNumber}
+                      onChange={e => setTableNumber(e.target.value)}
+                      className="h-9 text-sm focus-visible:ring-primary"
+                    />
+                  ) : (
+                    <Input
+                      disabled
+                      value="Counter"
+                      className="h-9 text-sm bg-muted/30 cursor-not-allowed"
+                    />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold text-muted-foreground">Phone Number</Label>

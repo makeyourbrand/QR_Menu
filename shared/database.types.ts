@@ -80,6 +80,7 @@ export type Database = {
           payment_status: string
           total_amount: number
           customer_notes: string | null
+          order_type: string
           created_at: string
           updated_at: string
         }
@@ -94,6 +95,7 @@ export type Database = {
           payment_status?: string
           total_amount: number
           customer_notes?: string | null
+          order_type?: string
           created_at?: string
           updated_at?: string
         }
@@ -108,6 +110,7 @@ export type Database = {
           payment_status?: string
           total_amount?: number
           customer_notes?: string | null
+          order_type?: string
           created_at?: string
           updated_at?: string
         }
