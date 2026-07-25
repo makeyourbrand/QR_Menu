@@ -53,10 +53,15 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
       } else if (dietFilter === "nonveg") {
         defaultVariant = product.variants.find((v) => !v.is_veg && v.is_available) || product.variants.find((v) => !v.is_veg) || defaultVariant;
       }
-      setSelectedVariant((prev) => {
-        const currentInNew = product.variants!.find((v) => v.id === prev.id);
-        return currentInNew || defaultVariant;
-      });
+      
+      if (dietFilter === "veg" || dietFilter === "nonveg") {
+        setSelectedVariant(defaultVariant);
+      } else {
+        setSelectedVariant((prev) => {
+          const currentInNew = product.variants!.find((v) => v.id === prev.id);
+          return currentInNew || defaultVariant;
+        });
+      }
     } else {
       setSelectedVariant(product);
     }
