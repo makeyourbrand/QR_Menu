@@ -63,6 +63,9 @@ export default function PublicMenu() {
       .then((result) => {
         setData(result);
         setIsLoading(false);
+        if (result && result.categories) {
+          setCollapsedCategories(new Set(result.categories.map((c) => c.id)));
+        }
       })
       .catch((err) => {
         console.error("Failed to load menu:", err);
@@ -226,6 +229,11 @@ export default function PublicMenu() {
 
   // Apply diet filter on the grouped items (keeps the group if any of its variants matches the diet filter)
   const filteredGroupedProducts = allGroupedProducts.filter((group) => {
+    // Check if the product belongs to a beverage category (always keep beverages unfiltered)
+    const categoryObj = categories.find((c) => c.id === group.category_id);
+    const isBeverage = categoryObj ? isBeverageCategory(categoryObj.name) : false;
+    if (isBeverage) return true;
+
     if (dietFilter === "veg") {
       return group.variants.some((v: any) => v.is_veg);
     }
@@ -335,8 +343,7 @@ export default function PublicMenu() {
   }
 
   const restaurant = data!.restaurant;
-  const currentCategoryObj = categories.find((c) => c.id === activeCategory) || activeCategories[0];
-  const isActiveCategoryBeverage = currentCategoryObj ? isBeverageCategory(currentCategoryObj.name) : false;
+
 
   // Get featured product for Chef's Pick banner
   const featuredProduct = products.find(p => p.image_url && p.is_available) || products[0];
@@ -349,6 +356,17 @@ export default function PublicMenu() {
   const scrollToCategory = (catId: string) => {
     isScrollingRef.current = true;
     setActiveCategory(catId);
+    
+    // Automatically expand the category if it is collapsed
+    setCollapsedCategories((prev) => {
+      if (prev.has(catId)) {
+        const next = new Set(prev);
+        next.delete(catId);
+        return next;
+      }
+      return prev;
+    });
+
     const element = document.getElementById(catId);
     if (element) {
       element.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -550,38 +568,38 @@ export default function PublicMenu() {
               />
             </div>
 
-            {/* Veg/Cold Toggle Pill */}
+            {/* Veg Toggle Pill */}
             <button
               onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
-                  ? (isActiveCategoryBeverage ? "bg-blue-50 border-blue-500 text-blue-700" : "bg-green-50 border-green-600 text-green-700")
+                  ? "bg-green-50 border-green-600 text-green-700"
                   : "bg-white border-gray-200 text-gray-600"
                 }`}
             >
               <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg"
-                  ? (isActiveCategoryBeverage ? "border-blue-500" : "border-green-600")
-                  : (isActiveCategoryBeverage ? "border-blue-400" : "border-green-500")
+                  ? "border-green-600"
+                  : "border-green-500"
                 }`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${isActiveCategoryBeverage ? "bg-blue-500" : "bg-green-500"}`} />
+                <div className="w-1.5 h-1.5 rounded-full bg-green-600" />
               </div>
-              {isActiveCategoryBeverage ? "Cold" : "Veg"}
+              Veg
             </button>
 
-            {/* Non-Veg/Hot Toggle Pill */}
+            {/* Non-Veg Toggle Pill */}
             <button
               onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
-                  ? (isActiveCategoryBeverage ? "bg-orange-50 border-orange-500 text-orange-700" : "bg-red-50 border-red-500 text-red-700")
+                  ? "bg-red-50 border-red-500 text-red-700"
                   : "bg-white border-gray-200 text-gray-600"
                 }`}
             >
               <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg"
-                  ? (isActiveCategoryBeverage ? "border-orange-500" : "border-red-600")
-                  : (isActiveCategoryBeverage ? "border-orange-400" : "border-red-500")
+                  ? "border-red-600"
+                  : "border-red-500"
                 }`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${isActiveCategoryBeverage ? "bg-orange-500" : "bg-red-500"}`} />
+                <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
               </div>
-              {isActiveCategoryBeverage ? "Hot" : "Non-Veg"}
+              Non-Veg
             </button>
 
             {/* Popular / Sort Dropdown */}

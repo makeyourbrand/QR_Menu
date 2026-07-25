@@ -43,9 +43,9 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
       return;
     }
 
-    if (!customerPhone || customerPhone.length < 10) {
+    if (customerPhone && customerPhone.length < 10) {
       toast({
-        title: 'Phone number required',
+        title: 'Invalid phone number',
         description: 'Please enter a valid phone number (10+ digits).',
         variant: 'destructive',
       });
@@ -272,7 +272,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                   <div className="space-y-2">
                     <Label htmlFor="phone" className="flex items-center gap-2">
                       <Phone className="h-4 w-4" />
-                      Phone Number *
+                      Phone Number (Optional)
                     </Label>
                     <Input
                       id="phone"
@@ -281,8 +281,8 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      We'll send your order token via WhatsApp
+                    <p className="text-[11px] text-gray-400 mt-1 leading-normal">
+                      If you don't enter your number, you won't receive the order details on your device.
                     </p>
                   </div>
 
