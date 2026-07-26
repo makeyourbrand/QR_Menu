@@ -81,7 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const userId = currentSession?.user?.id ?? null;
       currentUserIdRef.current = userId;
 
-      if (userId) {
+      if (userId && currentSession?.user) {
+        localStorage.setItem("offline_user", JSON.stringify(currentSession.user));
         try {
           const { data, error } = await (supabase as any)
             .from("profiles")
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsAdmin(false);
         }
       } else {
+        localStorage.removeItem("offline_user");
         setIsAdmin(false);
       }
       setLoading(false);

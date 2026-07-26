@@ -225,7 +225,15 @@ export default function AuthPage() {
       if (authError) throw authError;
       if (!authData.user) throw new Error("Could not register user.");
 
-      // 2. Create the restaurant profile directly
+      // 2. Auto login to establish the authenticated session
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) throw signInError;
+
+      // 3. Create the restaurant profile directly (now authenticated, so RLS passes!)
       const { error: restError } = await supabase
         .from("restaurants")
         .insert({
@@ -242,14 +250,6 @@ export default function AuthPage() {
         title: "Registration successful!",
         description: "Your account and restaurant have been created. Logging in...",
       });
-
-      // 3. Auto login
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) throw signInError;
 
       setLocation("/dashboard");
     } catch (error: any) {
