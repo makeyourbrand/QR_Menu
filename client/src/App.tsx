@@ -1,4 +1,5 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, Router } from "wouter";
+import { useHashLocation } from "wouter/use-hash-location";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -54,7 +55,7 @@ function ProtectedRoute({
   return <Component />;
 }
 
-function Router() {
+function RouterContent() {
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
@@ -111,12 +112,16 @@ function Router() {
 }
 
 function App() {
+  const isElectron = typeof window !== 'undefined' && window.navigator.userAgent.toLowerCase().includes('electron');
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <Router hook={isElectron ? useHashLocation : undefined}>
+            <RouterContent />
+          </Router>
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
