@@ -28,6 +28,7 @@ import { supabase } from "@/lib/supabase";
 import imageCompression from "browser-image-compression";
 import { SubscriptionGuard } from "@/components/subscription-guard";
 import { ImageCropDialog } from "@/components/image-crop-dialog";
+import { isOffline, saveLocalImage } from "@/lib/offline-db";
 
 export default function ProfilePage() {
   const { toast } = useToast();
@@ -154,6 +155,13 @@ export default function ProfilePage() {
 
     // Compress the image first
     const compressedFile = await compressImage(file, type);
+
+    if (isOffline()) {
+      const id = self.crypto.randomUUID();
+      // Save blob in IndexedDB
+      await saveLocalImage(id, compressedFile);
+      return `local-image://${id}`;
+    }
 
     const fileName = `${type}-${Date.now()}.jpg`;
     const filePath = `${user.id}/${fileName}`;

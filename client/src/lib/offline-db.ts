@@ -26,8 +26,9 @@ export interface SyncQueueItem {
 // -------------------------------------------------------------
 
 export function isOffline(): boolean {
+  const isLocal = localStorage.getItem("is_local_mode") === "true";
   const simulation = localStorage.getItem('simulate_offline') === 'true';
-  return simulation || !navigator.onLine;
+  return isLocal || simulation || !navigator.onLine;
 }
 
 export function setOfflineSimulation(simulate: boolean) {
