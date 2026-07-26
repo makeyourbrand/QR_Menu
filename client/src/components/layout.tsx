@@ -16,6 +16,11 @@ import {
   BarChart3,
   Sun,
   Moon,
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  Settings,
+  Cloud,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +29,23 @@ import * as api from "@/lib/api";
 import { assets } from "@/assets/assets";
 import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import {
+  isOffline as checkOffline,
+  getSyncQueue,
+  syncOfflineData,
+  setOfflineSimulation,
+  getOfflineSimulation,
+} from "@/lib/offline-db";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState(() => {
@@ -238,6 +260,7 @@ export function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b h-16 flex items-center justify-between px-4">
         <img src={assets.logo} alt="Logo" className="h-10 w-auto" />
         <div className="flex items-center gap-2">
+          <OfflineStatusPill />
           <ThemeToggle />
           <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
             <SheetTrigger asChild>
@@ -451,6 +474,214 @@ export function Navbar() {
   );
 }
 
+// Connection & Sync status indicator pill
+export function OfflineStatusPill() {
+  const { toast } = useToast();
+  const [offline, setOffline] = useState(checkOffline());
+  const [queueCount, setQueueCount] = useState(() => getSyncQueue().length);
+  const [simulated, setSimulated] = useState(() => getOfflineSimulation());
+  const [syncing, setSyncing] = useState(false);
+  const [syncLog, setSyncLog] = useState<string[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+
+  useEffect(() => {
+    const handleStatusChange = () => {
+      setOffline(checkOffline());
+      setSimulated(getOfflineSimulation());
+      setQueueCount(getSyncQueue().length);
+    };
+
+    window.addEventListener('online', handleStatusChange);
+    window.addEventListener('offline', handleStatusChange);
+    window.addEventListener('connection-status-change', handleStatusChange);
+    window.addEventListener('sync-queue-change', handleStatusChange);
+
+    return () => {
+      window.removeEventListener('online', handleStatusChange);
+      window.removeEventListener('offline', handleStatusChange);
+      window.removeEventListener('connection-status-change', handleStatusChange);
+      window.removeEventListener('sync-queue-change', handleStatusChange);
+    };
+  }, []);
+
+  const handleSimulateToggle = (checked: boolean) => {
+    setOfflineSimulation(checked);
+    toast({
+      title: checked ? "Offline Simulation Enabled" : "Offline Simulation Disabled",
+      description: checked
+        ? "The application is now behaving in fully offline mode."
+        : "The application has reconnected to online services.",
+    });
+  };
+
+  const handleSync = async () => {
+    if (offline) {
+      toast({
+        title: "Cannot Sync Offline",
+        description: "Please turn off offline simulation or connect to the internet first.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSyncing(true);
+    setSyncLog(["Initializing synchronization..."]);
+    try {
+      const result = await syncOfflineData((msg) => {
+        setSyncLog(prev => [...prev, msg]);
+      });
+      
+      if (result.failCount === 0 && result.successCount > 0) {
+        toast({
+          title: "Sync Successful!",
+          description: `All ${result.successCount} changes successfully synchronized to the cloud.`,
+        });
+        setTimeout(() => setIsOpen(false), 2000); // Close dialog on success
+      } else if (result.failCount > 0) {
+        toast({
+          title: "Sync Partial",
+          description: `Successfully synced ${result.successCount} items. ${result.failCount} items failed to sync.`,
+          variant: "destructive",
+        });
+      }
+    } catch (err: any) {
+      toast({
+        title: "Sync Failed",
+        description: err.message || "An unexpected error occurred during sync.",
+        variant: "destructive",
+      });
+    } finally {
+      setSyncing(false);
+      setQueueCount(getSyncQueue().length);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <button
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold shadow-md transition-all duration-300 hover:scale-105 cursor-pointer ${
+            offline
+              ? "bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60"
+              : "bg-green-100 text-green-800 border border-green-200 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900/60"
+          }`}
+        >
+          {offline ? (
+            <>
+              <WifiOff className="h-3.5 w-3.5 animate-pulse" />
+              <span>Offline Mode</span>
+              {queueCount > 0 && (
+                <span className="ml-1 bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 px-1.5 py-0.25 rounded-full text-[10px]">
+                  {queueCount} pending
+                </span>
+              )}
+            </>
+          ) : (
+            <>
+              <Wifi className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+              <span>Cloud Synced</span>
+              {queueCount > 0 && (
+                <span className="ml-1 bg-amber-200 text-amber-900 px-1.5 py-0.25 rounded-full text-[10px] animate-pulse">
+                  {queueCount} unsynced
+                </span>
+              )}
+            </>
+          )}
+        </button>
+      </DialogTrigger>
+
+      <DialogContent className="max-w-md w-full sm:rounded-2xl shadow-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+            <Settings className="h-5 w-5 text-primary" />
+            Connection & Sync Settings
+          </DialogTitle>
+          <DialogDescription>
+            Manage offline capabilities and synchronize local data.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="py-4 space-y-5">
+          {/* Status info */}
+          <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/30">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Current Status</p>
+              <h4 className={`text-lg font-bold ${offline ? "text-amber-500" : "text-green-600"}`}>
+                {offline ? "Offline Mode" : "Online Mode"}
+              </h4>
+            </div>
+            {offline ? (
+              <WifiOff className="h-10 w-10 text-amber-500 bg-amber-100 dark:bg-amber-950/50 p-2 rounded-full" />
+            ) : (
+              <Wifi className="h-10 w-10 text-green-600 bg-green-100 dark:bg-green-950/50 p-2 rounded-full" />
+            )}
+          </div>
+
+          {/* Simulate toggle */}
+          <div className="flex items-center justify-between p-4 rounded-xl border">
+            <div className="space-y-0.5">
+              <Label className="text-sm font-bold">Simulate Offline Mode</Label>
+              <p className="text-xs text-muted-foreground">
+                Force application to run offline for testing.
+              </p>
+            </div>
+            <Switch checked={simulated} onCheckedChange={handleSimulateToggle} />
+          </div>
+
+          {/* Sync status & actions */}
+          <div className="p-4 rounded-xl border space-y-3">
+            <div className="flex justify-between items-center">
+              <div>
+                <Label className="text-sm font-bold">Unsynced Local Actions</Label>
+                <p className="text-xs text-muted-foreground">
+                  {queueCount} actions cached locally waiting for sync.
+                </p>
+              </div>
+              <span className="text-lg font-bold font-mono px-2 py-0.5 rounded bg-secondary">
+                {queueCount}
+              </span>
+            </div>
+
+            {queueCount > 0 && (
+              <Button
+                onClick={handleSync}
+                disabled={offline || syncing}
+                className="w-full flex items-center justify-center gap-2 mt-2"
+              >
+                {syncing ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>Syncing ({queueCount} remaining)...</span>
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="h-4 w-4" />
+                    <span>Sync Now</span>
+                  </>
+                )}
+              </Button>
+            )}
+            
+            {offline && queueCount > 0 && (
+              <p className="text-[10px] text-amber-600 text-center font-medium">
+                ⚠️ Connect online (disable simulation) to synchronize changes.
+              </p>
+            )}
+
+            {syncLog.length > 0 && (
+              <div className="mt-3 p-3 bg-stone-900 rounded-lg text-left overflow-y-auto max-h-32 text-xs font-mono text-emerald-400 space-y-1">
+                {syncLog.map((log, idx) => (
+                  <div key={idx} className="truncate">{log}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // Dashboard Layout Wrapper for consistent responsive behavior
 export function DashboardLayout({
   children,
@@ -467,15 +698,20 @@ export function DashboardLayout({
 
       <main className="lg:ml-64 xl:ml-72 pt-20 lg:pt-0 min-h-screen">
         <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-          <header className="mb-6 md:mb-8">
-            <h1 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
-              {title}
-            </h1>
-            {description && (
-              <p className="text-sm md:text-base text-muted-foreground mt-1">
-                {description}
-              </p>
-            )}
+          <header className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
+                {title}
+              </h1>
+              {description && (
+                <p className="text-sm md:text-base text-muted-foreground mt-1">
+                  {description}
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2 self-start sm:self-center">
+              <OfflineStatusPill />
+            </div>
           </header>
           {children}
         </div>

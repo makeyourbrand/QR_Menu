@@ -2,13 +2,16 @@
   "name": "rest-express",
   "version": "1.0.0",
   "type": "module",
+  "main": "main.cjs",
   "license": "MIT",
   "scripts": {
     "dev": "vite --port 5000",
     "build": "vite build",
     "preview": "vite preview",
     "check": "tsc",
-    "gen:types": "supabase gen types --linked > shared/database.types.ts"
+    "gen:types": "supabase gen types --linked > shared/database.types.ts",
+    "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:5000 && electron .\"",
+    "electron:build": "npm run build && electron-builder --win"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -95,13 +98,17 @@
     "@vitejs/plugin-react": "^5.0.4",
     "autoprefixer": "^10.4.21",
     "baseline-browser-mapping": "^2.9.11",
+    "concurrently": "^10.0.4",
     "drizzle-kit": "^0.31.4",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.25.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.20.5",
     "typescript": "5.6.3",
-    "vite": "^7.1.9"
+    "vite": "^7.1.9",
+    "wait-on": "^9.1.0"
   },
   "optionalDependencies": {
     "bufferutil": "^4.0.8"

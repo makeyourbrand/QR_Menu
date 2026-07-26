@@ -16,6 +16,7 @@ import {
 import { useCart } from '@/lib/cart-context';
 import { createOrder } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
+import { getOptimizedImageUrl } from '@/lib/cloudinary';
 
 interface CartDrawerProps {
   restaurantId: string;
@@ -211,7 +212,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                     {/* Product Image */}
                     {item.product.image_url && (
                       <img
-                        src={item.product.image_url}
+                        src={getOptimizedImageUrl(item.product.image_url, { width: 80, height: 80 })}
                         alt={item.product.name}
                         className="w-16 h-16 object-cover rounded-md"
                       />

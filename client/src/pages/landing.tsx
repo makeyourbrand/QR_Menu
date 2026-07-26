@@ -884,73 +884,133 @@ function HeroShowcase() {
                           </h4>
                           <p className="text-xs text-muted-foreground">Digital Menu</p>
                         </div>
-                        {menuItems.map((item, idx) => (
-                          <motion.div
-                            key={item.name}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.1 }}
-                            className="bg-card rounded-xl p-3 shadow-sm border border-border flex items-center gap-3"
-                          >
-                            <div
-                              className={`w-10 h-10 rounded-lg bg-gradient-to-br ${item.color} flex items-center justify-center`}
+                        {menuItems.map((item, idx) => {
+                          const isVeg = item.name !== "Grilled Salmon"; // Mock: Salmon is non-veg, Caesar Salad & Cappuccino are veg
+                          const isBeverage = item.category === "Beverages";
+                          const rating = item.name === "Grilled Salmon" ? "4.7" : item.name === "Caesar Salad" ? "4.5" : "4.4";
+                          const reviews = item.name === "Grilled Salmon" ? "120" : item.name === "Caesar Salad" ? "85" : "150";
+
+                          return (
+                            <motion.div
+                              key={item.name}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: idx * 0.1 }}
+                              className="bg-card rounded-2xl p-3 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-border flex gap-3 text-left relative"
                             >
-                              <item.icon className="h-5 w-5 text-white" />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-medium text-foreground text-sm">
-                                {item.name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {item.category}
-                              </p>
-                            </div>
-                            <span className="font-bold text-[#2C5F2D] text-sm">
-                              {item.price}
-                            </span>
-                          </motion.div>
-                        ))}
+                              {/* Left side: Image/Icon thumbnail */}
+                              <div className="relative flex-shrink-0">
+                                <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center`}>
+                                  <item.icon className="h-7 w-7 text-white" />
+                                </div>
+                              </div>
+
+                              {/* Right side: Details */}
+                              <div className="flex-1 flex flex-col justify-between min-w-0">
+                                <div>
+                                  {/* Title with Veg Indicator */}
+                                  <div className="flex items-center gap-1.5 mb-0.5">
+                                    <div
+                                      className={`w-3.5 h-3.5 border flex items-center justify-center rounded-sm ${
+                                        isBeverage ? "border-blue-500" : isVeg ? "border-green-600" : "border-red-600"
+                                      }`}
+                                    >
+                                      <div
+                                        className={`w-1.5 h-1.5 rounded-full ${
+                                          isBeverage ? "bg-blue-500" : isVeg ? "bg-green-600" : "bg-red-600"
+                                        }`}
+                                      />
+                                    </div>
+                                    <p className="font-bold text-foreground text-xs truncate leading-tight">
+                                      {item.name}
+                                    </p>
+                                  </div>
+
+                                  {/* Price */}
+                                  <p className="font-bold text-[11px] text-[#2C5F2D] mb-0.5">
+                                    {item.price}
+                                  </p>
+                                </div>
+
+                                {/* Bottom row: Rating and ADD button */}
+                                <div className="flex justify-between items-center mt-1">
+                                  {/* Rating */}
+                                  <div className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400 animate-none" />
+                                    <span className="font-bold text-foreground/80">{rating}</span>
+                                    <span>({reviews})</span>
+                                  </div>
+
+                                  {/* Add Button Mock */}
+                                  <div className="h-6 flex items-center justify-center px-2 py-0.5 rounded-lg border border-[#2C5F2D] bg-white text-[10px] font-bold text-[#2C5F2D] shadow-sm">
+                                    + ADD
+                                  </div>
+                                </div>
+                              </div>
+                            </motion.div>
+                          );
+                        })}
                       </motion.div>
                     )}
 
                     {activeStep === 2 && (
                       <motion.div
                         key="detail"
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 50 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 50 }}
                         transition={{ duration: 0.3 }}
-                        className="space-y-4"
+                        className="space-y-4 text-left pt-2"
                       >
-                        <div className="w-full h-32 bg-gradient-to-br from-orange-400 to-red-500 rounded-xl flex items-center justify-center">
+                        {/* Mock Image Header */}
+                        <div className="w-full h-32 bg-gradient-to-br from-orange-400 to-red-500 rounded-2xl flex items-center justify-center relative overflow-hidden shadow-sm">
                           <UtensilsCrossed className="h-12 w-12 text-white" />
+                          <div className="absolute top-2.5 right-2.5 bg-white p-1 rounded-sm shadow-sm">
+                            <div className="w-3.5 h-3.5 border-2 border-red-600 flex items-center justify-center">
+                              <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                            </div>
+                          </div>
                         </div>
-                        <div>
+
+                        {/* Title & Rating */}
+                        <div className="px-1">
                           <div className="flex justify-between items-start">
-                            <h4 className="font-bold text-foreground">
+                            <h4 className="font-bold text-foreground text-base">
                               Grilled Salmon
                             </h4>
-                            <span className="font-bold text-[#2C5F2D]">
+                            <span className="font-bold text-sm text-[#2C5F2D]">
                               ₹450
                             </span>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Fresh Atlantic salmon with herbs
+                          
+                          {/* Rating & Review info */}
+                          <div className="flex items-center gap-1 mt-1 text-[10px] text-muted-foreground">
+                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                            <span className="font-bold text-foreground/80">4.7</span>
+                            <span>(120 reviews)</span>
+                          </div>
+
+                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">
+                            Fresh Atlantic salmon marinated with rich herbs and grilled to perfection.
                           </p>
                         </div>
-                        <div className="flex gap-2">
-                          <span className="px-2 py-1 bg-green-500/10 text-green-400 text-xs rounded-full">
+
+                        {/* Badges */}
+                        <div className="flex gap-2 px-1">
+                          <span className="px-2 py-0.5 bg-green-500/10 text-green-600 text-[10px] font-bold rounded-full">
                             Available
                           </span>
-                          <span className="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-full">
+                          <span className="px-2 py-0.5 bg-amber-500/10 text-amber-600 text-[10px] font-bold rounded-full">
                             Popular
                           </span>
                         </div>
+
+                        {/* ADD button */}
                         <Button
                           size="sm"
-                          className="w-full bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-lg"
+                          className="w-full h-9 bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer"
                         >
-                          Add to Order
+                          Add to Order - ₹450
                         </Button>
                       </motion.div>
                     )}

@@ -21,6 +21,22 @@ import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
 import { ProductCard, CompactProductCard, VegIndicator } from "@/components/menu";
 
+// Helper functions to generate consistent rating and review count
+const getProductRating = (name: string): number => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return 4.0 + (Math.abs(hash) % 9) / 10;
+};
+
+const getReviewCount = (name: string): number => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 3) - hash);
+  }
+  return 50 + (Math.abs(hash) % 500);
+};
 
 export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
@@ -201,34 +217,22 @@ export default function PublicMenu() {
     return mergedList;
   };
 
-  // Filter products based on search only (preserves both veg/non-veg variants)
-  const searchMatchedProducts = products.filter((p) => {
+  // Group all products first
+  const allGroupedProducts = groupProducts(products);
+
+  // Filter grouped products based on search
+  const searchMatchedGrouped = allGroupedProducts.filter((group) => {
     if (searchQuery) {
       return (
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.description?.toLowerCase().includes(searchQuery.toLowerCase())
+        group.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        group.description?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
     return true;
   });
 
-  // Sort products
-  const sortedProducts = [...searchMatchedProducts].sort((a, b) => {
-    if (sortBy === "price_low") return a.price - b.price;
-    if (sortBy === "price_high") return b.price - a.price;
-    if (sortBy === "popular") {
-      const hashA = a.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      const hashB = b.name.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-      return hashB - hashA;
-    }
-    return 0;
-  });
-
-  // Group sorted products first, before diet filtering!
-  const allGroupedProducts = groupProducts(sortedProducts);
-
   // Apply diet filter on the grouped items (keeps the group if any of its variants matches the diet filter)
-  const filteredGroupedProducts = allGroupedProducts.filter((group) => {
+  const dietFilteredGroupedProducts = searchMatchedGrouped.filter((group) => {
     // Check if the product belongs to a beverage category (always keep beverages unfiltered)
     const categoryObj = categories.find((c) => c.id === group.category_id);
     const isBeverage = categoryObj ? isBeverageCategory(categoryObj.name) : false;
@@ -241,6 +245,44 @@ export default function PublicMenu() {
       return group.variants.some((v: any) => !v.is_veg);
     }
     return true;
+  });
+
+  // Helper to get the active variant that will be displayed in the card (matching ProductCard's selection logic)
+  const getActiveVariant = (group: any, diet: "all" | "veg" | "nonveg") => {
+    if (!group.variants || group.variants.length === 0) return group;
+    
+    let defaultVariant = group.variants.find((v: any) => v.is_available) || group.variants[0];
+    
+    if (diet === "veg") {
+      return group.variants.find((v: any) => v.is_veg && v.is_available) || group.variants.find((v: any) => v.is_veg) || defaultVariant;
+    }
+    if (diet === "nonveg") {
+      return group.variants.find((v: any) => !v.is_veg && v.is_available) || group.variants.find((v: any) => !v.is_veg) || defaultVariant;
+    }
+    return defaultVariant;
+  };
+
+  // Sort the grouped products dynamically based on the active variant's properties
+  const filteredGroupedProducts = [...dietFilteredGroupedProducts].sort((a, b) => {
+    const varA = getActiveVariant(a, dietFilter);
+    const varB = getActiveVariant(b, dietFilter);
+
+    if (sortBy === "price_low") {
+      return Number(varA.price) - Number(varB.price);
+    }
+    if (sortBy === "price_high") {
+      return Number(varB.price) - Number(varA.price);
+    }
+    if (sortBy === "popular") {
+      const ratingA = getProductRating(varA.name);
+      const ratingB = getProductRating(varB.name);
+      if (ratingB !== ratingA) return ratingB - ratingA;
+      
+      const reviewsA = getReviewCount(varA.name);
+      const reviewsB = getReviewCount(varB.name);
+      return reviewsB - reviewsA;
+    }
+    return 0; // Default order
   });
 
   // Compute active categories that contain matching filtered grouped products
@@ -612,7 +654,10 @@ export default function PublicMenu() {
                   }`}
               >
                 <Flame className="h-3.5 w-3.5 text-orange-500" />
-                Popular
+                {sortBy === "default" && "Sort"}
+                {sortBy === "popular" && "Popular"}
+                {sortBy === "price_low" && "Price: Low to High"}
+                {sortBy === "price_high" && "Price: High to Low"}
                 <ChevronDown className="h-3 w-3" />
               </button>
 

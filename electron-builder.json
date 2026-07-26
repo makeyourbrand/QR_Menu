@@ -1,0 +1,21 @@
+{
+  "appId": "com.qrmenusaas.admin",
+  "productName": "QR Menu Admin",
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "main.cjs",
+    "client/dist/**/*"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": [
+          "x64"
+        ]
+      }
+    ]
+  }
+}

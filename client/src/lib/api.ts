@@ -1,11 +1,40 @@
 import { supabase, type Restaurant, type Category, type Product, type Order, type OrderItem } from './supabase';
+import {
+  isOffline,
+  getLocalRestaurant,
+  saveLocalRestaurant,
+  getLocalCategories,
+  saveLocalCategories,
+  getLocalProducts,
+  saveLocalProducts,
+  getLocalOrders,
+  saveLocalOrders,
+  addToSyncQueue,
+} from './offline-db';
 
 // Export supabase client for direct access when needed
 export { supabase };
 
 // Auth helpers
 export async function getCurrentUser() {
+  if (isOffline()) {
+    const isLocal = localStorage.getItem("is_local_mode") === "true";
+    if (isLocal) {
+      return {
+        id: "local-user-id",
+        email: "offline@local.com",
+        user_metadata: { full_name: "Local Owner" },
+      } as any;
+    }
+    // Fallback to reading cached user details if previously logged in online
+    const userStr = localStorage.getItem("offline_user");
+    return userStr ? JSON.parse(userStr) : null;
+  }
+
   const { data: { user } } = await supabase.auth.getUser();
+  if (user) {
+    localStorage.setItem("offline_user", JSON.stringify(user));
+  }
   return user;
 }
 
@@ -18,16 +47,25 @@ export async function signUp(email: string, password: string) {
 export async function signIn(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  if (data?.user) {
+    localStorage.setItem("offline_user", JSON.stringify(data.user));
+  }
   return data;
 }
 
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+  localStorage.removeItem("offline_user");
 }
 
 // Restaurant API
 export async function getMyRestaurants(): Promise<Restaurant[]> {
+  if (isOffline()) {
+    const rest = getLocalRestaurant();
+    return rest ? [rest] : [];
+  }
+
   const user = await getCurrentUser();
   if (!user) throw new Error('Not authenticated');
   
@@ -38,10 +76,20 @@ export async function getMyRestaurants(): Promise<Restaurant[]> {
     .order('created_at', { ascending: false });
   
   if (error) throw error;
+
+  if (data && data.length > 0) {
+    saveLocalRestaurant(data[0]);
+  }
   return data;
 }
 
 export async function getRestaurant(id: string): Promise<Restaurant> {
+  if (isOffline()) {
+    const rest = getLocalRestaurant();
+    if (rest) return rest;
+    throw new Error('Offline restaurant profile not found');
+  }
+
   const { data, error } = await supabase
     .from('restaurants')
     .select('*')
@@ -49,10 +97,39 @@ export async function getRestaurant(id: string): Promise<Restaurant> {
     .single();
   
   if (error) throw error;
+  saveLocalRestaurant(data);
   return data;
 }
 
 export async function createRestaurant(restaurantData: { name: string; logo_url?: string; cover_image_url?: string }): Promise<Restaurant> {
+  if (isOffline()) {
+    const newRest: Restaurant = {
+      id: "local-restaurant-id",
+      owner_id: "local-user-id",
+      name: restaurantData.name,
+      logo_url: restaurantData.logo_url || null,
+      cover_image_url: restaurantData.cover_image_url || null,
+      banner_url: null,
+      instagram_url: null,
+      facebook_url: null,
+      plan_type: "standard",
+      plan_start_date: new Date().toISOString(),
+      plan_end_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+      razorpay_payment_id: null,
+      last_payment_amount: null,
+      theme_preset: "default",
+      custom_primary_color: null,
+      custom_secondary_color: null,
+      custom_accent_color: null,
+      custom_background_color: null,
+      use_custom_theme: false,
+      created_at: new Date().toISOString(),
+    };
+    saveLocalRestaurant(newRest);
+    addToSyncQueue('upsert_restaurant', newRest);
+    return newRest;
+  }
+
   const user = await getCurrentUser();
   if (!user) throw new Error('Not authenticated');
   
@@ -69,10 +146,20 @@ export async function createRestaurant(restaurantData: { name: string; logo_url?
     .single();
   
   if (error) throw error;
+  saveLocalRestaurant(data);
   return data;
 }
 
 export async function updateRestaurant(id: string, updates: Partial<Restaurant>): Promise<Restaurant> {
+  if (isOffline()) {
+    const rest = getLocalRestaurant();
+    if (!rest) throw new Error('Offline restaurant not found');
+    const updated = { ...rest, ...updates };
+    saveLocalRestaurant(updated);
+    addToSyncQueue('upsert_restaurant', updated);
+    return updated;
+  }
+
   const { data, error } = await supabase
     .from('restaurants')
     .update(updates)
@@ -81,11 +168,16 @@ export async function updateRestaurant(id: string, updates: Partial<Restaurant>)
     .single();
   
   if (error) throw error;
+  saveLocalRestaurant(data);
   return data;
 }
 
 // Category API
 export async function getCategories(restaurantId: string): Promise<Category[]> {
+  if (isOffline()) {
+    return getLocalCategories();
+  }
+
   const { data, error } = await supabase
     .from('categories')
     .select('*')
@@ -93,10 +185,25 @@ export async function getCategories(restaurantId: string): Promise<Category[]> {
     .order('order_index');
   
   if (error) throw error;
+  saveLocalCategories(data || []);
   return data;
 }
 
 export async function createCategory(restaurantId: string, categoryData: { name: string; order_index?: number }): Promise<Category> {
+  if (isOffline()) {
+    const newCategory: Category = {
+      id: self.crypto.randomUUID(),
+      restaurant_id: restaurantId,
+      name: categoryData.name,
+      order_index: categoryData.order_index ?? 0,
+    };
+    const list = getLocalCategories();
+    list.push(newCategory);
+    saveLocalCategories(list);
+    addToSyncQueue('create_category', newCategory);
+    return newCategory;
+  }
+
   const { data, error } = await supabase
     .from('categories')
     .insert({ ...categoryData, restaurant_id: restaurantId })
@@ -104,20 +211,46 @@ export async function createCategory(restaurantId: string, categoryData: { name:
     .single();
   
   if (error) throw error;
+  
+  // Refresh local cache
+  const current = getLocalCategories();
+  current.push(data);
+  saveLocalCategories(current);
+  
   return data;
 }
 
 export async function deleteCategory(id: string): Promise<void> {
+  if (isOffline()) {
+    const list = getLocalCategories().filter(c => c.id !== id);
+    saveLocalCategories(list);
+    
+    // Also filter products belonging to this category
+    const products = getLocalProducts().filter(p => p.category_id !== id);
+    saveLocalProducts(products);
+
+    addToSyncQueue('delete_category', { id });
+    return;
+  }
+
   const { error } = await supabase
     .from('categories')
     .delete()
     .eq('id', id);
   
   if (error) throw error;
+
+  // Refresh local cache
+  const list = getLocalCategories().filter(c => c.id !== id);
+  saveLocalCategories(list);
 }
 
 // Product API
 export async function getProducts(restaurantId: string): Promise<Product[]> {
+  if (isOffline()) {
+    return getLocalProducts();
+  }
+
   const { data, error } = await supabase
     .from('products')
     .select('*')
@@ -125,6 +258,7 @@ export async function getProducts(restaurantId: string): Promise<Product[]> {
     .order('created_at', { ascending: false });
   
   if (error) throw error;
+  saveLocalProducts(data || []);
   return data;
 }
 
@@ -136,6 +270,26 @@ export async function createProduct(restaurantId: string, productData: {
   image_url?: string | null;
   is_veg?: boolean;
 }): Promise<Product> {
+  if (isOffline()) {
+    const newProduct: Product = {
+      id: self.crypto.randomUUID(),
+      restaurant_id: restaurantId,
+      category_id: productData.category_id,
+      name: productData.name,
+      description: productData.description || '',
+      price: productData.price,
+      image_url: productData.image_url || null,
+      is_available: true,
+      is_veg: productData.is_veg ?? true,
+      created_at: new Date().toISOString(),
+    };
+    const list = getLocalProducts();
+    list.unshift(newProduct); // Add to top since sorted by created_at desc
+    saveLocalProducts(list);
+    addToSyncQueue('create_product', newProduct);
+    return newProduct;
+  }
+
   const { data, error } = await supabase
     .from('products')
     .insert({ ...productData, restaurant_id: restaurantId })
@@ -143,10 +297,27 @@ export async function createProduct(restaurantId: string, productData: {
     .single();
   
   if (error) throw error;
+
+  // Update local cache
+  const current = getLocalProducts();
+  current.unshift(data);
+  saveLocalProducts(current);
+
   return data;
 }
 
 export async function updateProduct(id: string, updates: Partial<Product>): Promise<Product> {
+  if (isOffline()) {
+    const list = getLocalProducts();
+    const index = list.findIndex(p => p.id === id);
+    if (index === -1) throw new Error('Product not found offline');
+    const updated = { ...list[index], ...updates };
+    list[index] = updated;
+    saveLocalProducts(list);
+    addToSyncQueue('update_product', { id, updates });
+    return updated;
+  }
+
   const { data, error } = await supabase
     .from('products')
     .update(updates)
@@ -155,10 +326,26 @@ export async function updateProduct(id: string, updates: Partial<Product>): Prom
     .single();
   
   if (error) throw error;
+
+  // Update local cache
+  const list = getLocalProducts().map(p => p.id === id ? data : p);
+  saveLocalProducts(list);
+
   return data;
 }
 
 export async function toggleProductAvailability(id: string): Promise<Product> {
+  if (isOffline()) {
+    const list = getLocalProducts();
+    const index = list.findIndex(p => p.id === id);
+    if (index === -1) throw new Error('Product not found offline');
+    const updated = { ...list[index], is_available: !list[index].is_available };
+    list[index] = updated;
+    saveLocalProducts(list);
+    addToSyncQueue('update_product', { id, updates: { is_available: updated.is_available } });
+    return updated;
+  }
+
   // First get current state
   const { data: product, error: fetchError } = await supabase
     .from('products')
@@ -177,16 +364,32 @@ export async function toggleProductAvailability(id: string): Promise<Product> {
     .single();
   
   if (error) throw error;
+
+  // Update local cache
+  const list = getLocalProducts().map(p => p.id === id ? data : p);
+  saveLocalProducts(list);
+
   return data;
 }
 
 export async function deleteProduct(id: string): Promise<void> {
+  if (isOffline()) {
+    const list = getLocalProducts().filter(p => p.id !== id);
+    saveLocalProducts(list);
+    addToSyncQueue('delete_product', { id });
+    return;
+  }
+
   const { error } = await supabase
     .from('products')
     .delete()
     .eq('id', id);
   
   if (error) throw error;
+
+  // Update local cache
+  const list = getLocalProducts().filter(p => p.id !== id);
+  saveLocalProducts(list);
 }
 
 // Public Menu API (no auth required)
@@ -195,6 +398,18 @@ export async function getPublicMenu(restaurantId: string): Promise<{
   categories: Category[];
   products: Product[];
 }> {
+  if (isOffline()) {
+    const rest = getLocalRestaurant();
+    if (!rest || rest.id !== restaurantId) {
+      throw new Error("Local menu not loaded. Please connect online to download your menu structure.");
+    }
+    return {
+      restaurant: rest,
+      categories: getLocalCategories(),
+      products: getLocalProducts().filter(p => p.is_available),
+    };
+  }
+
   const [restaurantRes, categoriesRes, productsRes] = await Promise.all([
     supabase.from('restaurants').select('*').eq('id', restaurantId).single(),
     supabase.from('categories').select('*').eq('restaurant_id', restaurantId).order('order_index'),
@@ -251,6 +466,53 @@ export async function createOrder(
     0
   );
 
+  // Handle Offline creation
+  if (isOffline()) {
+    const orderId = self.crypto.randomUUID();
+    const order_token = generateOrderToken();
+    
+    const newOrder: Order = {
+      id: orderId,
+      restaurant_id: restaurantId,
+      order_token,
+      table_number: orderData.table_number,
+      customer_phone: orderData.customer_phone,
+      status: orderData.status || 'confirmed',
+      payment_mode: 'cash',
+      payment_status: orderData.payment_status || 'pending',
+      total_amount,
+      customer_notes: orderData.customer_notes || null,
+      order_type: orderData.order_type || 'dine_in',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    const orderItems: OrderItem[] = orderData.items.map((item) => ({
+      id: self.crypto.randomUUID(),
+      order_id: orderId,
+      product_id: item.product_id,
+      product_name: item.product_name,
+      product_price: item.product_price,
+      quantity: item.quantity,
+      subtotal: item.product_price * item.quantity,
+    }));
+
+    const completeOrder: OrderWithItems = {
+      ...newOrder,
+      order_items: orderItems,
+    };
+
+    // Update Cache
+    const currentOrders = getLocalOrders();
+    currentOrders.unshift(completeOrder); // Store newest first
+    saveLocalOrders(currentOrders);
+
+    // Queue sync action
+    addToSyncQueue('create_order', { order: newOrder, items: orderItems });
+
+    return newOrder;
+  }
+
   // Generate unique token (retry if collision)
   let order_token = generateOrderToken();
   let retries = 0;
@@ -276,7 +538,6 @@ export async function createOrder(
       .single();
 
     if (orderError) {
-      // If unique constraint violation, regenerate token
       if (orderError.code === '23505') {
         order_token = generateOrderToken();
         retries++;
@@ -312,9 +573,17 @@ export async function createOrder(
         tableNumber: orderData.table_number,
       }).catch((err) => {
         console.error('Failed to send WhatsApp notification:', err);
-        // Don't throw - WhatsApp failure shouldn't fail the order
       });
     }
+
+    // Cache the newly created order
+    const fullOrder: OrderWithItems = {
+      ...order,
+      order_items: orderItems.map((item, idx) => ({ ...item, id: `temp-${idx}` })) as any, // fallback ID
+    };
+    const cached = getLocalOrders();
+    cached.unshift(fullOrder);
+    saveLocalOrders(cached);
 
     return order;
   }
@@ -348,6 +617,14 @@ export async function getOrders(
   restaurantId: string,
   status?: string
 ): Promise<OrderWithItems[]> {
+  if (isOffline()) {
+    const local = getLocalOrders();
+    if (status && status !== 'all') {
+      return local.filter(o => o.status === status);
+    }
+    return local;
+  }
+
   let query = supabase
     .from('orders')
     .select(`
@@ -364,6 +641,7 @@ export async function getOrders(
   const { data, error } = await query;
 
   if (error) throw error;
+  saveLocalOrders(data as OrderWithItems[]);
   return data as OrderWithItems[];
 }
 
@@ -372,6 +650,17 @@ export async function updateOrderStatus(
   orderId: string,
   status: 'pending' | 'confirmed' | 'preparing' | 'completed' | 'cancelled'
 ): Promise<Order> {
+  if (isOffline()) {
+    const list = getLocalOrders();
+    const index = list.findIndex(o => o.id === orderId);
+    if (index === -1) throw new Error('Order not found offline');
+    const updated = { ...list[index], status };
+    list[index] = updated;
+    saveLocalOrders(list);
+    addToSyncQueue('update_order_status', { id: orderId, status });
+    return updated;
+  }
+
   const { data, error } = await supabase
     .from('orders')
     .update({ status })
@@ -380,6 +669,11 @@ export async function updateOrderStatus(
     .single();
 
   if (error) throw error;
+  
+  // Update local cache
+  const list = getLocalOrders().map(o => o.id === orderId ? { ...o, status } : o);
+  saveLocalOrders(list);
+
   return data;
 }
 
@@ -388,6 +682,40 @@ export async function addItemsToOrder(
   orderId: string,
   items: Array<{ product_id: string; product_name: string; product_price: number; quantity: number }>
 ): Promise<OrderWithItems> {
+  if (isOffline()) {
+    const list = getLocalOrders();
+    const index = list.findIndex(o => o.id === orderId);
+    if (index === -1) throw new Error('Order not found offline');
+    const order = list[index];
+
+    const newItems = items.map((item) => ({
+      id: self.crypto.randomUUID(),
+      order_id: orderId,
+      product_id: item.product_id,
+      product_name: item.product_name,
+      product_price: item.product_price,
+      quantity: item.quantity,
+      subtotal: item.product_price * item.quantity,
+    }));
+
+    const updatedItems = [...order.order_items, ...newItems];
+    const newTotal = updatedItems.reduce((sum, item) => sum + Number(item.subtotal), 0);
+    
+    const updatedOrder: OrderWithItems = {
+      ...order,
+      total_amount: newTotal,
+      order_items: updatedItems,
+    };
+    
+    list[index] = updatedOrder;
+    saveLocalOrders(list);
+
+    // Queue sync actions
+    addToSyncQueue('create_order', { order: updatedOrder, items: newItems }); // Or upsert logic inside sync handler
+
+    return updatedOrder;
+  }
+
   // Insert the new order items
   const newItems = items.map((item) => ({
     order_id: orderId,
@@ -430,6 +758,11 @@ export async function addItemsToOrder(
     .single();
 
   if (orderError) throw orderError;
+  
+  // Cache the updated list
+  const list = getLocalOrders().map(o => o.id === orderId ? (updatedOrder as OrderWithItems) : o);
+  saveLocalOrders(list);
+
   return updatedOrder as OrderWithItems;
 }
 
@@ -438,6 +771,17 @@ export async function updatePaymentStatus(
   orderId: string,
   payment_status: 'pending' | 'paid'
 ): Promise<Order> {
+  if (isOffline()) {
+    const list = getLocalOrders();
+    const index = list.findIndex(o => o.id === orderId);
+    if (index === -1) throw new Error('Order not found offline');
+    const updated = { ...list[index], payment_status };
+    list[index] = updated;
+    saveLocalOrders(list);
+    addToSyncQueue('update_payment_status', { id: orderId, payment_status });
+    return updated;
+  }
+
   const { data, error } = await supabase
     .from('orders')
     .update({ payment_status })
@@ -446,6 +790,11 @@ export async function updatePaymentStatus(
     .single();
 
   if (error) throw error;
+  
+  // Update cache
+  const list = getLocalOrders().map(o => o.id === orderId ? { ...o, payment_status } : o);
+  saveLocalOrders(list);
+
   return data;
 }
 
@@ -455,6 +804,13 @@ export function subscribeToOrders(
   onInsert: (order: Order) => void,
   onUpdate?: (order: Order) => void
 ) {
+  if (isOffline()) {
+    // Return dummy subscription controller
+    return {
+      unsubscribe: () => {}
+    } as any;
+  }
+
   const channel = supabase
     .channel(`orders-${restaurantId}`)
     .on(
@@ -496,10 +852,11 @@ export function subscribeToOrders(
 
 // Record a QR scan (public, no auth required — fire-and-forget)
 export async function recordQrScan(restaurantId: string): Promise<void> {
+  if (isOffline()) return; // QR scan recording can be safely skipped when offline
+  
   await supabase
     .from('qr_scans')
     .insert({ restaurant_id: restaurantId });
-  // Silently ignore errors — scan tracking should never block the menu
 }
 
 // Analytics data types
@@ -513,6 +870,18 @@ export async function getAnalyticsData(
   restaurantId: string,
   fromDate?: string
 ): Promise<AnalyticsData> {
+  if (isOffline()) {
+    let orders = getLocalOrders();
+    if (fromDate) {
+      const fromTime = new Date(fromDate).getTime();
+      orders = orders.filter(o => new Date(o.created_at).getTime() >= fromTime);
+    }
+    return {
+      orders,
+      qrScans: [], // Empty offline
+    };
+  }
+
   // Build queries
   let ordersQuery = supabase
     .from('orders')
@@ -595,11 +964,6 @@ export async function updateRestaurantSubscription(
  * Calls the secure SECURITY DEFINER database function `admin_create_user`
  * to create a new user profile directly in the auth schema with encrypted password
  * and registers their matching identity so they can log in.
- *
- * @param email - The login email for the new user profile
- * @param password - The raw password (which will be hashed using bcrypt in PostgreSQL)
- * @param fullName - The full name / display name of the new owner
- * @returns The UUID of the newly spawned user
  */
 export async function adminCreateUser(
   email: string,
@@ -618,14 +982,6 @@ export async function adminCreateUser(
 /**
  * Calls the secure SECURITY DEFINER database function `admin_update_user`
  * to update the email, metadata, or password of an existing user account.
- * Since this runs with elevated database privileges, it performs security checks
- * to verify the caller is a master administrator.
- *
- * @param userId - The UUID of the user account to update
- * @param email - The new email address (or current email address if unchanged)
- * @param password - Optional new password string. If omitted, the password remains unchanged.
- * @param fullName - Optional new full name. If omitted, metadata remains unchanged.
- * @returns boolean indicating success status of the operation
  */
 export async function adminUpdateUser(
   userId: string,
@@ -645,11 +1001,6 @@ export async function adminUpdateUser(
 
 /**
  * Updates the ownership reference `owner_id` of a specific restaurant in the database.
- * This is used to transfer a menu from one owner to another.
- *
- * @param restaurantId - The UUID of the restaurant to transfer
- * @param ownerId - The UUID of the new owner account
- * @returns The updated Restaurant record
  */
 export async function updateRestaurantOwner(
   restaurantId: string,
@@ -664,5 +1015,3 @@ export async function updateRestaurantOwner(
   if (error) throw error;
   return data;
 }
-
-

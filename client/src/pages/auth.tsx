@@ -15,6 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { assets } from "@/assets/assets";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/lib/auth-context";
+import { isOffline } from "@/lib/offline-db";
 import {
   QrCode,
   Smartphone,
@@ -32,6 +34,7 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
+  WifiOff,
 } from "lucide-react";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -68,8 +71,16 @@ export default function AuthPage() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Check if user is already logged in
+  const { enterLocalMode } = useAuth();
+  const [offline, setOffline] = useState(isOffline());
+
   useEffect(() => {
     const checkUser = async () => {
+      // If we are already in local mode, go to dashboard
+      if (localStorage.getItem("is_local_mode") === "true") {
+        setLocation("/dashboard");
+        return;
+      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -78,6 +89,20 @@ export default function AuthPage() {
       }
     };
     checkUser();
+  }, []);
+
+  useEffect(() => {
+    const handleConnectionChange = () => {
+      setOffline(isOffline());
+    };
+    window.addEventListener("online", handleConnectionChange);
+    window.addEventListener("offline", handleConnectionChange);
+    window.addEventListener("connection-status-change", handleConnectionChange);
+    return () => {
+      window.removeEventListener("online", handleConnectionChange);
+      window.removeEventListener("offline", handleConnectionChange);
+      window.removeEventListener("connection-status-change", handleConnectionChange);
+    };
   }, []);
 
   // Update isRegister and pre-fill restaurant when URL changes
@@ -794,6 +819,53 @@ export default function AuthPage() {
                 )}
               </AnimatePresence>
             </Card>
+
+            {/* Offline Local Mode Bypass */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="mt-6 animate-in fade-in slide-in-from-bottom-3 duration-300"
+            >
+              <Card className={`border-0 shadow-lg ${
+                offline 
+                  ? "bg-amber-50/90 border border-amber-200 dark:bg-amber-950/20 dark:border-amber-900/50" 
+                  : "bg-white/50 dark:bg-stone-900/30"
+              } backdrop-blur-sm`}>
+                <CardContent className="p-5 flex flex-col items-center text-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <WifiOff className={`h-5 w-5 ${offline ? "text-amber-600 dark:text-amber-500 animate-pulse animate-duration-1000" : "text-stone-500"}`} />
+                    <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
+                      {offline ? "No Internet Connection Detected" : "Want to run offline first?"}
+                    </h3>
+                  </div>
+                  <p className="text-xs text-stone-500 max-w-sm">
+                    {offline 
+                      ? "You can still run the entire application offline to edit menus, take orders, and make bills. We will sync to your account when you reconnect."
+                      : "Work locally without an account. Edit menus, take admin orders, and generate bills. Sync to cloud anytime."}
+                  </p>
+                  <Button
+                    onClick={() => {
+                      enterLocalMode(offline ? "Offline Restaurant" : "Local Restaurant");
+                      toast({
+                        title: "Entered Local Mode",
+                        description: "You can now manage menus and orders offline.",
+                      });
+                      setLocation("/dashboard");
+                    }}
+                    variant={offline ? "default" : "outline"}
+                    className={`w-full max-w-xs h-10 text-xs font-semibold rounded-xl transition-all duration-300 ${
+                      offline 
+                        ? "bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/20" 
+                        : "border-stone-200 hover:bg-stone-50"
+                    }`}
+                  >
+                    Enter Offline/Local Mode
+                    <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                  </Button>
+                </CardContent>
+              </Card>
+            </motion.div>
 
             {/* Trust Badges */}
             <motion.div

@@ -31,6 +31,7 @@ import { useAuth } from "@/lib/auth-context";
 import { Link, useLocation } from "wouter";
 import * as api from "@/lib/api";
 import { useSubscription } from "@/hooks/use-subscription";
+import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import {
   Dialog,
   DialogContent,
@@ -456,7 +457,7 @@ export default function Dashboard() {
                   <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
                     {product.image_url && (
                       <img
-                        src={product.image_url}
+                        src={getOptimizedImageUrl(product.image_url, { width: 100, height: 100 })}
                         alt={product.name}
                         className="h-full w-full object-cover"
                       />
