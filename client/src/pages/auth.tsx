@@ -46,6 +46,8 @@ export default function AuthPage() {
     searchParams.get("mode") === "register"
   );
   const { toast } = useToast();
+  const [isDesktopSessionSuccess, setIsDesktopSessionSuccess] = useState(false);
+  const isElectron = typeof window !== 'undefined' && window.navigator.userAgent.toLowerCase().includes('electron');
 
   // Sign in form state
   const [email, setEmail] = useState("");
@@ -76,14 +78,21 @@ export default function AuthPage() {
 
   useEffect(() => {
     const checkUser = async () => {
+      const isDesktop = searchParams.get("source") === "desktop";
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      
+      if (session && isDesktop) {
+        setIsDesktopSessionSuccess(true);
+        return;
+      }
+      
       // If we are already in local mode, go to dashboard
       if (localStorage.getItem("is_local_mode") === "true") {
         setLocation("/dashboard");
         return;
       }
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
       if (session) {
         setLocation("/dashboard");
       }
@@ -118,10 +127,15 @@ export default function AuthPage() {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     try {
+      const isDesktop = searchParams.get("source") === "desktop";
+      const redirectUri = isDesktop 
+        ? `${window.location.origin}/auth?source=desktop` 
+        : `${window.location.origin}/dashboard`;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/dashboard`,
+          redirectTo: redirectUri,
         },
       });
       if (error) throw error;
@@ -161,7 +175,13 @@ export default function AuthPage() {
         title: "Welcome back!",
         description: "You have successfully signed in.",
       });
-      setLocation("/dashboard");
+      
+      const isDesktop = searchParams.get("source") === "desktop";
+      if (isDesktop) {
+        setIsDesktopSessionSuccess(true);
+      } else {
+        setLocation("/dashboard");
+      }
     } catch (error: any) {
       toast({
         title: "Sign in failed",
@@ -251,7 +271,12 @@ export default function AuthPage() {
         description: "Your account and restaurant have been created. Logging in...",
       });
 
-      setLocation("/dashboard");
+      const isDesktop = searchParams.get("source") === "desktop";
+      if (isDesktop) {
+        setIsDesktopSessionSuccess(true);
+      } else {
+        setLocation("/dashboard");
+      }
     } catch (error: any) {
       console.error("Signup error:", error);
       let errMsg = error.message || "Failed to sign up. Please try again.";
@@ -314,7 +339,12 @@ export default function AuthPage() {
       });
 
       // Redirect to dashboard
-      setLocation("/dashboard");
+      const isDesktop = searchParams.get("source") === "desktop";
+      if (isDesktop) {
+        setIsDesktopSessionSuccess(true);
+      } else {
+        setLocation("/dashboard");
+      }
     } catch (error: any) {
       console.error("OTP verification error:", error);
       toast({
@@ -376,6 +406,48 @@ export default function AuthPage() {
     window.history.pushState({}, "", "/auth");
   };
 
+  if (isDesktopSessionSuccess) {
+    const handleOpenDesktop = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const deepLink = `qrmenu://auth-callback?access_token=${session.access_token}&refresh_token=${session.refresh_token}`;
+        window.location.href = deepLink;
+      }
+    };
+
+    // Auto-open desktop on load
+    useEffect(() => {
+      handleOpenDesktop();
+    }, []);
+
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-stone-50 via-white to-stone-50 p-6">
+        <Card className="max-w-md w-full border-0 shadow-2xl bg-white/80 backdrop-blur-md p-6 text-center space-y-6">
+          <div className="mx-auto h-20 w-20 rounded-full bg-green-50 flex items-center justify-center border border-green-100 animate-bounce">
+            <Check className="h-10 w-10 text-[#2C5F2D]" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold text-stone-800">Successfully Signed In!</h2>
+            <p className="text-sm text-stone-600">
+              Your account has been connected. You can now close this tab and return to the desktop application.
+            </p>
+          </div>
+          <div className="space-y-3 pt-4 border-t">
+            <p className="text-xs text-stone-500">
+              If the desktop app did not open automatically, please click below:
+            </p>
+            <Button
+              onClick={handleOpenDesktop}
+              className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
+            >
+              Open Desktop App
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full flex bg-gradient-to-br from-stone-50 via-white to-stone-50">
       {/* Left Side - Animated Showcase */}
@@ -418,7 +490,25 @@ export default function AuthPage() {
       </div>
 
       {/* Right Side - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12">
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 relative">
+        <div className="absolute top-6 left-6 z-10 animate-in fade-in duration-200">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                setLocation("/");
+              }
+            }}
+            className="gap-2 text-stone-600 hover:text-stone-900 rounded-full"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        </div>
+
         <div className="w-full max-w-md">
           {/* Mobile Logo */}
           <div className="lg:hidden mb-8 text-center">
@@ -436,7 +526,31 @@ export default function AuthPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
+            {isElectron ? (
+              <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
+                <CardHeader className="space-y-2 pb-6">
+                  <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
+                    Sign In to Dashboard
+                  </CardTitle>
+                  <CardDescription className="text-base text-stone-500">
+                    Secure authentication is completed in your default browser.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4 pb-6">
+                  <Button
+                    onClick={() => {
+                      const websiteUrl = import.meta.env.VITE_WEBSITE_URL || "http://localhost:5000";
+                      window.open(`${websiteUrl}/auth?source=desktop`, "_blank");
+                    }}
+                    className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
+                  >
+                    <span>Sign In via Browser</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
               <CardHeader className="space-y-2 pb-6">
                 <div className="flex items-center gap-2 mb-2"></div>
                 <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
@@ -819,6 +933,7 @@ export default function AuthPage() {
                 )}
               </AnimatePresence>
             </Card>
+            )}
 
             {/* Offline Local Mode Bypass */}
             <motion.div

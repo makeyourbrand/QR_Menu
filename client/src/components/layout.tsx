@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Settings,
   Cloud,
+  ArrowLeft,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -88,7 +89,7 @@ export function ThemeToggle() {
 }
 
 export function Sidebar() {
-  const { signOut, user, isAdmin } = useAuth();
+  const { signOut, user, isAdmin, isLocalMode } = useAuth();
   const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -139,6 +140,7 @@ export function Sidebar() {
   const navItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
     ...(isAdmin ? [{ href: "/dashboard/admin", icon: Lock, label: "Admin Panel" }] : []),
+    ...(isLocalMode ? [{ href: "/dashboard/signin", icon: Cloud, label: "Connect Cloud / Sign In" }] : []),
     { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin },
     { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin },
     { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin },
@@ -287,6 +289,7 @@ export function Sidebar() {
 
 export function Navbar() {
   const { user } = useAuth();
+  const [location, setLocation] = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -313,18 +316,37 @@ export function Navbar() {
       }`}
     >
       <div className="container mx-auto px-4 h-full flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/">
-          <div className="flex items-center cursor-pointer">
-            <img
-              src={assets.logo}
-              alt="Logo"
-              className={`transition-all duration-300 ${
-                isScrolled ? "h-10 md:h-12" : "h-12 md:h-16"
-              }`}
-            />
-          </div>
-        </Link>
+        {/* Logo and Back Button */}
+        <div className="flex items-center gap-2">
+          {location !== "/" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  setLocation("/");
+                }
+              }}
+              className="h-9 w-9 rounded-xl hover:bg-stone-100 text-stone-600 hover:text-stone-900 transition-all duration-200"
+              title="Go Back"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          )}
+          <Link href="/">
+            <div className="flex items-center cursor-pointer">
+              <img
+                src={assets.logo}
+                alt="Logo"
+                className={`transition-all duration-300 ${
+                  isScrolled ? "h-10 md:h-12" : "h-12 md:h-16"
+                }`}
+              />
+            </div>
+          </Link>
+        </div>
 
         {/* Desktop Navigation - Centered */}
         <nav className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
@@ -692,6 +714,8 @@ export function DashboardLayout({
   title: string;
   description?: string;
 }) {
+  const [location, setLocation] = useLocation();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
       <Sidebar />
@@ -699,15 +723,34 @@ export function DashboardLayout({
       <main className="lg:ml-64 xl:ml-72 pt-20 lg:pt-0 min-h-screen">
         <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
           <header className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
-                {title}
-              </h1>
-              {description && (
-                <p className="text-sm md:text-base text-muted-foreground mt-1">
-                  {description}
-                </p>
+            <div className="flex items-center gap-3">
+              {location !== "/dashboard" && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    if (window.history.length > 1) {
+                      window.history.back();
+                    } else {
+                      setLocation("/dashboard");
+                    }
+                  }}
+                  className="h-9 w-9 rounded-xl hover:bg-secondary/80 text-muted-foreground hover:text-foreground shrink-0"
+                  title="Go Back"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
               )}
+              <div>
+                <h1 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
+                  {title}
+                </h1>
+                {description && (
+                  <p className="text-sm md:text-base text-muted-foreground mt-1">
+                    {description}
+                  </p>
+                )}
+              </div>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-center">
               <OfflineStatusPill />

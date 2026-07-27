@@ -25,6 +25,7 @@ import {
   Minus,
   ShoppingBag,
   Utensils,
+  ArrowLeft,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -102,6 +103,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [selectedItems, setSelectedItems] = useState<Array<{ product: Product; quantity: number }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState<'menu' | 'cart'>('menu');
 
   useEffect(() => {
     if (!open) {
@@ -112,6 +114,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
       setSelectedCategoryId("all");
       setItemSearch("");
       setOrderType("dine_in");
+      setActiveTab("menu");
     }
   }, [open]);
 
@@ -225,7 +228,9 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
         
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Left Panel: Available Items */}
-          <div className="flex-1 md:w-3/5 flex flex-col border-r h-full overflow-hidden p-4 min-h-0 bg-background">
+          <div className={`flex-1 md:w-3/5 flex flex-col border-r h-full overflow-hidden p-4 min-h-0 bg-background ${
+            activeTab === "menu" ? "flex" : "hidden md:flex"
+          }`}>
             {/* Category and Search Row */}
             <div className="flex flex-col gap-3 mb-4 shrink-0">
               <div className="relative">
@@ -323,10 +328,42 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                 </div>
               )}
             </div>
+
+            {/* Mobile Checkout Floating Bar */}
+            {selectedItems.length > 0 && (
+              <div className="md:hidden p-3 bg-card border-t shrink-0">
+                <Button
+                  onClick={() => setActiveTab("cart")}
+                  className="w-full h-11 bg-primary text-primary-foreground font-semibold flex justify-between items-center px-4 rounded-xl shadow-md"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>{selectedItems.reduce((acc, i) => acc + i.quantity, 0)} items</span>
+                  </span>
+                  <span>View Cart (₹{total.toFixed(0)}) →</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Right Panel: Cart & Details */}
-          <div className="md:w-2/5 flex flex-col h-full overflow-hidden bg-muted/5 border-t md:border-t-0 min-h-0">
+          <div className={`md:w-2/5 flex flex-col h-full overflow-hidden bg-muted/5 border-t md:border-t-0 min-h-0 ${
+            activeTab === "cart" ? "flex" : "hidden md:flex"
+          }`}>
+            {/* Mobile Back to Menu Header */}
+            <div className="md:hidden p-3 border-b bg-card flex items-center justify-between shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setActiveTab("menu")}
+                className="gap-2 text-stone-600 dark:text-stone-300 font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Menu
+              </Button>
+              <span className="text-sm font-bold">Cart (₹{total.toFixed(0)})</span>
+            </div>
+
             {/* Selected Items / Cart */}
             <div className="flex-1 flex flex-col p-4 overflow-hidden min-h-0">
               <h4 className="text-sm font-semibold mb-2 flex items-center gap-1.5 shrink-0 text-muted-foreground">
@@ -504,12 +541,14 @@ function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [selectedItems, setSelectedItems] = useState<Array<{ product: Product; quantity: number }>>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState<'menu' | 'cart'>('menu');
 
   useEffect(() => {
     if (!open) {
       setSelectedItems([]);
       setItemSearch("");
       setSelectedCategoryId("all");
+      setActiveTab("menu");
     }
   }, [open]);
 
@@ -597,7 +636,9 @@ function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
 
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Left Panel: Available Items */}
-          <div className="flex-1 md:w-3/5 flex flex-col border-r h-full overflow-hidden p-4 min-h-0 bg-background">
+          <div className={`flex-1 md:w-3/5 flex flex-col border-r h-full overflow-hidden p-4 min-h-0 bg-background ${
+            activeTab === "menu" ? "flex" : "hidden md:flex"
+          }`}>
             {/* Category and Search Row */}
             <div className="flex flex-col gap-3 mb-4 shrink-0">
               <div className="relative">
@@ -695,10 +736,42 @@ function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
                 </div>
               )}
             </div>
+
+            {/* Mobile Checkout Floating Bar */}
+            {selectedItems.length > 0 && (
+              <div className="md:hidden p-3 bg-card border-t shrink-0">
+                <Button
+                  onClick={() => setActiveTab("cart")}
+                  className="w-full h-11 bg-primary text-primary-foreground font-semibold flex justify-between items-center px-4 rounded-xl shadow-md"
+                >
+                  <span className="flex items-center gap-2">
+                    <ShoppingBag className="h-4 w-4" />
+                    <span>{selectedItems.reduce((acc, i) => acc + i.quantity, 0)} items</span>
+                  </span>
+                  <span>View New Items (+₹{addedTotal.toFixed(0)}) →</span>
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* Right Panel: Cart & Order Details */}
-          <div className="md:w-2/5 flex flex-col h-full overflow-hidden bg-muted/5 border-t md:border-t-0 min-h-0">
+          <div className={`md:w-2/5 flex flex-col h-full overflow-hidden bg-muted/5 border-t md:border-t-0 min-h-0 ${
+            activeTab === "cart" ? "flex" : "hidden md:flex"
+          }`}>
+            {/* Mobile Back to Menu Header */}
+            <div className="md:hidden p-3 border-b bg-card flex items-center justify-between shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setActiveTab("menu")}
+                className="gap-2 text-stone-600 dark:text-stone-300 font-semibold"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back to Menu
+              </Button>
+              <span className="text-sm font-bold">New Items (₹{addedTotal.toFixed(0)})</span>
+            </div>
+
             {/* Current Items */}
             <div className="p-4 border-b shrink-0 bg-muted/20">
               <p className="text-xs font-semibold text-muted-foreground mb-2">Current Items</p>

@@ -7,6 +7,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import NotFound from "@/pages/not-found";
 import ComingSoon from "@/pages/coming-soon";
+import { useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 import LandingPage from "@/pages/landing";
 import AuthPage from "@/pages/auth";
@@ -31,6 +33,8 @@ import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
 import AdminRouteGuard from "@/components/admin-route-guard";
 import AdminPage from "@/pages/admin";
+import AuthCallbackPage from "@/pages/auth-callback";
+import DashboardSignInPage from "@/pages/dashboard-signin";
 
 // Protected route wrapper
 function ProtectedRoute({
@@ -56,10 +60,44 @@ function ProtectedRoute({
 }
 
 function RouterContent() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (localStorage.getItem("should_sync_after_signin") === "true" && user) {
+      localStorage.removeItem("should_sync_after_signin");
+      
+      const triggerSync = async () => {
+        try {
+          toast({
+            title: "Syncing Local Data",
+            description: "Uploading offline categories, menus, and orders to your account...",
+          });
+          const { syncOfflineData } = await import("@/lib/offline-db");
+          const result = await syncOfflineData();
+          if (result.successCount > 0) {
+            toast({
+              title: "Sync Complete!",
+              description: `Successfully uploaded ${result.successCount} local items to your cloud account.`,
+            });
+          }
+        } catch (err: any) {
+          toast({
+            title: "Sync Failed",
+            description: err.message || "Failed to upload local data automatically. You can try syncing manually from the status pill.",
+            variant: "destructive",
+          });
+        }
+      };
+      triggerSync();
+    }
+  }, [user, toast]);
+
   return (
     <Switch>
       <Route path="/" component={LandingPage} />
       <Route path="/auth" component={AuthPage} />
+      <Route path="/auth-callback" component={AuthCallbackPage} />
       <Route path="/pricing" component={PricingPage} />
       <Route path="/features" component={FeaturesPage} />
       <Route path="/refund" component={RefundPage} />
@@ -101,6 +139,9 @@ function RouterContent() {
       </Route>
       <Route path="/dashboard/subscription">
         <ProtectedRoute component={SubscriptionPage} />
+      </Route>
+      <Route path="/dashboard/signin">
+        <ProtectedRoute component={DashboardSignInPage} />
       </Route>
 
       {/* Public Menu Route */}

@@ -1,6 +1,12 @@
 {
   "appId": "com.qrmenusaas.admin",
   "productName": "QR Menu Admin",
+  "protocols": {
+    "name": "qr-menu-admin",
+    "schemes": [
+      "qrmenu"
+    ]
+  },
   "directories": {
     "output": "release"
   },
