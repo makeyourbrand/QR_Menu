@@ -23,8 +23,9 @@ import {
   ArrowRight,
   Lock,
   Sparkles,
+  Cloud,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -45,12 +46,27 @@ import {
 export default function Dashboard() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, isLocalMode } = useAuth();
   const [, setLocation] = useLocation();
   const [newProductName, setNewProductName] = useState("");
   const [newProductPrice, setNewProductPrice] = useState("");
   const [newProductCategory, setNewProductCategory] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [associatedEmail, setAssociatedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const offlineUserStr = localStorage.getItem("offline_user");
+    if (offlineUserStr) {
+      try {
+        const parsed = JSON.parse(offlineUserStr);
+        if (parsed && parsed.email) {
+          setAssociatedEmail(parsed.email);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
 
   // Setup first restaurant form state
   const [setupRestName, setSetupRestName] = useState("");
@@ -273,6 +289,47 @@ export default function Dashboard() {
       title={restaurant.name}
       description="Welcome back! Here's an overview of your restaurant."
     >
+      {/* Cloud Connection Banner when in Local Mode */}
+      {isLocalMode && (
+        <Card className="mb-6 md:mb-8 border-2 border-dashed border-amber-200 dark:border-amber-900/50 bg-gradient-to-r from-amber-50/50 to-orange-50/30 dark:from-amber-950/10 dark:to-orange-950/5 shadow-md">
+          <CardContent className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
+                <Cloud className="h-6 w-6 animate-pulse" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-bold text-stone-900 dark:text-stone-100">
+                    Offline App (Local Mode)
+                  </h3>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                    Offline
+                  </span>
+                </div>
+                <p className="text-sm text-stone-600 dark:text-stone-400 max-w-xl">
+                  {associatedEmail ? (
+                    <>
+                      Linked to cloud account <strong className="text-emerald-700 dark:text-emerald-400 font-semibold">{associatedEmail}</strong>. 
+                      Connect online to synchronize your local categories, menus, and orders.
+                    </>
+                  ) : (
+                    "Your menus and orders are stored locally on this device. Sign in to connect to the online version and backup your data."
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 self-end md:self-center shrink-0">
+              <Link href="/dashboard/signin">
+                <Button className="bg-[#2C5F2D] hover:bg-[#234a24] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/10 hover:shadow-xl transition-all duration-300 gap-2 h-11 px-5">
+                  <span>{associatedEmail ? "Connect & Sync Now" : "Connect Account"}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Quick Actions */}
       <div className="flex flex-wrap gap-3 mb-6">
         <Button

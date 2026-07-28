@@ -18,8 +18,10 @@ import {
   Upload,
   X,
   Link as LinkIcon,
+  Cloud,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
+import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -33,7 +35,22 @@ import { isOffline, saveLocalImage } from "@/lib/offline-db";
 export default function ProfilePage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, isLocalMode } = useAuth();
+  const [associatedEmail, setAssociatedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    const offlineUserStr = localStorage.getItem("offline_user");
+    if (offlineUserStr) {
+      try {
+        const parsed = JSON.parse(offlineUserStr);
+        if (parsed && parsed.email) {
+          setAssociatedEmail(parsed.email);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
 
   // Form state
   const [ownerName, setOwnerName] = useState("");
@@ -646,6 +663,97 @@ export default function ProfilePage() {
                 className="text-sm"
               />
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Cloud Connection / Online Account Sync */}
+        <Card className="border border-stone-200 dark:border-stone-800 bg-gradient-to-r from-stone-50/50 via-white to-stone-50/50 dark:from-stone-900/10 dark:via-stone-900/30 dark:to-stone-900/10">
+          <CardHeader className="pb-4">
+            <div className="flex items-center gap-2">
+              <Cloud className="h-5 w-5 text-[#2C5F2D] dark:text-[#3d7a3e]" />
+              <CardTitle className="text-lg">Cloud Sync & Connection</CardTitle>
+            </div>
+            <CardDescription>
+              Connect this offline application to the online version to backup data and access it anywhere.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isLocalMode ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl border bg-amber-50/40 dark:bg-amber-950/10 border-amber-200/60 dark:border-amber-900/30">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 shrink-0">
+                      <Cloud className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        Running in Local Mode (Offline App)
+                      </h4>
+                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+                        Your changes are saved locally to this device. You can link this app to a cloud account to backup and sync your menus and orders.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div>
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Associated Cloud Account
+                    </Label>
+                    <p className="text-sm font-medium mt-1 text-stone-800 dark:text-stone-200">
+                      {associatedEmail ? (
+                        <span className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                          {associatedEmail}
+                        </span>
+                      ) : (
+                        <span className="text-amber-600 dark:text-amber-500 font-medium">
+                          No account connected
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex justify-end">
+                    <Link href="/dashboard/signin">
+                      <Button variant="outline" className="w-full sm:w-auto h-10 border-[#2C5F2D] text-[#2C5F2D] hover:bg-[#2C5F2D]/10 dark:border-[#3d7a3e] dark:text-[#3d7a3e] dark:hover:bg-[#3d7a3e]/10">
+                        {associatedEmail ? "Connect & Sync" : "Connect Account"}
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl border bg-green-50/40 dark:bg-green-950/10 border-green-200/60 dark:border-green-900/30">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 shrink-0">
+                      <Cloud className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                        Running in Cloud Mode (Online)
+                      </h4>
+                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+                        Your data is automatically synced to the cloud. You are connected to the online version.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                      Connected Account
+                    </Label>
+                    <p className="text-sm font-semibold mt-1 text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                      {user?.email}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
