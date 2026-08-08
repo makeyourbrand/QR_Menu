@@ -80,7 +80,8 @@ export default function PublicMenu() {
         setData(result);
         setIsLoading(false);
         if (result && result.categories) {
-          setCollapsedCategories(new Set(result.categories.map((c) => c.id)));
+          // Keep categories expanded by default (empty set)
+          setCollapsedCategories(new Set());
         }
       })
       .catch((err) => {

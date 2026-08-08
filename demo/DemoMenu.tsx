@@ -257,12 +257,7 @@ function DemoMenuContent() {
     return catProducts.length > 0;
   });
 
-  // Expand categories by default on first load
-  useEffect(() => {
-    if (categories.length > 0) {
-      setCollapsedCategories(new Set(categories.map((c) => c.id)));
-    }
-  }, [categories]);
+  // Keep categories expanded by default on first load (collapsedCategories remains empty)
 
   // Sync activeCategory tab selection if current active category is filtered out
   useEffect(() => {
