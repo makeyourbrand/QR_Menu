@@ -11,7 +11,7 @@
     "check": "tsc",
     "gen:types": "supabase gen types --linked > shared/database.types.ts",
     "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:5000 && electron .\"",
-    "electron:build": "npm run build && electron-builder --win"
+    "electron:build": "vite build --base=./ && electron-builder --win"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
