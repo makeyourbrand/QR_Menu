@@ -940,7 +940,7 @@ export default function PublicMenu() {
         open={!!selectedProduct}
         onOpenChange={(open) => !open && setSelectedProduct(null)}
       >
-        <DrawerContent style={{ backgroundColor: '#fff' }}>
+        <DrawerContent style={{ backgroundColor: '#fff' }} aria-describedby={undefined}>
           <div className="mx-auto w-full max-w-sm">
             {selectedProduct && (
               <>

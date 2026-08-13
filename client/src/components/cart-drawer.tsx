@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
   SheetFooter,
+  SheetDescription,
 } from '@/components/ui/sheet';
 import { useCart } from '@/lib/cart-context';
 import { createOrder } from '@/lib/api';
@@ -96,7 +97,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
       console.error('Order creation failed:', error);
       toast({
         title: 'Order failed',
-        description: 'Something went wrong. Please try again.',
+        description: error instanceof Error ? error.message : 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -164,6 +165,9 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
               <ShoppingCart className="h-5 w-5" />
               Your Order
             </SheetTitle>
+            <SheetDescription className="sr-only">
+              Review your cart items and complete your order.
+            </SheetDescription>
           </SheetHeader>
 
           {orderSuccess ? (
