@@ -243,6 +243,8 @@ export type Database = {
           name: string
           price: number
           restaurant_id: string
+          order_index: number
+          deleted_at: string | null
         }
         Insert: {
           category_id: string
@@ -255,6 +257,8 @@ export type Database = {
           name: string
           price: number
           restaurant_id: string
+          order_index?: number
+          deleted_at?: string | null
         }
         Update: {
           category_id?: string
@@ -267,6 +271,8 @@ export type Database = {
           name?: string
           price?: number
           restaurant_id?: string
+          order_index?: number
+          deleted_at?: string | null
         }
         Relationships: [
           {
@@ -307,6 +313,13 @@ export type Database = {
           custom_accent_color: string | null
           custom_background_color: string | null
           use_custom_theme: boolean | null
+          qr_tables: number[] | null
+          qr_fg_color: string | null
+          qr_bg_color: string | null
+          qr_use_custom: boolean | null
+          qr_selected_preset: string | null
+          qr_include_logo: boolean | null
+          qr_size: number | null
         }
         Insert: {
           banner_url?: string | null
@@ -329,6 +342,13 @@ export type Database = {
           custom_accent_color?: string | null
           custom_background_color?: string | null
           use_custom_theme?: boolean | null
+          qr_tables?: number[] | null
+          qr_fg_color?: string | null
+          qr_bg_color?: string | null
+          qr_use_custom?: boolean | null
+          qr_selected_preset?: string | null
+          qr_include_logo?: boolean | null
+          qr_size?: number | null
         }
         Update: {
           banner_url?: string | null
@@ -351,6 +371,13 @@ export type Database = {
           custom_accent_color?: string | null
           custom_background_color?: string | null
           use_custom_theme?: boolean | null
+          qr_tables?: number[] | null
+          qr_fg_color?: string | null
+          qr_bg_color?: string | null
+          qr_use_custom?: boolean | null
+          qr_selected_preset?: string | null
+          qr_include_logo?: boolean | null
+          qr_size?: number | null
         }
         Relationships: []
       }

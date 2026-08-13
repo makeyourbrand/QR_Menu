@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute } from "wouter";
-import { Search, Plus, ChevronDown, Flame, ArrowRight, Instagram, Facebook } from "lucide-react";
+import { Search, Plus, ChevronDown, Flame, ArrowRight, Instagram, Facebook, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Drawer,
@@ -56,6 +56,8 @@ export default function PublicMenu() {
   const [activeCategory, setActiveCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
   const [sortBy, setSortBy] = useState<"default" | "popular" | "price_low" | "price_high">("default");
   const [showSortDropdown, setShowSortDropdown] = useState(false);
@@ -597,102 +599,128 @@ export default function PublicMenu() {
         <div className={`px-4 ${isHeaderSticky ? 'py-3 bg-white' : 'pt-4 pb-3'}`}>
           <div className="flex items-center gap-2">
             {/* Search Input */}
-            <div className="relative flex-1">
+            <div className="relative flex-1 transition-all duration-300">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
+                ref={searchInputRef}
                 placeholder="Search dishes..."
-                className="w-full pl-10 pr-3 h-10 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 transition-all"
+                className="w-full pl-10 pr-10 h-10 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 transition-all"
                 style={{
                   boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
                   '--tw-ring-color': `${primaryColor}33`,
                 } as React.CSSProperties}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
               />
-            </div>
-
-            {/* Veg Toggle Pill */}
-            <button
-              onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
-                  ? "bg-green-50 border-green-600 text-green-700"
-                  : "bg-white border-gray-200 text-gray-600"
-                }`}
-            >
-              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg"
-                  ? "border-green-600"
-                  : "border-green-500"
-                }`}>
-                <div className="w-1.5 h-1.5 rounded-full bg-green-600" />
-              </div>
-              Veg
-            </button>
-
-            {/* Non-Veg Toggle Pill */}
-            <button
-              onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
-                  ? "bg-red-50 border-red-500 text-red-700"
-                  : "bg-white border-gray-200 text-gray-600"
-                }`}
-            >
-              <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg"
-                  ? "border-red-600"
-                  : "border-red-500"
-                }`}>
-                <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
-              </div>
-              Non-Veg
-            </button>
-
-            {/* Popular / Sort Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setShowSortDropdown(!showSortDropdown)}
-                className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
-                    ? "bg-orange-50 border-orange-400 text-orange-700"
-                    : "bg-white border-gray-200 text-gray-600"
-                  }`}
-              >
-                <Flame className="h-3.5 w-3.5 text-orange-500" />
-                {sortBy === "default" && "Sort"}
-                {sortBy === "popular" && "Popular"}
-                {sortBy === "price_low" && "Price: Low to High"}
-                {sortBy === "price_high" && "Price: High to Low"}
-                <ChevronDown className="h-3 w-3" />
-              </button>
-
-              {showSortDropdown && (
-                <>
-                  <div className="fixed inset-0 z-10" onClick={() => setShowSortDropdown(false)} />
-                  <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[140px]">
-                    {[
-                      { value: "default", label: "Default" },
-                      { value: "popular", label: "Most Popular" },
-                      { value: "price_low", label: "Price: Low" },
-                      { value: "price_high", label: "Price: High" },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() => {
-                          setSortBy(option.value as typeof sortBy);
-                          setShowSortDropdown(false);
-                        }}
-                        className={`w-full text-left px-4 py-2 text-xs hover:bg-gray-50 transition-colors ${sortBy === option.value ? "font-semibold" : "text-gray-600"
-                          }`}
-                        style={
-                          sortBy === option.value
-                            ? { color: primaryColor, backgroundColor: `${primaryColor}10` }
-                            : undefined
-                        }
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </>
+              {(searchQuery || searchFocused) && (
+                <button
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchFocused(false);
+                    searchInputRef.current?.blur();
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               )}
             </div>
+
+            <AnimatePresence>
+              {!(searchFocused || searchQuery !== "") && (
+                <motion.div
+                  initial={{ width: 'auto', opacity: 0, scale: 0.95 }}
+                  animate={{ width: 'auto', opacity: 1, scale: 1 }}
+                  exit={{ width: 0, opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.2 }}
+                  className="flex items-center gap-2 overflow-hidden shrink-0"
+                >
+                  {/* Veg Toggle Pill */}
+                  <button
+                    onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
+                        ? "bg-green-50 border-green-600 text-green-700"
+                        : "bg-white border-gray-200 text-gray-600"
+                      }`}
+                  >
+                    <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "veg"
+                        ? "border-green-600"
+                        : "border-green-500"
+                      }`}>
+                      <div className="w-1.5 h-1.5 rounded-full bg-green-600" />
+                    </div>
+                    Veg
+                  </button>
+
+                  {/* Non-Veg Toggle Pill */}
+                  <button
+                    onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
+                        ? "bg-red-50 border-red-500 text-red-700"
+                        : "bg-white border-gray-200 text-gray-600"
+                      }`}
+                  >
+                    <div className={`w-3.5 h-3.5 rounded-sm border-2 flex items-center justify-center ${dietFilter === "nonveg"
+                        ? "border-red-600"
+                        : "border-red-500"
+                      }`}>
+                      <div className="w-1.5 h-1.5 rounded-full bg-red-600" />
+                    </div>
+                    Non-Veg
+                  </button>
+
+                  {/* Popular / Sort Dropdown */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setShowSortDropdown(!showSortDropdown)}
+                      className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
+                          ? "bg-orange-50 border-orange-400 text-orange-700"
+                          : "bg-white border-gray-200 text-gray-600"
+                        }`}
+                    >
+                      <Flame className="h-3.5 w-3.5 text-orange-500" />
+                      {sortBy === "default" && "Sort"}
+                      {sortBy === "popular" && "Popular"}
+                      {sortBy === "price_low" && "Price: Low to High"}
+                      {sortBy === "price_high" && "Price: High to Low"}
+                      <ChevronDown className="h-3 w-3" />
+                    </button>
+
+                    {showSortDropdown && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setShowSortDropdown(false)} />
+                        <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[140px]">
+                          {[
+                            { value: "default", label: "Default" },
+                            { value: "popular", label: "Most Popular" },
+                            { value: "price_low", label: "Price: Low" },
+                            { value: "price_high", label: "Price: High" },
+                          ].map((option) => (
+                            <button
+                              key={option.value}
+                              onClick={() => {
+                                setSortBy(option.value as typeof sortBy);
+                                setShowSortDropdown(false);
+                              }}
+                              className={`w-full text-left px-4 py-2 text-xs hover:bg-gray-50 transition-colors ${sortBy === option.value ? "font-semibold" : "text-gray-600"
+                                }`}
+                              style={
+                                sortBy === option.value
+                                  ? { color: primaryColor, backgroundColor: `${primaryColor}10` }
+                                  : undefined
+                              }
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -813,6 +841,9 @@ export default function PublicMenu() {
                   className="w-full flex items-center justify-between py-3 group"
                 >
                   <div className="flex items-center gap-2">
+                    {isCollapsed && (
+                      <span className="text-lg mr-1">{getCategoryIcon(category.name)}</span>
+                    )}
                     <h2
                       className="text-[15px] font-bold"
                       style={{ color: primaryColor }}

@@ -17,8 +17,11 @@ import {
   FolderOpen,
   Pencil,
   Check,
+  ArrowUp,
+  ArrowDown,
+  RotateCcw,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
@@ -290,6 +293,102 @@ export default function MenuManagement() {
       });
     },
   });
+
+  // Trash Bin State & Queries
+  const [isTrashBinOpen, setIsTrashBinOpen] = useState(false);
+
+  const { data: deletedProducts = [], refetch: refetchDeleted } = useQuery({
+    queryKey: ["deleted_products", restaurantId],
+    queryFn: () => api.getDeletedProducts(restaurantId!),
+    enabled: !!restaurantId && isTrashBinOpen,
+  });
+
+  const restoreProductMutation = useMutation({
+    mutationFn: api.restoreProduct,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products", restaurantId] });
+      refetchDeleted();
+      toast({
+        title: "Product Restored",
+        description: "Menu item has been restored successfully.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Restore Failed",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const hardDeleteProductMutation = useMutation({
+    mutationFn: api.hardDeleteProduct,
+    onSuccess: () => {
+      refetchDeleted();
+      toast({
+        title: "Permanently Deleted",
+        description: "Menu item has been deleted permanently.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Failed to delete",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  useEffect(() => {
+    if (restaurantId) {
+      api.cleanupOldDeletedProducts(restaurantId).catch(console.error);
+    }
+  }, [restaurantId]);
+
+  // Playlist reordering helper
+  const handleMoveProduct = async (product: any, direction: 'up' | 'down') => {
+    // Get products in the same category
+    const categoryProducts = products
+      .filter((p) => p.category_id === product.category_id)
+      .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
+
+    const currentIndex = categoryProducts.findIndex((p) => p.id === product.id);
+    if (currentIndex === -1) return;
+
+    const targetIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    if (targetIndex < 0 || targetIndex >= categoryProducts.length) return;
+
+    const currentProduct = categoryProducts[currentIndex];
+    const neighborProduct = categoryProducts[targetIndex];
+
+    let currentNewOrder = neighborProduct.order_index;
+    let neighborNewOrder = currentProduct.order_index;
+
+    // If order indices are the same, sequentialize all first
+    if (currentNewOrder === neighborNewOrder) {
+      for (let i = 0; i < categoryProducts.length; i++) {
+        categoryProducts[i].order_index = i;
+      }
+      currentNewOrder = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      neighborNewOrder = currentIndex;
+    }
+
+    try {
+      await Promise.all([
+        api.updateProduct(currentProduct.id, { order_index: currentNewOrder }),
+        api.updateProduct(neighborProduct.id, { order_index: neighborNewOrder }),
+      ]);
+      queryClient.invalidateQueries({ queryKey: ["products", restaurantId] });
+      toast({ title: "Menu order updated" });
+    } catch (err: any) {
+      toast({
+        title: "Failed to reorder",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   const resetItemForm = () => {
     setItemName("");
@@ -565,6 +664,87 @@ export default function MenuManagement() {
         )}
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
+        {/* Trash Bin Dialog */}
+        <Dialog open={isTrashBinOpen} onOpenChange={setIsTrashBinOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="w-full sm:w-auto border-dashed border-red-200 hover:border-red-300 text-red-600 hover:text-red-700 bg-red-50/20 hover:bg-red-50/55 transition-colors"
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              <span>Trash Bin</span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md mx-4 sm:mx-auto max-h-[85vh] flex flex-col p-6">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-red-600">
+                <Trash2 className="h-5 w-5" />
+                Trash Bin
+              </DialogTitle>
+              <DialogDescription>
+                Accidentally deleted items are stored here for 3 days before they are permanently deleted.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex-1 overflow-y-auto my-4 pr-1 space-y-3">
+              {deletedProducts.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground text-sm flex flex-col items-center justify-center gap-2">
+                  <Package className="h-8 w-8 opacity-40" />
+                  <p>Trash bin is empty</p>
+                </div>
+              ) : (
+                deletedProducts.map((product) => (
+                  <div
+                    key={product.id}
+                    className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-muted/10 transition-colors"
+                  >
+                    <div className="min-w-0 flex-1 pr-3">
+                      <p className="font-semibold text-sm truncate">{product.name}</p>
+                      <p className="text-xs text-muted-foreground">₹{product.price}</p>
+                      {product.deleted_at && (
+                        <p className="text-[10px] text-red-500 mt-1">
+                          Deleted on {new Date(product.deleted_at).toLocaleDateString()}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs border-green-500 text-green-600 hover:bg-green-50"
+                        onClick={() => restoreProductMutation.mutate(product.id)}
+                        disabled={restoreProductMutation.isPending}
+                      >
+                        <RotateCcw className="h-3 w-3 mr-1" />
+                        Restore
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 w-8 p-0 text-red-500 hover:bg-red-50 hover:text-red-600"
+                        onClick={() => {
+                          if (confirm("Are you sure you want to permanently delete this product? This action cannot be undone.")) {
+                            hardDeleteProductMutation.mutate(product.id);
+                          }
+                        }}
+                        disabled={hardDeleteProductMutation.isPending}
+                        title="Delete Permanently"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex justify-end pt-4 border-t shrink-0">
+              <Button variant="outline" onClick={() => setIsTrashBinOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
         {/* Add Category Dialog */}
         <Dialog open={isAddCategoryOpen} onOpenChange={(open) => {
           setIsAddCategoryOpen(open);
@@ -1080,7 +1260,29 @@ export default function MenuManagement() {
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-2 md:gap-4 shrink-0">
+                            <div className="flex items-center gap-1 md:gap-3 shrink-0">
+                              {/* Playlist Order Controls */}
+                              <div className="flex flex-col gap-0.5">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-muted-foreground hover:text-primary"
+                                  onClick={() => handleMoveProduct(product, 'up')}
+                                  title="Move Up"
+                                >
+                                  <ArrowUp className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-muted-foreground hover:text-primary"
+                                  onClick={() => handleMoveProduct(product, 'down')}
+                                  title="Move Down"
+                                >
+                                  <ArrowDown className="h-3 w-3" />
+                                </Button>
+                              </div>
+
                               {/* Availability Toggle */}
                               <Switch
                                 checked={product.is_available}

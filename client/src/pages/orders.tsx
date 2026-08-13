@@ -80,6 +80,7 @@ body{font-family:'Courier New',monospace;width:280px;margin:0 auto;padding:16px 
 <div class="items"><div class="row bold"><span>Item</span><span>Amt</span></div>
 ${order.order_items.map(i => `<div class="row"><span>${i.quantity}x ${i.product_name}</span><span>₹${Number(i.subtotal).toFixed(0)}</span></div>`).join("")}
 </div><div class="line"></div>
+${order.order_type === 'takeaway' ? `<div class="row"><span>Packaging Fee</span><span>₹20</span></div><div class="line"></div>` : ''}
 <div class="row total"><span>TOTAL</span><span>₹${Number(order.total_amount).toFixed(0)}</span></div>
 <div class="row"><span>Payment:</span><span>${order.payment_status === "paid" ? "PAID" : "UNPAID"}</span></div>
 ${order.customer_notes ? `<div class="line"></div><div>Note: ${order.customer_notes}</div>` : ""}
@@ -416,9 +417,28 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
               </div>
 
               {selectedItems.length > 0 && (
-                <div className="flex justify-between items-center px-2 py-3 border-t font-bold text-base shrink-0">
-                  <span className="text-muted-foreground text-sm">Total Amount</span>
-                  <span className="text-primary text-lg">₹{total.toFixed(0)}</span>
+                <div className="w-full border-t pt-3 space-y-1.5 px-2 shrink-0">
+                  {orderType === 'takeaway' ? (
+                    <>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>Subtotal</span>
+                        <span>₹{total.toFixed(0)}</span>
+                      </div>
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>Packaging Fee</span>
+                        <span>₹20</span>
+                      </div>
+                      <div className="flex justify-between font-bold text-base pt-1.5 border-t">
+                        <span>Grand Total</span>
+                        <span className="text-primary text-lg">₹{(total + 20).toFixed(0)}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex justify-between items-center font-bold text-base">
+                      <span className="text-muted-foreground text-sm">Total Amount</span>
+                      <span className="text-primary text-lg">₹{total.toFixed(0)}</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1113,267 +1133,151 @@ export default function OrdersPage() {
                 </h3>
 
                 {/* Table */}
-                <div className="rounded-lg border bg-card overflow-hidden">
-                  {/* Table Header */}
-                  <div className="hidden md:grid md:grid-cols-[100px_80px_120px_1fr_100px_120px] gap-4 px-4 py-3 bg-muted/50 text-sm font-medium text-muted-foreground border-b">
-                    <span>Token</span>
-                    <span>Table</span>
-                    <span>Phone</span>
-                    <span>Items</span>
-                    <span className="text-right">Amount</span>
-                    <span className="text-right">Payment</span>
-                  </div>
-
-                  {/* Table Rows */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
                   {dateOrders.map((order) => {
                     const paymentConfig =
                       PAYMENT_STATUSES[
                         order.payment_status as keyof typeof PAYMENT_STATUSES
                       ] || PAYMENT_STATUSES.pending;
-                    const isExpanded = expandedOrder === order.id;
                     const itemsSummary = order.order_items
                       .map((item) => `${item.quantity}x ${item.product_name}`)
                       .join(", ");
 
                     return (
-                      <div key={order.id}>
-                        {/* Desktop Row */}
-                        <div
-                          className="hidden md:grid md:grid-cols-[100px_80px_120px_1fr_100px_120px] gap-4 px-4 py-3 items-center border-b last:border-b-0 hover:bg-muted/30 transition-colors cursor-pointer"
-                          onClick={() => toggleExpanded(order.id)}
-                        >
-                          {/* Token */}
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-base tracking-wider">
-                              {order.order_token}
-                            </span>
-                          </div>
-
-                          {/* Table */}
-                          <span className="text-sm font-medium">
-                            {order.table_number === 0 ? "Counter" : `#${order.table_number}`}
+                      <Card key={order.id} className="relative flex flex-col justify-between overflow-hidden shadow-sm border border-border/80 bg-card hover:shadow-md transition-shadow">
+                        {/* Ticket Header */}
+                        <div className="p-4 pb-3 flex items-center justify-between border-b bg-muted/30">
+                          <span className="font-bold text-base text-stone-850 dark:text-stone-150">
+                            {order.order_type === 'takeaway' ? 'Takeaway' : (order.table_number === 0 ? "Counter" : `Table #${order.table_number}`)}
                           </span>
-
-                          {/* Phone */}
-                          <span className="text-sm text-muted-foreground">
-                            {order.customer_phone || "-"}
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {formatTime(order.created_at)}
                           </span>
-
-                          {/* Items Summary */}
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-sm truncate">
-                              {itemsSummary}
-                            </span>
-                            {isExpanded ? (
-                              <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
-                            ) : (
-                              <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                            )}
-                          </div>
-
-                          {/* Amount */}
-                          <span className="text-sm font-medium text-right">
-                            ₹{Number(order.total_amount).toFixed(0)}
-                          </span>
-
-                          {/* Payment Status + Action */}
-                          <div className="flex items-center justify-end gap-2">
-                            {order.payment_status === "pending" ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs border-green-500 text-green-600 hover:bg-green-50"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updatePaymentMutation.mutate({
-                                    orderId: order.id,
-                                    status: "paid",
-                                  });
-                                }}
-                                disabled={updatePaymentMutation.isPending}
-                              >
-                                <CheckCircle2 className="h-3 w-3 mr-1" />
-                                Mark Paid
-                              </Button>
-                            ) : (
-                              <Badge className="bg-green-500 text-white">
-                                <Banknote className="h-3 w-3 mr-1" />
-                                Paid
-                              </Badge>
-                            )}
-                          </div>
                         </div>
 
-                        {/* Desktop Expanded Details */}
-                        {isExpanded && (
-                          <div className="hidden md:block px-4 py-3 bg-muted/20 border-b last:border-b-0">
-                            <div className="grid grid-cols-2 gap-4 max-w-lg">
-                              <div>
-                                <p className="text-xs text-muted-foreground mb-1">Order Time</p>
-                                <p className="text-sm">{formatTime(order.created_at)}</p>
-                              </div>
-                              {order.customer_notes && (
-                                <div className="col-span-2">
-                                  <p className="text-xs text-muted-foreground mb-1">Customer Notes</p>
-                                  <p className="text-sm">{order.customer_notes}</p>
-                                </div>
-                              )}
-                            </div>
-                            <div className="mt-3">
-                              <p className="text-xs text-muted-foreground mb-2">Items</p>
-                              <div className="space-y-1">
-                                {order.order_items.map((item) => (
-                                  <div key={item.id} className="flex justify-between text-sm max-w-sm">
-                                    <span>{item.quantity}x {item.product_name}</span>
-                                    <span className="text-muted-foreground">₹{Number(item.subtotal).toFixed(0)}</span>
-                                  </div>
-                                ))}
-                                <div className="flex justify-between text-sm font-medium pt-2 border-t max-w-sm">
-                                  <span>Total</span>
-                                  <span>₹{Number(order.total_amount).toFixed(0)}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="mt-3 flex gap-2">
-                              {order.payment_status === "pending" && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="gap-2 border-blue-500 text-blue-600 hover:bg-blue-50"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setAddItemsOrder(order);
-                                  }}
-                                >
-                                  <ShoppingBag className="h-3.5 w-3.5" />
-                                  Add Items
-                                </Button>
-                              )}
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="gap-2"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  printBill(order, restaurant.name);
-                                }}
-                              >
-                                <Printer className="h-3.5 w-3.5" />
-                                Print Bill
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Mobile Row */}
-                        <div
-                          className="md:hidden px-4 py-3 border-b last:border-b-0"
-                          onClick={() => toggleExpanded(order.id)}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-3">
-                              <span className="font-bold text-lg tracking-wider">
+                        {/* Ticket Body */}
+                        <div className="p-4 flex-1 flex flex-col justify-between">
+                          <div>
+                            {/* Token Block */}
+                            <div className="flex items-baseline justify-between mb-3">
+                              <span className="text-2xl font-black tracking-wider text-stone-900 dark:text-stone-50">
                                 {order.order_token}
                               </span>
-                              <span className="text-sm text-muted-foreground flex items-center gap-1">
-                                <Hash className="h-3 w-3" />
-                                {order.table_number === 0 ? "Counter" : order.table_number}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {order.payment_status === "pending" ? (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 text-xs border-green-500 text-green-600 hover:bg-green-50"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    updatePaymentMutation.mutate({
-                                      orderId: order.id,
-                                      status: "paid",
-                                    });
-                                  }}
-                                  disabled={updatePaymentMutation.isPending}
-                                >
-                                  <CheckCircle2 className="h-3 w-3 mr-1" />
-                                  Paid
-                                </Button>
-                              ) : (
-                                <Badge className="bg-green-500 text-white text-xs">
-                                  Paid
-                                </Badge>
+                              {order.customer_phone && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <Phone className="h-3 w-3" />
+                                  {order.customer_phone}
+                                </span>
                               )}
                             </div>
-                          </div>
 
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground truncate max-w-[60%]">
-                              {itemsSummary}
-                            </span>
-                            <span className="font-medium">
-                              ₹{Number(order.total_amount).toFixed(0)}
-                            </span>
-                          </div>
+                            {/* Dashed line */}
+                            <div className="border-t border-dashed my-3 border-stone-300 dark:border-stone-700" />
 
-                          <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {formatTime(order.created_at)}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <Phone className="h-3 w-3" />
-                              {order.customer_phone || "-"}
-                            </span>
-                          </div>
-
-                          {/* Mobile Expanded Details */}
-                          {isExpanded && (
-                            <div className="mt-3 pt-3 border-t space-y-2">
-                              {order.customer_notes && (
-                                <p className="text-xs text-muted-foreground">
-                                  Note: {order.customer_notes}
-                                </p>
-                              )}
-                              <div className="space-y-1">
+                            {/* Items List */}
+                            <div className="space-y-2">
+                              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Items</p>
+                              <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-1">
                                 {order.order_items.map((item) => (
-                                  <div key={item.id} className="flex justify-between text-sm">
-                                    <span>{item.quantity}x {item.product_name}</span>
-                                    <span className="text-muted-foreground">₹{Number(item.subtotal).toFixed(0)}</span>
+                                  <div key={item.id} className="flex justify-between text-sm leading-snug">
+                                    <span className="font-medium text-stone-850 dark:text-stone-150">
+                                      {item.quantity}x {item.product_name}
+                                    </span>
+                                    <span className="text-muted-foreground text-xs font-mono">
+                                      ₹{Number(item.subtotal).toFixed(0)}
+                                    </span>
                                   </div>
                                 ))}
                               </div>
-                              <div className="flex gap-2 mt-2">
-                                {order.payment_status === "pending" && (
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="gap-2 flex-1 border-blue-500 text-blue-600 hover:bg-blue-50"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setAddItemsOrder(order);
-                                    }}
-                                  >
-                                    <ShoppingBag className="h-3.5 w-3.5" />
-                                    Add Items
-                                  </Button>
+                            </div>
+
+                            {/* Notes if any */}
+                            {order.customer_notes && (
+                              <div className="mt-3 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 rounded-lg">
+                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 uppercase">Note</p>
+                                <p className="text-xs text-amber-900 dark:text-amber-300 leading-tight mt-0.5">
+                                  {order.customer_notes}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+
+                          <div>
+                            {/* Dashed line */}
+                            <div className="border-t border-dashed my-3 border-stone-300 dark:border-stone-700" />
+
+                            {/* Total Amount & Payment Badge */}
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex flex-col">
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Total</span>
+                                <span className="text-lg font-extrabold text-primary">
+                                  ₹{Number(order.total_amount).toFixed(0)}
+                                </span>
+                              </div>
+                              <div>
+                                {order.payment_status === "paid" ? (
+                                  <Badge className="bg-green-500 text-white gap-1 py-0.5 px-2">
+                                    <Banknote className="h-3 w-3" />
+                                    Paid
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline" className="border-orange-500 text-orange-600 bg-orange-50/50 py-0.5 px-2">
+                                    Unpaid
+                                  </Badge>
                                 )}
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="gap-2 flex-1"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    printBill(order, restaurant.name);
-                                  }}
-                                >
-                                  <Printer className="h-3.5 w-3.5" />
-                                  Print Bill
-                                </Button>
                               </div>
                             </div>
-                          )}
+                          </div>
                         </div>
-                      </div>
+
+                        {/* Ticket Footer Action Buttons */}
+                        <div className="p-3 bg-muted/10 border-t flex gap-2">
+                          {order.payment_status === "pending" && (
+                            <Button
+                              size="sm"
+                              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs h-8"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updatePaymentMutation.mutate({
+                                  orderId: order.id,
+                                  status: "paid",
+                                });
+                              }}
+                              disabled={updatePaymentMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
+                              Collect Cash
+                            </Button>
+                          )}
+                          {order.payment_status === "pending" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 w-8 p-0 border-blue-500 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAddItemsOrder(order);
+                              }}
+                              title="Add Items"
+                            >
+                              <ShoppingBag className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 w-8 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              printBill(order, restaurant.name);
+                            }}
+                            title="Print Receipt"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </Card>
                     );
                   })}
                 </div>

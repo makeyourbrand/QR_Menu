@@ -123,6 +123,13 @@ export async function createRestaurant(restaurantData: { name: string; logo_url?
       custom_accent_color: null,
       custom_background_color: null,
       use_custom_theme: false,
+      qr_tables: [1],
+      qr_fg_color: '#000000',
+      qr_bg_color: '#FFFFFF',
+      qr_use_custom: false,
+      qr_selected_preset: 'black',
+      qr_include_logo: false,
+      qr_size: 256,
       created_at: new Date().toISOString(),
     };
     saveLocalRestaurant(newRest);
@@ -248,17 +255,24 @@ export async function deleteCategory(id: string): Promise<void> {
 // Product API
 export async function getProducts(restaurantId: string): Promise<Product[]> {
   if (isOffline()) {
-    return getLocalProducts();
+    return getLocalProducts()
+      .filter(p => !p.deleted_at)
+      .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0));
   }
 
   const { data, error } = await supabase
     .from('products')
     .select('*')
     .eq('restaurant_id', restaurantId)
-    .order('created_at', { ascending: false });
+    .is('deleted_at', null)
+    .order('order_index', { ascending: true });
   
   if (error) throw error;
-  saveLocalProducts(data || []);
+
+  // Merge: keep any soft-deleted products that exist in the local cache
+  const localItems = getLocalProducts();
+  const deletedLocalItems = localItems.filter(p => !!p.deleted_at);
+  saveLocalProducts([...(data || []), ...deletedLocalItems]);
   return data;
 }
 
@@ -281,6 +295,8 @@ export async function createProduct(restaurantId: string, productData: {
       image_url: productData.image_url || null,
       is_available: true,
       is_veg: productData.is_veg ?? true,
+      order_index: 0,
+      deleted_at: null,
       created_at: new Date().toISOString(),
     };
     const list = getLocalProducts();
@@ -374,6 +390,48 @@ export async function toggleProductAvailability(id: string): Promise<Product> {
 
 export async function deleteProduct(id: string): Promise<void> {
   if (isOffline()) {
+    const list = getLocalProducts().map(p => p.id === id ? { ...p, deleted_at: new Date().toISOString() } : p);
+    saveLocalProducts(list);
+    addToSyncQueue('update_product', { id, updates: { deleted_at: new Date().toISOString() } });
+    return;
+  }
+
+  const { error } = await supabase
+    .from('products')
+    .update({ deleted_at: new Date().toISOString() })
+    .eq('id', id);
+  
+  if (error) throw error;
+
+  // Update local cache
+  const list = getLocalProducts().map(p => p.id === id ? { ...p, deleted_at: new Date().toISOString() } : p);
+  saveLocalProducts(list);
+}
+
+export async function getDeletedProducts(restaurantId: string): Promise<Product[]> {
+  if (isOffline()) {
+    return getLocalProducts()
+      .filter(p => !!p.deleted_at)
+      .sort((a, b) => new Date(b.deleted_at!).getTime() - new Date(a.deleted_at!).getTime());
+  }
+
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .not('deleted_at', 'is', null)
+    .order('deleted_at', { ascending: false });
+
+  if (error) throw error;
+  return data || [];
+}
+
+export async function restoreProduct(id: string): Promise<Product> {
+  return updateProduct(id, { deleted_at: null });
+}
+
+export async function hardDeleteProduct(id: string): Promise<void> {
+  if (isOffline()) {
     const list = getLocalProducts().filter(p => p.id !== id);
     saveLocalProducts(list);
     addToSyncQueue('delete_product', { id });
@@ -384,12 +442,21 @@ export async function deleteProduct(id: string): Promise<void> {
     .from('products')
     .delete()
     .eq('id', id);
-  
+
   if (error) throw error;
 
-  // Update local cache
   const list = getLocalProducts().filter(p => p.id !== id);
   saveLocalProducts(list);
+}
+
+export async function cleanupOldDeletedProducts(restaurantId: string): Promise<void> {
+  if (isOffline()) return;
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  await supabase
+    .from('products')
+    .delete()
+    .eq('restaurant_id', restaurantId)
+    .lt('deleted_at', threeDaysAgo);
 }
 
 // Public Menu API (no auth required)
@@ -406,14 +473,21 @@ export async function getPublicMenu(restaurantId: string): Promise<{
     return {
       restaurant: rest,
       categories: getLocalCategories(),
-      products: getLocalProducts().filter(p => p.is_available),
+      products: getLocalProducts()
+        .filter(p => p.is_available && !p.deleted_at)
+        .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
     };
   }
 
   const [restaurantRes, categoriesRes, productsRes] = await Promise.all([
     supabase.from('restaurants').select('*').eq('id', restaurantId).single(),
     supabase.from('categories').select('*').eq('restaurant_id', restaurantId).order('order_index'),
-    supabase.from('products').select('*').eq('restaurant_id', restaurantId).eq('is_available', true),
+    supabase.from('products')
+      .select('*')
+      .eq('restaurant_id', restaurantId)
+      .eq('is_available', true)
+      .is('deleted_at', null)
+      .order('order_index', { ascending: true }),
   ]);
   
   if (restaurantRes.error) throw restaurantRes.error;
@@ -461,10 +535,13 @@ export async function createOrder(
   restaurantName?: string // Optional, for SMS
 ): Promise<Order> {
   // Calculate total
-  const total_amount = orderData.items.reduce(
+  let total_amount = orderData.items.reduce(
     (sum, item) => sum + item.product_price * item.quantity,
     0
   );
+  if (orderData.order_type === 'takeaway') {
+    total_amount += 20;
+  }
 
   // Handle Offline creation
   if (isOffline()) {

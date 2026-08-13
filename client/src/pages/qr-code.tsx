@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 import {
   Download,
   Share2,
@@ -23,7 +24,7 @@ import {
 } from "lucide-react";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { QRCodeCanvas } from "qrcode.react";
@@ -76,6 +77,56 @@ export default function QRCodePage() {
   });
 
   const restaurant = restaurants[0];
+
+  const queryClient = useQueryClient();
+
+  // Load QR settings from restaurant on mount
+  useEffect(() => {
+    if (restaurant) {
+      if (restaurant.qr_selected_preset) setSelectedColor(restaurant.qr_selected_preset);
+      if (restaurant.qr_fg_color) setCustomFgColor(restaurant.qr_fg_color);
+      if (restaurant.qr_bg_color) setCustomBgColor(restaurant.qr_bg_color);
+      if (restaurant.qr_use_custom !== undefined) setUseCustomColors(!!restaurant.qr_use_custom);
+      if (restaurant.qr_include_logo !== undefined) setIncludeLogo(!!restaurant.qr_include_logo);
+      if (restaurant.qr_size) setQrSize(restaurant.qr_size);
+      if (restaurant.qr_tables && restaurant.qr_tables.length > 0) {
+        setTableNumbers(restaurant.qr_tables);
+        setActiveTable(restaurant.qr_tables[0]);
+        setTableCountInput(restaurant.qr_tables.length.toString());
+      }
+    }
+  }, [restaurant]);
+
+  const saveSettingsMutation = useMutation({
+    mutationFn: (updates: any) => api.updateRestaurant(restaurant.id, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+      toast({
+        title: "Settings Saved",
+        description: "QR code customization settings have been saved successfully.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Save Failed",
+        description: err.message,
+        variant: "destructive",
+      });
+    }
+  });
+
+  const handleSaveSettings = () => {
+    if (!restaurant) return;
+    saveSettingsMutation.mutate({
+      qr_tables: tableNumbers,
+      qr_fg_color: customFgColor,
+      qr_bg_color: customBgColor,
+      qr_use_custom: useCustomColors,
+      qr_selected_preset: selectedColor,
+      qr_include_logo: includeLogo,
+      qr_size: qrSize,
+    });
+  };
 
   // Build menu URL with optional table number
   const buildMenuUrl = (tableNum?: number) => {
@@ -641,35 +692,39 @@ export default function QRCodePage() {
                   <div className="grid grid-cols-2 gap-3 md:gap-4 pt-4">
                     <div className="space-y-2">
                       <Label className="text-xs md:text-sm">QR Color</Label>
-                      <div className="flex gap-2">
-                        <input
-                          type="color"
-                          value={customFgColor}
-                          onChange={(e) => setCustomFgColor(e.target.value)}
-                          className="w-10 h-10 rounded cursor-pointer border"
-                        />
-                        <input
+                      <div className="flex items-center gap-2">
+                        <div className="relative w-10 h-10 rounded-lg overflow-hidden border shrink-0">
+                          <input
+                            type="color"
+                            value={customFgColor}
+                            onChange={(e) => setCustomFgColor(e.target.value)}
+                            className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer"
+                          />
+                        </div>
+                        <Input
                           type="text"
                           value={customFgColor}
                           onChange={(e) => setCustomFgColor(e.target.value)}
-                          className="flex-1 px-2 py-1 border rounded-md text-xs uppercase"
+                          className="flex-1 uppercase font-mono text-xs h-10"
                         />
                       </div>
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs md:text-sm">Background</Label>
-                      <div className="flex gap-2">
-                        <input
-                          type="color"
-                          value={customBgColor}
-                          onChange={(e) => setCustomBgColor(e.target.value)}
-                          className="w-10 h-10 rounded cursor-pointer border"
-                        />
-                        <input
+                      <div className="flex items-center gap-2">
+                        <div className="relative w-10 h-10 rounded-lg overflow-hidden border shrink-0">
+                          <input
+                            type="color"
+                            value={customBgColor}
+                            onChange={(e) => setCustomBgColor(e.target.value)}
+                            className="absolute inset-0 w-[200%] h-[200%] -translate-x-1/4 -translate-y-1/4 cursor-pointer"
+                          />
+                        </div>
+                        <Input
                           type="text"
                           value={customBgColor}
                           onChange={(e) => setCustomBgColor(e.target.value)}
-                          className="flex-1 px-2 py-1 border rounded-md text-xs uppercase"
+                          className="flex-1 uppercase font-mono text-xs h-10"
                         />
                       </div>
                     </div>
@@ -744,6 +799,15 @@ export default function QRCodePage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Save Settings */}
+            <Button
+              className="w-full h-11 text-sm font-semibold shadow-sm"
+              onClick={handleSaveSettings}
+              disabled={saveSettingsMutation.isPending}
+            >
+              {saveSettingsMutation.isPending ? "Saving Settings..." : "Save QR Code Settings"}
+            </Button>
           </div>
         </div>
 

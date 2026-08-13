@@ -28,7 +28,9 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
   const { toast } = useToast();
   
   const [orderType, setOrderType] = useState<'dine_in' | 'takeaway'>('dine_in');
-  const [tableNumber, setTableNumber] = useState('');
+  const [tableNumber, setTableNumber] = useState(() => {
+    return new URLSearchParams(window.location.search).get('table') || '';
+  });
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -378,13 +380,29 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                 </div>
               </div>
 
-              {/* Footer with Total and Submit */}
               <SheetFooter className="border-t pt-4">
                 <div className="w-full space-y-4">
-                  <div className="flex items-center justify-between text-lg font-bold">
-                    <span>Total</span>
-                    <span>₹{totalAmount.toFixed(2)}</span>
-                  </div>
+                  {orderType === 'takeaway' ? (
+                    <div className="space-y-1.5 w-full text-sm">
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Items Subtotal</span>
+                        <span>₹{totalAmount.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Packaging Fee</span>
+                        <span>₹20.00</span>
+                      </div>
+                      <div className="flex justify-between text-lg font-bold border-t pt-2 mt-1">
+                        <span>Grand Total</span>
+                        <span>₹{(totalAmount + 20).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-lg font-bold">
+                      <span>Total</span>
+                      <span>₹{totalAmount.toFixed(2)}</span>
+                    </div>
+                  )}
                   <Button
                     className="w-full h-12 text-base"
                     onClick={handleSubmitOrder}
