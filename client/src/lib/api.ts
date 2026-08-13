@@ -590,16 +590,18 @@ export async function createOrder(
     return newOrder;
   }
 
-  // Generate unique token (retry if collision)
-  let order_token = generateOrderToken();
   let retries = 0;
   const maxRetries = 5;
 
   while (retries < maxRetries) {
-    // Try to create the order
-    const { data: order, error: orderError } = await supabase
+    const orderId = self.crypto.randomUUID();
+    let order_token = generateOrderToken();
+
+    // Try to create the order without calling .select() to bypass RLS SELECT policies
+    const { error: orderError } = await supabase
       .from('orders')
       .insert({
+        id: orderId,
         restaurant_id: restaurantId,
         order_token,
         table_number: orderData.table_number,
@@ -607,16 +609,13 @@ export async function createOrder(
         total_amount,
         customer_notes: orderData.customer_notes || null,
         order_type: orderData.order_type || 'dine_in',
-        payment_mode: 'cash', // Only cash for now
-        status: orderData.status || 'confirmed', // Auto-confirm orders unless overridden
+        payment_mode: 'cash',
+        status: orderData.status || 'confirmed',
         payment_status: orderData.payment_status || 'pending',
-      })
-      .select()
-      .single();
+      });
 
     if (orderError) {
       if (orderError.code === '23505') {
-        order_token = generateOrderToken();
         retries++;
         continue;
       }
@@ -625,7 +624,7 @@ export async function createOrder(
 
     // Create order items
     const orderItems = orderData.items.map((item) => ({
-      order_id: order.id,
+      order_id: orderId,
       product_id: item.product_id,
       product_name: item.product_name,
       product_price: item.product_price,
@@ -644,7 +643,7 @@ export async function createOrder(
     if (cleanPhone.length === 10 || (cleanPhone.startsWith("91") && cleanPhone.length === 12)) {
       sendOrderSMS({
         phone: orderData.customer_phone,
-        orderToken: order.order_token,
+        orderToken: order_token,
         restaurantName: restaurantName || 'Restaurant',
         totalAmount: total_amount,
         tableNumber: orderData.table_number,
@@ -653,16 +652,33 @@ export async function createOrder(
       });
     }
 
+    // Construct the order object to return
+    const constructedOrder: Order = {
+      id: orderId,
+      restaurant_id: restaurantId,
+      order_token,
+      table_number: orderData.table_number,
+      customer_phone: orderData.customer_phone,
+      status: orderData.status || 'confirmed',
+      payment_mode: 'cash',
+      payment_status: orderData.payment_status || 'pending',
+      total_amount,
+      customer_notes: orderData.customer_notes || null,
+      order_type: orderData.order_type || 'dine_in',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
     // Cache the newly created order
     const fullOrder: OrderWithItems = {
-      ...order,
+      ...constructedOrder,
       order_items: orderItems.map((item, idx) => ({ ...item, id: `temp-${idx}` })) as any, // fallback ID
     };
     const cached = getLocalOrders();
     cached.unshift(fullOrder);
     saveLocalOrders(cached);
 
-    return order;
+    return constructedOrder;
   }
 
   throw new Error('Failed to generate unique order token after multiple attempts');
