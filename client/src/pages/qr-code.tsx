@@ -27,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
+import { encryptTableNumber } from "@/lib/table-cipher";
 import { QRCodeCanvas } from "qrcode.react";
 import { SubscriptionGuard } from "@/components/subscription-guard";
 import { useSubscription } from "@/hooks/use-subscription";
@@ -133,7 +134,8 @@ export default function QRCodePage() {
     if (!restaurant) return "";
     const base = `${window.location.origin}/menu/${restaurant.id}`;
     if (isStandardOrHigher && tableNum) {
-      return `${base}?table=${tableNum}`;
+      const cipherText = encryptTableNumber(tableNum, restaurant.id);
+      return `${base}?table=${cipherText}`;
     }
     return base;
   };

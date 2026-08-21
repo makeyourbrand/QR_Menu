@@ -20,6 +20,7 @@ import { CartDrawer } from "@/components/cart-drawer";
 import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
 import { ProductCard, CompactProductCard, VegIndicator } from "@/components/menu";
+import { decryptTableNumber } from "@/lib/table-cipher";
 
 // Helper functions to generate consistent rating and review count
 const getProductRating = (name: string): number => {
@@ -42,8 +43,10 @@ export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
   const restaurantId = params?.restaurantId || "";
 
-  // Read table number from URL query param
-  const tableNumber = new URLSearchParams(window.location.search).get("table");
+  // Read and decrypt table number from URL query param
+  const rawTable = new URLSearchParams(window.location.search).get("table");
+  const decryptedTable = rawTable && restaurantId ? decryptTableNumber(rawTable, restaurantId) : null;
+  const tableNumber = decryptedTable ? String(decryptedTable) : null;
 
   const [data, setData] = useState<{
     restaurant: Restaurant;

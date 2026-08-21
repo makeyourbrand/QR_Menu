@@ -18,6 +18,7 @@ import { useCart } from '@/lib/cart-context';
 import { createOrder } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { getOptimizedImageUrl } from '@/lib/cloudinary';
+import { decryptTableNumber } from '@/lib/table-cipher';
 
 interface CartDrawerProps {
   restaurantId: string;
@@ -30,7 +31,10 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
   
   const [orderType, setOrderType] = useState<'dine_in' | 'takeaway'>('dine_in');
   const [tableNumber, setTableNumber] = useState(() => {
-    return new URLSearchParams(window.location.search).get('table') || '';
+    const rawTable = new URLSearchParams(window.location.search).get('table');
+    if (!rawTable) return '';
+    const decrypted = decryptTableNumber(rawTable, restaurantId);
+    return decrypted ? String(decrypted) : '';
   });
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
