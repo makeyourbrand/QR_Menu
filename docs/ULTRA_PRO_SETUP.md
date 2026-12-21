@@ -21,10 +21,11 @@ restaurants (set by an admin as "Scale (Pro)") automatically become Ultra Pro.
 | Piece | Path |
 |---|---|
 | AI edge function | `supabase/functions/ai-assistant/` (`index.ts`, `context.ts`, `prompts.ts`) |
-| Verified Razorpay checkout | `supabase/functions/verify-payment/index.ts` |
+| Verified Razorpay checkout (all plans) | `supabase/functions/verify-payment/index.ts` |
 | Shared auth helper | `supabase/functions/_shared/auth.ts` (not deployed on its own) |
 | Migration: AI usage + Ultra Pro guard | `supabase/migrations/20261222000000_ai_usage_and_ultra_pro.sql` |
 | Migration: verified payments table | `supabase/migrations/20261222000100_plan_payments.sql` |
+| Migration: all-plan guard, one-time trial, `apply_plan_payment` | `supabase/migrations/20261222000200_verified_payments_all_plans.sql` |
 | AI page | `client/src/pages/ai-assistant.tsx` (route `/dashboard/ai`) |
 | Client helpers | `client/src/lib/ai-assistant.ts`, `client/src/lib/verified-checkout.ts` |
 | Ultra Pro card | `client/src/components/ultra-pro-plan-card.tsx`, `client/src/components/ai/ai-text.tsx` |
@@ -59,8 +60,8 @@ supabase secrets set \
   "Sonnet 5.5" by name but the newest confirmed API ID is `claude-sonnet-5-6` (same listed price), so
   setting it explicitly is recommended. Check https://platform.claude.com/docs/en/models/overview.
 - `AI_MONTHLY_REQUEST_CAP` — optional, default `300` requests per restaurant per month.
-- `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` — needed by `verify-payment` (Ultra Pro checkout).
-  Use the same key id as `VITE_RAZORPAY_KEY_ID`. Use `rzp_test_...` keys first.
+- `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` — needed by `verify-payment` (checkout for every paid plan).
+  Use `rzp_test_...` keys first.
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to edge functions automatically.
 
@@ -68,7 +69,7 @@ supabase secrets set \
 
 ```bash
 supabase link --project-ref <your-project-ref>   # once
-supabase db push                                  # applies the two new migrations
+supabase db push                                  # applies the new migrations
 supabase functions deploy ai-assistant
 supabase functions deploy verify-payment
 ```
@@ -87,8 +88,8 @@ set plan_type = 'pro', plan_start_date = now(), plan_end_date = now() + interval
 where id = '<restaurant-id>';
 ```
 
-(The SQL editor runs without a user JWT, so the Ultra Pro guard allows it. Owners cannot do this from
-the browser — they get "Ultra Pro can only be activated … after a verified payment".)
+(The SQL editor runs as `postgres`, so the plan guard allows it. Owners cannot do this from
+the browser — they get "Plans can only be activated or extended after a verified payment".)
 
 ### b) Use the page
 Open `/dashboard/ai`: usage meter, Daily brief, Menu insights, Ask, Description writer.
@@ -130,31 +131,97 @@ To test the cap quickly: `supabase secrets set AI_MONTHLY_REQUEST_CAP=2`, make 3
 
 ## Security notes
 
-- **Existing Starter/Growth activation is client-side only.** After Razorpay checkout the browser itself
-  writes `plan_type`, `plan_end_date`, `razorpay_payment_id` (`subscription.tsx`, `subscription-guard.tsx`
-  → `api.updateRestaurant`). No order id, no signature check, and the RLS policy
-  "Owners can update own restaurants" allows any column. Any signed-in owner can run
-  `supabase.from('restaurants').update({ plan_type: 'standard', plan_end_date: '2099-01-01' }).eq('id', myId)`
-  from the browser console and get Growth for free. `createRestaurant` also inserts 30 days of
-  `standard` from the browser.
-- **Ultra Pro is protected:** it can only be activated through `verify-payment` (server creates the
-  Razorpay order with a server-side price, checks the HMAC signature with the key secret, checks the
-  payment amount/status with Razorpay, marks the order paid exactly once, then updates the plan with the
-  service role). The DB trigger `restaurants_guard_ultra_pro` blocks owners from setting or extending
-  `pro` themselves. Admins and the service role are allowed.
-- **Minimal fix for Starter/Growth** (not done, to avoid breaking the current flow during the redesign):
-  1. Replace the two Razorpay handlers with `startVerifiedCheckout({ planType: 'basic' | 'standard', billingCycle })`
-     from `client/src/lib/verified-checkout.ts` — `verify-payment` already supports both plans at the same prices.
-  2. Then extend `guard_ultra_pro_plan()` to block browser changes to all plan columns
-     (`plan_type`, `plan_start_date`, `plan_end_date`, `razorpay_payment_id`, `last_payment_amount`) for
-     non-admins, and give new restaurants their free trial from a DB default/trigger instead of the client.
-  3. Optional: add a Razorpay `payment.captured` webhook so a plan is still activated if the owner closes
-     the tab between paying and the verify call (today that payment would need a manual fix by an admin;
-     its row stays in `plan_payments` with status `created`).
+- **All paid plans are server-verified** (since `20261222000200_verified_payments_all_plans.sql`).
+  Starter, Growth and Ultra Pro all go through `verify-payment`; the browser can no longer write
+  `plan_type`, `plan_start_date`, `plan_end_date`, `razorpay_payment_id` or `last_payment_amount`
+  (trigger `restaurants_guard_plan`). See "Payments for all plans" below.
+- **Owners could make themselves admin** through the "Users can update own profile" policy
+  (`update profiles set is_admin = true`). The same migration adds `profiles_guard_admin_flag`, so only an
+  admin (or server-side code) can change `is_admin`.
+- Optional: add a Razorpay `payment.captured` webhook so a plan is still activated if the owner closes
+  the tab between paying and the verify call (today that payment needs a manual fix by an admin;
+  its row stays in `plan_payments` with status `created`).
 - Other things noticed: `restaurants` is readable by anyone (exposes payment id/amount and plan dates);
   the admin action password defaults to `admin123` in `20260724000000_create_profiles_and_admin.sql`
   (change it); anyone can insert orders, so spam orders can distort analytics and AI answers (the AI
   context strips control characters from item names and treats data as data, not instructions).
+
+## Payments for all plans
+
+### What runs where
+
+| Plan | `plan_type` | Monthly | Yearly (20% off) | Charged by |
+|---|---|---|---|---|
+| Starter | `basic` | ₹199 (19,900 paise) | ₹1,910 (191,000 paise) | `verify-payment` |
+| Growth | `standard` | ₹499 (49,900 paise) | ₹4,790 (479,000 paise) | `verify-payment` |
+| Ultra Pro | `pro` | ₹10,000 (1,000,000 paise) | — | `verify-payment` |
+
+The prices live in `PRICES_PAISE` in `supabase/functions/verify-payment/index.ts`. If you change a price in
+the UI (`pricing.tsx`, `subscription.tsx`, `subscription-guard.tsx`, `ultra-pro-plan-card.tsx`), change it
+there too — the server only ever charges its own number.
+
+Flow: the browser asks `verify-payment` to `create_order` → the server creates the Razorpay order for the
+server-side price and stores it in `plan_payments` → Razorpay Checkout → the browser sends the order id,
+payment id and signature to `verify` → the server checks the HMAC signature, fetches the payment from
+Razorpay (order id, amount, INR, captured/authorized; captures it if only authorized) → the SQL function
+`apply_plan_payment` (service role only) marks the order paid **once** and activates the plan in one
+transaction. Sending the same verified payment again returns `already_applied: true` and changes nothing;
+a different payment id for an already-paid order is refused.
+
+Period rules (same as the old browser code): renewing the same plan while active extends it; Starter bought
+while any plan (e.g. the free trial) is active starts when that period ends; moving up to Growth/Ultra Pro
+starts today.
+
+### Who can change a plan
+
+- **Owners (browser):** cannot. New restaurants inserted from the browser get `plan_type = 'free'` and
+  empty plan dates whatever the client sends; plan changes on `UPDATE` are rejected.
+- **Free first month:** `select start_free_trial('<restaurant-id>')` (SECURITY DEFINER, called by the app
+  right after sign-up / restaurant creation / offline sync). It gives **Growth (`standard`) for 30 days** —
+  the same trial the app granted before — **once per owner account** (recorded in `public.free_trials`)
+  and only to a restaurant that has no plan yet. A second restaurant, or deleting and re-creating one,
+  does not get another trial. All owners that existed when the migration ran are marked as having used it.
+- **Admins:** the admin panel keeps working unchanged — it updates `restaurants` directly with the
+  admin's session (`api.updateRestaurantSubscription`), and the guard lets `public.is_admin()` through.
+- **Service role / SQL editor:** allowed (edge functions, manual fixes).
+
+### Deploy order
+
+Deploy in this order, close together (old frontends can't activate paid plans once the migration is live,
+and their sign-ups would get no trial until the new frontend is out):
+
+1. **Migration** — `supabase db push` (applies `20261222000200_verified_payments_all_plans.sql`; needs
+   `20261222000100_plan_payments.sql` first if it isn't applied yet).
+2. **Function** — `supabase functions deploy verify-payment`.
+3. **Frontend** — `npm run build` and deploy as usual.
+
+Restaurants that signed up between steps 1 and 3 can be given their trial by an admin (admin panel) or
+with `start_free_trial` while signed in as that owner.
+
+### Razorpay secrets
+
+```bash
+supabase secrets set RAZORPAY_KEY_ID=rzp_test_... RAZORPAY_KEY_SECRET=...
+```
+
+- `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` — edge-function secrets for `verify-payment` (order creation,
+  signature check, payment fetch/capture). The secret never reaches the browser.
+- `VITE_RAZORPAY_KEY_ID` is no longer read by the checkout (the key id now comes back from `create_order`),
+  so it can be removed from the frontend env once nothing else uses it.
+- Test with `rzp_test_...` keys first (card 4111 1111 1111 1111, any future expiry/CVV), then switch both
+  secrets to live keys.
+
+### Quick checks after deploying
+
+```sql
+-- latest payments and what they activated
+select p.created_at, r.name, p.plan_type, p.billing_cycle, p.amount_inr, p.status, p.plan_end_date
+from public.plan_payments p join public.restaurants r on r.id = p.restaurant_id
+order by p.created_at desc limit 20;
+
+-- paid at Razorpay but never verified (owner closed the tab) -> fix by hand
+select * from public.plan_payments where status = 'created' and created_at < now() - interval '1 hour';
+```
 
 ## Not changed (follow-ups)
 

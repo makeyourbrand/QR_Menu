@@ -20,16 +20,11 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { UltraProPlanCard, ULTRA_PRO_MONTHLY_PRICE } from "@/components/ultra-pro-plan-card";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
+import { startVerifiedCheckout } from "@/lib/verified-checkout";
 
 const STARTER_PLAN_MONTHLY_PRICE = 199;
 const GROWTH_PLAN_MONTHLY_PRICE = 499;
@@ -40,16 +35,6 @@ const STARTER_PLAN_YEARLY_PRICE = Math.round(
 const GROWTH_PLAN_YEARLY_PRICE = Math.round(
   GROWTH_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
-
-// Check if current year is a leap year
-const isLeapYear = (year: number): boolean => {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-};
-
-const getDaysInYear = (): number => {
-  const currentYear = new Date().getFullYear();
-  return isLeapYear(currentYear) ? 366 : 365;
-};
 
 type BillingCycle = "monthly" | "yearly";
 
@@ -98,183 +83,54 @@ export default function SubscriptionPage() {
     ? `₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}/month`
     : isGrowthPlan ? `₹${GROWTH_PLAN_MONTHLY_PRICE}/month` : `₹${STARTER_PLAN_MONTHLY_PRICE}/month`;
 
-  const updateSubscriptionMutation = useMutation({
-    mutationFn: (data: {
-      plan_type: string;
-      plan_start_date: string;
-      plan_end_date: string;
-      razorpay_payment_id: string;
-      last_payment_amount: number;
-    }) => api.updateRestaurant(restaurant.id, data),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["restaurants"] });
-      const isYearlyPayment =
-        variables.last_payment_amount === STARTER_PLAN_YEARLY_PRICE ||
-        variables.last_payment_amount === GROWTH_PLAN_YEARLY_PRICE;
-      const planName = variables.plan_type === "standard" ? "Growth" : "Starter";
+  // Server-verified checkout: the verify-payment edge function sets the price,
+  // checks the Razorpay signature and amount, and only then activates the plan.
+  // The browser never writes plan_type / plan_end_date.
+  const runVerifiedCheckout = async (
+    planType: "basic" | "standard",
+    cycle: BillingCycle,
+    themeColor: string,
+  ) => {
+    setIsProcessing(true);
+    const planName = planType === "standard" ? "Growth" : "Starter";
+    const wasSamePlan = restaurant?.plan_type === planType;
+    try {
+      const result = await startVerifiedCheckout({
+        planType,
+        billingCycle: cycle,
+        prefill: {
+          email: user?.email || "",
+          name: user?.user_metadata?.owner_name || "",
+        },
+        themeColor,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["restaurants"] });
       toast({
         title: "Payment Successful!",
-        description: `Your ${planName} plan has been ${variables.plan_type === restaurant?.plan_type ? "renewed" : "activated"} for ${
-          isYearlyPayment ? "1 year" : "1 month"
-        }.`,
+        description: `Your ${planName} plan has been ${wasSamePlan ? "renewed" : "activated"} until ${new Date(
+          result.plan_end_date,
+        ).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.`,
       });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update subscription",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Payment failed";
+      if (message !== "dismissed") {
+        toast({
+          title: "Payment not completed",
+          description: message,
+          variant: "destructive",
+        });
       }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
-  const handlePayment = async () => {
-    setIsProcessing(true);
-    const scriptLoaded = await loadRazorpayScript();
-    if (!scriptLoaded) {
-      toast({
-        title: "Error",
-        description: "Failed to load payment gateway. Please try again.",
-        variant: "destructive",
-      });
+    } finally {
       setIsProcessing(false);
-      return;
     }
-
-    const isYearly = billingCycle === "yearly";
-    const amount = isYearly
-      ? STARTER_PLAN_YEARLY_PRICE
-      : STARTER_PLAN_MONTHLY_PRICE;
-    const description = isYearly
-      ? "Starter Plan - Yearly Subscription (20% off)"
-      : "Starter Plan - Monthly Subscription";
-
-    const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: amount * 100,
-      currency: "INR",
-      name: "Digital Menu",
-      description,
-      handler: function (response: any) {
-        const startDate = new Date();
-        const endDate = new Date();
-        if (isActive && restaurant?.plan_end_date) {
-          const currentEndDate = new Date(restaurant.plan_end_date);
-          if (currentEndDate > startDate) {
-            endDate.setTime(currentEndDate.getTime());
-          }
-        }
-
-        if (isYearly) {
-          // Add days based on leap year
-          const daysToAdd = getDaysInYear();
-          endDate.setDate(endDate.getDate() + daysToAdd);
-        } else {
-          endDate.setMonth(endDate.getMonth() + 1);
-        }
-
-        updateSubscriptionMutation.mutate({
-          plan_type: "basic",
-          plan_start_date: startDate.toISOString(),
-          plan_end_date: endDate.toISOString(),
-          razorpay_payment_id: response.razorpay_payment_id,
-          last_payment_amount: amount,
-        });
-        setIsProcessing(false);
-      },
-      prefill: {
-        email: user?.email || "",
-        name: user?.user_metadata?.owner_name || "",
-      },
-      theme: { color: "#2C5F2D" },
-      modal: { ondismiss: () => setIsProcessing(false) },
-    };
-    const razorpay = new window.Razorpay(options);
-    razorpay.open();
   };
 
-  // Growth Plan payment handler
-  const handleGrowthPayment = async () => {
-    setIsProcessing(true);
-    const scriptLoaded = await loadRazorpayScript();
-    if (!scriptLoaded) {
-      toast({
-        title: "Error",
-        description: "Failed to load payment gateway. Please try again.",
-        variant: "destructive",
-      });
-      setIsProcessing(false);
-      return;
-    }
+  const handlePayment = () => runVerifiedCheckout("basic", billingCycle, "#2C5F2D");
 
-    const isYearly = standardBillingCycle === "yearly";
-    const amount = isYearly
-      ? GROWTH_PLAN_YEARLY_PRICE
-      : GROWTH_PLAN_MONTHLY_PRICE;
-    const description = isYearly
-      ? "Growth Plan - Yearly Subscription (20% off)"
-      : "Growth Plan - Monthly Subscription";
-
-    const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: amount * 100,
-      currency: "INR",
-      name: "Digital Menu",
-      description,
-      handler: function (response: any) {
-        const startDate = new Date();
-        const endDate = new Date();
-        
-        // Growth plan starts fresh from today
-        // (Remaining Starter days are forfeited when upgrading)
-        // Only extend if already on Growth plan
-        if (restaurant?.plan_type === 'standard' && restaurant?.plan_end_date) {
-          const currentEndDate = new Date(restaurant.plan_end_date);
-          if (currentEndDate > startDate) {
-            endDate.setTime(currentEndDate.getTime());
-          }
-        }
-
-        if (isYearly) {
-          const daysToAdd = getDaysInYear();
-          endDate.setDate(endDate.getDate() + daysToAdd);
-        } else {
-          endDate.setMonth(endDate.getMonth() + 1);
-        }
-
-        updateSubscriptionMutation.mutate({
-          plan_type: "standard",
-          plan_start_date: startDate.toISOString(),
-          plan_end_date: endDate.toISOString(),
-          razorpay_payment_id: response.razorpay_payment_id,
-          last_payment_amount: amount,
-        });
-        setIsProcessing(false);
-      },
-      prefill: {
-        email: user?.email || "",
-        name: user?.user_metadata?.owner_name || "",
-      },
-      theme: { color: "#9333ea" }, // Purple theme for Growth plan
-      modal: { ondismiss: () => setIsProcessing(false) },
-    };
-    const razorpay = new window.Razorpay(options);
-    razorpay.open();
-  };
+  // Growth Plan payment handler. Buying Growth starts a fresh period today
+  // (remaining Starter days are not carried over); renewing Growth extends it.
+  const handleGrowthPayment = () =>
+    runVerifiedCheckout("standard", standardBillingCycle, "#9333ea");
 
   if (isLoading || !restaurant) {
     return (
@@ -547,7 +403,7 @@ export default function SubscriptionPage() {
                 className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
                 size="lg"
                 onClick={handlePayment}
-                disabled={isProcessing || updateSubscriptionMutation.isPending}
+                disabled={isProcessing}
               >
                 {isProcessing ? (
                   "Processing..."
@@ -564,7 +420,7 @@ export default function SubscriptionPage() {
                 className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white shadow-lg shadow-primary/20"
                 size="lg"
                 onClick={handlePayment}
-                disabled={isProcessing || updateSubscriptionMutation.isPending}
+                disabled={isProcessing}
               >
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isProcessing
@@ -708,7 +564,7 @@ export default function SubscriptionPage() {
                 className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
                 size="lg"
                 onClick={handleGrowthPayment}
-                disabled={isProcessing || updateSubscriptionMutation.isPending}
+                disabled={isProcessing}
               >
                 {isProcessing ? (
                   "Processing..."
@@ -724,7 +580,7 @@ export default function SubscriptionPage() {
                 className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary/90 text-white shadow-lg shadow-primary/20"
                 size="lg"
                 onClick={handleGrowthPayment}
-                disabled={isProcessing || updateSubscriptionMutation.isPending}
+                disabled={isProcessing}
               >
                 <CreditCard className="mr-2 h-4 w-4" />
                 {isProcessing

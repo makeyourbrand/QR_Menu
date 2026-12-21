@@ -297,17 +297,38 @@ export async function syncOfflineData(
 
           // If the restaurant ID was mock local-restaurant-id, we should let Supabase assign a new one,
           // or we can upsert. Let's see if we need to clean ID
-          const syncId = restaurant.id === 'local-restaurant-id' ? self.crypto.randomUUID() : restaurant.id;
+          const isNewRestaurant = restaurant.id === 'local-restaurant-id';
+          const syncId = isNewRestaurant ? self.crypto.randomUUID() : restaurant.id;
           restaurant.id = syncId;
+
+          // Plan / payment fields are owned by the server (verified payments,
+          // admin panel, one-time free trial) and a DB trigger rejects changes
+          // from the browser, so never sync the offline copy of them.
+          const {
+            plan_type: _planType,
+            plan_start_date: _planStart,
+            plan_end_date: _planEnd,
+            razorpay_payment_id: _paymentId,
+            last_payment_amount: _lastAmount,
+            ...syncableRestaurant
+          } = restaurant;
 
           const { error } = await supabase
             .from('restaurants')
             .upsert({
-              ...restaurant,
+              ...syncableRestaurant,
               created_at: new Date().toISOString()
             });
 
           if (error) throw error;
+
+          if (isNewRestaurant) {
+            // Same one-time free first month as online sign-up (no-op error if used).
+            const { error: trialError } = await (supabase as any).rpc('start_free_trial', {
+              p_restaurant_id: syncId,
+            });
+            if (trialError) console.warn('Free trial not started:', trialError.message);
+          }
           
           // Update local cache restaurant ID
           const localRest = getLocalRestaurant();

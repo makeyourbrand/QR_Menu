@@ -6,9 +6,14 @@
 //      <- { order_id, amount, currency, key_id, plan_type, billing_cycle }
 //   { action: "verify", razorpay_order_id, razorpay_payment_id, razorpay_signature }
 //      -> checks HMAC-SHA256(order_id|payment_id, RAZORPAY_KEY_SECRET), checks the payment
-//         with Razorpay, marks the order paid exactly once, then activates/extends the plan
-//         on public.restaurants with the service role.
-//      <- { plan_type, plan_start_date, plan_end_date }
+//         (order, amount, currency, state) with Razorpay, captures it if only authorized,
+//         then calls public.apply_plan_payment() (service role only) which marks the order
+//         paid exactly once and activates/extends the plan in one transaction.
+//      <- { plan_type, plan_start_date, plan_end_date, already_applied }
+//
+// Used for every paid plan: Starter ('basic'), Growth ('standard'), Ultra Pro ('pro').
+// The DB trigger restaurants_guard_plan stops owners writing plan fields themselves
+// (migration 20261222000200_verified_payments_all_plans.sql).
 //
 // Secrets: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET (never sent to the browser except key_id,
 // which is public anyway).
@@ -23,14 +28,25 @@ import {
 type PlanType = "basic" | "standard" | "pro";
 type Billing = "monthly" | "yearly";
 
-// Prices in INR. Must match what the UI shows (subscription.tsx / pricing.tsx).
-// Ultra Pro ('pro') is monthly only for now.
-const PRICES: Record<PlanType, Partial<Record<Billing, number>>> = {
-  basic: { monthly: 199, yearly: Math.round(199 * 12 * 0.8) }, // 1910
-  standard: { monthly: 499, yearly: Math.round(499 * 12 * 0.8) }, // 4790
-  pro: { monthly: 10000 },
+// Server-side prices in PAISE (₹1 = 100 paise). These are the only amounts the
+// server will charge; the browser never sends an amount. They must match what
+// the UI shows (client/src/pages/pricing.tsx, subscription.tsx,
+// components/subscription-guard.tsx, components/ultra-pro-plan-card.tsx):
+//   Starter  ₹199/mo, yearly = round(199 × 12 × 0.8) = ₹1,910
+//   Growth   ₹499/mo, yearly = round(499 × 12 × 0.8) = ₹4,790
+//   Ultra Pro ₹10,000/mo (monthly only for now)
+const PRICES_PAISE: Record<PlanType, Partial<Record<Billing, number>>> = {
+  basic: { monthly: 19_900, yearly: 191_000 },
+  standard: { monthly: 49_900, yearly: 479_000 },
+  pro: { monthly: 1_000_000 },
 };
 const PLAN_LABEL: Record<PlanType, string> = { basic: "Starter", standard: "Growth", pro: "Ultra Pro" };
+
+function priceInPaise(plan: unknown, billing: Billing): number | null {
+  if (plan !== "basic" && plan !== "standard" && plan !== "pro") return null;
+  const paise = PRICES_PAISE[plan][billing];
+  return typeof paise === "number" && Number.isInteger(paise) && paise > 0 ? paise : null;
+}
 
 function razorpayAuth(): { keyId: string; header: string; secret: string } {
   const keyId = Deno.env.get("RAZORPAY_KEY_ID");
@@ -60,19 +76,22 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function isLeapYear(y: number) {
-  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+interface RazorpayPayment {
+  order_id?: string;
+  amount?: number;
+  status?: string;
+  currency?: string;
 }
 
-function addPeriod(from: Date, billing: Billing): Date {
-  const d = new Date(from.getTime());
-  if (billing === "yearly") {
-    // Same rule as the existing client code: 365 or 366 days depending on the current year.
-    d.setUTCDate(d.getUTCDate() + (isLeapYear(new Date().getUTCFullYear()) ? 366 : 365));
-  } else {
-    d.setUTCMonth(d.getUTCMonth() + 1);
+async function fetchPayment(authHeader: string, paymentId: string): Promise<RazorpayPayment> {
+  const res = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: authHeader },
+  });
+  if (!res.ok) {
+    console.error("Razorpay payment fetch failed", res.status);
+    throw new HttpError(502, "payment_provider_error", "Could not confirm the payment. Please contact support.");
   }
-  return d;
+  return await res.json() as RazorpayPayment;
 }
 
 Deno.serve(async (req) => {
@@ -96,14 +115,15 @@ Deno.serve(async (req) => {
     if (body?.action === "create_order") {
       const planType = body.plan_type as PlanType;
       const billing: Billing = body.billing_cycle === "yearly" ? "yearly" : "monthly";
-      const amountInr = PRICES[planType]?.[billing];
-      if (!amountInr) throw new HttpError(400, "bad_request", "Unknown plan or billing cycle");
+      const amountPaise = priceInPaise(planType, billing);
+      if (!amountPaise) throw new HttpError(400, "bad_request", "Unknown plan or billing cycle");
+      const amountInr = amountPaise / 100;
 
       const res = await fetch("https://api.razorpay.com/v1/orders", {
         method: "POST",
         headers: { Authorization: rzp.header, "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: amountInr * 100,
+          amount: amountPaise,
           currency: "INR",
           receipt: `plan_${restaurant.id.slice(0, 8)}_${Date.now()}`.slice(0, 40),
           notes: { restaurant_id: restaurant.id, plan_type: planType, billing_cycle: billing },
@@ -114,6 +134,10 @@ Deno.serve(async (req) => {
         throw new HttpError(502, "payment_provider_error", "Could not start the payment. Please try again.");
       }
       const order = await res.json() as { id: string; amount: number; currency: string };
+      if (order.amount !== amountPaise || order.currency !== "INR") {
+        console.error("Razorpay order amount mismatch", { expected: amountPaise, got: order.amount });
+        throw new HttpError(502, "payment_provider_error", "Could not start the payment. Please try again.");
+      }
 
       const { error } = await admin.from("plan_payments").insert({
         restaurant_id: restaurant.id,
@@ -171,17 +195,11 @@ Deno.serve(async (req) => {
       }
 
       // 2. Ask Razorpay about the payment (amount + state), not just the signature.
-      const payRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
-        headers: { Authorization: rzp.header },
-      });
-      if (!payRes.ok) {
-        console.error("Razorpay payment fetch failed", payRes.status);
-        throw new HttpError(502, "payment_provider_error", "Could not confirm the payment. Please contact support.");
-      }
-      const payment = await payRes.json() as { order_id?: string; amount?: number; status?: string; currency?: string };
+      const expectedPaise = row.amount_inr * 100;
+      let payment = await fetchPayment(rzp.header, paymentId);
       if (
         payment.order_id !== orderId ||
-        payment.amount !== row.amount_inr * 100 ||
+        payment.amount !== expectedPaise ||
         payment.currency !== "INR" ||
         !["captured", "authorized"].includes(String(payment.status))
       ) {
@@ -194,54 +212,34 @@ Deno.serve(async (req) => {
         const capRes = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`, {
           method: "POST",
           headers: { Authorization: rzp.header, "Content-Type": "application/json" },
-          body: JSON.stringify({ amount: row.amount_inr * 100, currency: "INR" }),
+          body: JSON.stringify({ amount: expectedPaise, currency: "INR" }),
         });
         if (!capRes.ok) {
+          // A concurrent verify call may have captured it already.
           console.error("Razorpay capture failed", capRes.status, (await capRes.text()).slice(0, 300));
-          throw new HttpError(502, "capture_failed", "Could not complete the payment. Please contact support.");
+          payment = await fetchPayment(rzp.header, paymentId);
+          if (payment.status !== "captured") {
+            throw new HttpError(502, "capture_failed", "Could not complete the payment. Please contact support.");
+          }
         }
       }
 
-      // 3. Work out the new plan window.
-      const now = new Date();
-      const planType = row.plan_type as PlanType;
-      const billing = row.billing_cycle as Billing;
-      const currentEnd = restaurant.plan_end_date ? new Date(restaurant.plan_end_date) : null;
-      const extendsCurrent = restaurant.plan_type === planType && currentEnd && currentEnd > now;
-      const endDate = addPeriod(extendsCurrent ? currentEnd! : now, billing);
-
-      // 4. Mark paid exactly once (guards against replay / concurrent verify calls).
-      const { data: claimed, error: claimError } = await admin
-        .from("plan_payments")
-        .update({
-          status: "paid",
-          razorpay_payment_id: paymentId,
-          paid_at: now.toISOString(),
-          plan_end_date: endDate.toISOString(),
-        })
-        .eq("id", row.id)
-        .eq("status", "created")
-        .select("id");
-      if (claimError) throw new HttpError(500, "db_error", "Could not record the payment");
-      if (!claimed || claimed.length === 0) {
-        throw new HttpError(409, "already_processed", "This payment is already being processed");
+      // 3. Mark paid exactly once and activate/extend the plan in one DB transaction
+      //    (row locks; a retry with the same payment returns the stored result).
+      const { data: applied, error: applyError } = await admin.rpc("apply_plan_payment", {
+        p_payment_row_id: row.id,
+        p_razorpay_payment_id: paymentId,
+      });
+      if (applyError) {
+        const msg = applyError.message ?? "";
+        if (msg.includes("already_paid")) {
+          throw new HttpError(409, "already_paid", "This order was already paid");
+        }
+        console.error("apply_plan_payment failed after verified payment:", msg, { orderId });
+        throw new HttpError(500, "activation_failed", "Payment received but the plan could not be activated. Please try again or contact support.");
       }
 
-      // 5. Activate the plan (service role — passes the Ultra Pro guard trigger).
-      const update = {
-        plan_type: planType,
-        plan_start_date: now.toISOString(),
-        plan_end_date: endDate.toISOString(),
-        razorpay_payment_id: paymentId,
-        last_payment_amount: row.amount_inr,
-      };
-      const { error: updError } = await admin.from("restaurants").update(update).eq("id", restaurant.id);
-      if (updError) {
-        console.error("restaurant plan update failed after verified payment:", updError.message, { orderId });
-        throw new HttpError(500, "activation_failed", "Payment received but the plan could not be activated. Please contact support.");
-      }
-
-      return json({ plan_type: planType, plan_start_date: update.plan_start_date, plan_end_date: update.plan_end_date });
+      return json(applied as Record<string, unknown>);
     }
 
     throw new HttpError(400, "bad_request", "Unknown action");

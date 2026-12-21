@@ -12,13 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import * as api from "@/lib/api";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
+import { startVerifiedCheckout } from "@/lib/verified-checkout";
 
 const STARTER_PLAN_MONTHLY_PRICE = 199;
 const GROWTH_PLAN_MONTHLY_PRICE = 499;
@@ -29,15 +23,6 @@ const STARTER_PLAN_YEARLY_PRICE = Math.round(
 const GROWTH_PLAN_YEARLY_PRICE = Math.round(
   GROWTH_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
-
-const isLeapYear = (year: number): boolean => {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-};
-
-const getDaysInYear = (): number => {
-  const currentYear = new Date().getFullYear();
-  return isLeapYear(currentYear) ? 366 : 365;
-};
 
 type BillingCycle = "monthly" | "yearly";
 
@@ -63,93 +48,38 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
     );
   }
 
-  const loadRazorpayScript = (): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (window.Razorpay) {
-        resolve(true);
-        return;
-      }
-      const script = document.createElement("script");
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
+  // Server-verified checkout (verify-payment edge function): the server sets the
+  // price, checks the Razorpay signature and amount, then activates the plan.
   const handlePayment = async (planType: "basic" | "standard", billing: BillingCycle) => {
     setIsProcessing(true);
-    const scriptLoaded = await loadRazorpayScript();
-    if (!scriptLoaded) {
-      toast({
-        title: "Error",
-        description: "Failed to load payment gateway. Please try again.",
-        variant: "destructive",
+    const planName = planType === "standard" ? "Growth" : "Starter";
+    try {
+      await startVerifiedCheckout({
+        planType,
+        billingCycle: billing,
+        prefill: {
+          email: user?.email || "",
+          name: user?.user_metadata?.owner_name || "",
+        },
+        themeColor: planType === "standard" ? "#9333ea" : "#2C5F2D",
       });
+      await queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+      toast({
+        title: "Payment Successful!",
+        description: `Your ${planName} plan has been activated for ${billing === "yearly" ? "1 year" : "1 month"}.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Payment failed";
+      if (message !== "dismissed") {
+        toast({
+          title: "Payment not completed",
+          description: message,
+          variant: "destructive",
+        });
+      }
+    } finally {
       setIsProcessing(false);
-      return;
     }
-
-    const isYearly = billing === "yearly";
-    const isGrowth = planType === "standard";
-    const amount = isGrowth
-      ? isYearly ? GROWTH_PLAN_YEARLY_PRICE : GROWTH_PLAN_MONTHLY_PRICE
-      : isYearly ? STARTER_PLAN_YEARLY_PRICE : STARTER_PLAN_MONTHLY_PRICE;
-    const planName = isGrowth ? "Growth" : "Starter";
-    const description = `${planName} Plan - ${isYearly ? "Yearly" : "Monthly"} Subscription${isYearly ? " (20% off)" : ""}`;
-
-    const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: amount * 100,
-      currency: "INR",
-      name: "Digital Menu",
-      description,
-      handler: function (response: any) {
-        const startDate = new Date();
-        const endDate = new Date();
-
-        if (isYearly) {
-          const daysToAdd = getDaysInYear();
-          endDate.setDate(endDate.getDate() + daysToAdd);
-        } else {
-          endDate.setMonth(endDate.getMonth() + 1);
-        }
-
-        api
-          .updateRestaurant(restaurant.id, {
-            plan_type: planType,
-            plan_start_date: startDate.toISOString(),
-            plan_end_date: endDate.toISOString(),
-            razorpay_payment_id: response.razorpay_payment_id,
-            last_payment_amount: amount,
-          })
-          .then(() => {
-            queryClient.invalidateQueries({ queryKey: ["restaurants"] });
-            toast({
-              title: "Payment Successful!",
-              description: `Your ${planName} plan has been activated for ${isYearly ? "1 year" : "1 month"}.`,
-            });
-          })
-          .catch((error: any) => {
-            toast({
-              title: "Error",
-              description: error.message || "Failed to update subscription",
-              variant: "destructive",
-            });
-          });
-
-        setIsProcessing(false);
-      },
-      prefill: {
-        email: user?.email || "",
-        name: user?.user_metadata?.owner_name || "",
-      },
-      theme: { color: isGrowth ? "#9333ea" : "#2C5F2D" },
-      modal: { ondismiss: () => setIsProcessing(false) },
-    };
-
-    const razorpay = new window.Razorpay(options);
-    razorpay.open();
   };
 
   // Show plan selection if expired

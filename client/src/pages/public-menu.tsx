@@ -22,23 +22,6 @@ import { getRestaurantTheme } from "@/lib/theme-presets";
 import { ProductCard, CompactProductCard, VegIndicator } from "@/components/menu";
 import { decryptTableNumber } from "@/lib/table-cipher";
 
-// Helper functions to generate consistent rating and review count
-const getProductRating = (name: string): number => {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return 4.0 + (Math.abs(hash) % 9) / 10;
-};
-
-const getReviewCount = (name: string): number => {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 3) - hash);
-  }
-  return 50 + (Math.abs(hash) % 500);
-};
-
 export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
   const restaurantId = params?.restaurantId || "";
@@ -62,7 +45,7 @@ export default function PublicMenu() {
   const [searchFocused, setSearchFocused] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
-  const [sortBy, setSortBy] = useState<"default" | "popular" | "price_low" | "price_high">("default");
+  const [sortBy, setSortBy] = useState<"default" | "price_low" | "price_high">("default");
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -278,15 +261,6 @@ export default function PublicMenu() {
     }
     if (sortBy === "price_high") {
       return Number(varB.price) - Number(varA.price);
-    }
-    if (sortBy === "popular") {
-      const ratingA = getProductRating(varA.name);
-      const ratingB = getProductRating(varB.name);
-      if (ratingB !== ratingA) return ratingB - ratingA;
-      
-      const reviewsA = getReviewCount(varA.name);
-      const reviewsB = getReviewCount(varB.name);
-      return reviewsB - reviewsA;
     }
     return 0; // Default order
   });
@@ -598,7 +572,7 @@ export default function PublicMenu() {
           </div>
         )}
 
-        {/* Search Bar with Veg/NonVeg/Popular filters */}
+        {/* Search Bar with Veg/NonVeg filters and sort */}
         <div className={`px-4 ${isHeaderSticky ? 'py-3 bg-white' : 'pt-4 pb-3'}`}>
           <div className="flex items-center gap-2">
             {/* Search Input */}
@@ -673,7 +647,7 @@ export default function PublicMenu() {
                     Non-Veg
                   </button>
 
-                  {/* Popular / Sort Dropdown */}
+                  {/* Sort Dropdown */}
                   <div className="relative">
                     <button
                       onClick={() => setShowSortDropdown(!showSortDropdown)}
@@ -684,7 +658,6 @@ export default function PublicMenu() {
                     >
                       <Flame className="h-3.5 w-3.5 text-orange-500" />
                       {sortBy === "default" && "Sort"}
-                      {sortBy === "popular" && "Popular"}
                       {sortBy === "price_low" && "Price: Low to High"}
                       {sortBy === "price_high" && "Price: High to Low"}
                       <ChevronDown className="h-3 w-3" />
@@ -696,7 +669,6 @@ export default function PublicMenu() {
                         <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[140px]">
                           {[
                             { value: "default", label: "Default" },
-                            { value: "popular", label: "Most Popular" },
                             { value: "price_low", label: "Price: Low" },
                             { value: "price_high", label: "Price: High" },
                           ].map((option) => (

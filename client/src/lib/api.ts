@@ -140,21 +140,41 @@ export async function createRestaurant(restaurantData: { name: string; logo_url?
   const user = await getCurrentUser();
   if (!user) throw new Error('Not authenticated');
   
+  // Plan fields are never written from the browser (a DB trigger resets them).
+  // The free first month is granted server-side, once per account.
   const { data, error } = await supabase
     .from('restaurants')
     .insert({ 
       ...restaurantData, 
       owner_id: user.id,
-      plan_type: "standard", // unlock all features for testing
-      plan_start_date: new Date().toISOString(),
-      plan_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days active
     })
     .select()
     .single();
   
   if (error) throw error;
-  saveLocalRestaurant(data);
-  return data;
+  const withTrial = await startFreeTrial(data.id).catch((trialError) => {
+    // Already used on this account (e.g. a second restaurant): the owner
+    // picks a paid plan instead.
+    console.warn('Free trial not started:', trialError?.message ?? trialError);
+    return null;
+  });
+  const result = withTrial ?? data;
+  saveLocalRestaurant(result);
+  return result;
+}
+
+/**
+ * Starts the one-time free first month for a restaurant the signed-in owner
+ * just created. Runs in the database (SECURITY DEFINER `start_free_trial`),
+ * which allows it once per owner account and only for a restaurant without a
+ * plan. Throws if the trial was already used.
+ */
+export async function startFreeTrial(restaurantId: string): Promise<Restaurant> {
+  const { data, error } = await (supabase as any).rpc('start_free_trial', {
+    p_restaurant_id: restaurantId,
+  });
+  if (error) throw error;
+  return data as Restaurant;
 }
 
 export async function updateRestaurant(id: string, updates: Partial<Restaurant>): Promise<Restaurant> {

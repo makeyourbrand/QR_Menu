@@ -17,11 +17,11 @@ import { assets } from "@/assets/assets";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/lib/auth-context";
 import { isOffline } from "@/lib/offline-db";
+import { startFreeTrial } from "@/lib/api";
 import {
   QrCode,
   Smartphone,
   Edit3,
-  TrendingUp,
   Check,
   ArrowRight,
   Sparkles,
@@ -254,17 +254,24 @@ export default function AuthPage() {
       if (signInError) throw signInError;
 
       // 3. Create the restaurant profile directly (now authenticated, so RLS passes!)
-      const { error: restError } = await supabase
+      //    Plan fields are not sent: the database ignores them from the browser.
+      const { data: newRestaurant, error: restError } = await supabase
         .from("restaurants")
         .insert({
           owner_id: authData.user.id,
           name: restaurantName,
-          plan_type: "standard", // unlock all features for testing
-          plan_start_date: new Date().toISOString(),
-          plan_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days active
-        });
+        })
+        .select("id")
+        .single();
 
       if (restError) throw restError;
+
+      // 4. Start the free first month (granted by the database, once per account).
+      try {
+        await startFreeTrial(newRestaurant.id);
+      } catch (trialError: any) {
+        console.warn("Free trial not started:", trialError?.message ?? trialError);
+      }
 
       toast({
         title: "Registration successful!",
@@ -484,7 +491,7 @@ export default function AuthPage() {
 
           {/* Bottom Text */}
           <div className="text-white/80 text-sm">
-            <p>Trusted by 500+ restaurants across India</p>
+            <p>Digital QR menus for cafés and restaurants · First month free</p>
           </div>
         </div>
       </div>
@@ -1032,9 +1039,9 @@ function AuthShowcase() {
       description: "Your menu looks perfect on any device, no app needed",
     },
     {
-      icon: TrendingUp,
-      title: "Grow Your Business",
-      description: "Beautiful photos and descriptions that increase orders",
+      icon: ChefHat,
+      title: "Show Every Dish",
+      description: "Add photos and descriptions so guests know what they're ordering",
     },
   ];
 
@@ -1161,13 +1168,13 @@ function AuthShowcase() {
           >
             <div className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-amber-100 flex items-center justify-center">
-                <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                <Smartphone className="h-3.5 w-3.5 text-amber-600" />
               </div>
               <div>
                 <p className="text-[10px] font-semibold text-foreground">
-                  4.9 Rating
+                  No app needed
                 </p>
-                <p className="text-[8px] text-muted-foreground">200+ reviews</p>
+                <p className="text-[8px] text-muted-foreground">Opens in any phone browser</p>
               </div>
             </div>
           </motion.div>

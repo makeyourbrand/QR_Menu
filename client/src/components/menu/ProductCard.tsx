@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Heart, Star } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import type { Product } from "@/lib/supabase";
@@ -72,27 +72,6 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
     setIsFavorited(!isFavorited);
   };
 
-  // Generate a consistent rating between 4.0-4.8 based on product name hash
-  const getProductRating = () => {
-    let hash = 0;
-    for (let i = 0; i < product.name.length; i++) {
-      hash = product.name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return (4.0 + (Math.abs(hash) % 9) / 10).toFixed(1);
-  };
-
-  // Generate a consistent review count
-  const getReviewCount = () => {
-    let hash = 0;
-    for (let i = 0; i < product.name.length; i++) {
-      hash = product.name.charCodeAt(i) + ((hash << 3) - hash);
-    }
-    return 50 + (Math.abs(hash) % 500);
-  };
-
-  const rating = getProductRating();
-  const reviewCount = getReviewCount();
-
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
@@ -115,14 +94,6 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
               loading="lazy"
             />
           </div>
-          {/* Popular tag on image */}
-          {parseFloat(rating) >= 4.5 && (
-            <div className="absolute -top-1.5 -left-1.5 z-10">
-              <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shadow-sm">
-                ★ Popular
-              </span>
-            </div>
-          )}
         </div>
       )}
 
@@ -185,15 +156,8 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
           </div>
         )}
 
-        {/* Bottom row: Rating, Favorite, and ADD button */}
-        <div className="flex justify-between items-center mt-auto pt-1">
-          {/* Rating */}
-          <div className="flex items-center gap-1 text-[11px] text-gray-400">
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-            <span className="font-bold text-gray-600">{rating}</span>
-            <span>({reviewCount})</span>
-          </div>
-
+        {/* Bottom row: Favorite and ADD button */}
+        <div className="flex justify-end items-center mt-auto pt-1">
           <div className="flex items-center gap-3">
             {/* Favorite button */}
             <button
