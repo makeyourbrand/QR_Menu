@@ -74,10 +74,10 @@ export default function AnalyticsPage() {
     return (
       <DashboardLayout title="Analytics" description="Insights into your restaurant performance">
         <div className="flex items-center justify-center min-h-[60vh]">
-          <Card className="max-w-md w-full border-purple-200 shadow-xl">
+          <Card className="max-w-md w-full border-primary/25 shadow-xl">
             <CardContent className="pt-8 pb-8 text-center space-y-6">
-              <div className="w-20 h-20 mx-auto bg-gradient-to-br from-purple-100 to-indigo-100 rounded-full flex items-center justify-center">
-                <Crown className="h-10 w-10 text-purple-600" />
+              <div className="w-20 h-20 mx-auto bg-gradient-to-br from-primary/10 to-indigo-100 rounded-full flex items-center justify-center">
+                <Crown className="h-10 w-10 text-primary" />
               </div>
               <div className="space-y-2">
                 <h2 className="text-2xl font-bold text-foreground">
@@ -102,7 +102,7 @@ export default function AnalyticsPage() {
                       key={feature}
                       className="flex items-center gap-2 text-sm text-muted-foreground"
                     >
-                      <BarChart3 className="h-3.5 w-3.5 text-purple-500" />
+                      <BarChart3 className="h-3.5 w-3.5 text-primary" />
                       {feature}
                     </div>
                   ))}
@@ -110,7 +110,7 @@ export default function AnalyticsPage() {
               </div>
               <Button
                 onClick={() => setLocation("/dashboard/subscription")}
-                className="w-full h-12 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-lg"
+                className="w-full h-12 bg-gradient-to-r from-primary to-indigo-600 hover:from-primary/90 hover:to-indigo-700 text-white shadow-lg"
                 size="lg"
               >
                 <Crown className="mr-2 h-5 w-5" />
@@ -259,11 +259,11 @@ export default function AnalyticsPage() {
 
             {/* Avg Order Value */}
             <Card className="relative overflow-hidden border-0 shadow-lg">
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-purple-600/5" />
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-primary/5" />
               <CardContent className="relative pt-5 pb-5">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center">
-                    <TrendingUp className="h-5 w-5 text-purple-600" />
+                  <div className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center">
+                    <TrendingUp className="h-5 w-5 text-primary" />
                   </div>
                 </div>
                 <p className="text-2xl md:text-3xl font-bold text-foreground">

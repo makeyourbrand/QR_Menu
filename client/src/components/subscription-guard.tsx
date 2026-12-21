@@ -175,11 +175,11 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
           {/* Plan Cards */}
           <div className="grid md:grid-cols-2 gap-4">
             {/* Starter Plan */}
-            <Card className="border-[#2C5F2D]/30 overflow-hidden">
-              <div className="bg-gradient-to-r from-[#2C5F2D]/10 to-[#2C5F2D]/5 px-4 py-2 border-b border-[#2C5F2D]/20">
+            <Card className="border-primary/30 overflow-hidden">
+              <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/20">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#2C5F2D]" />
-                  <span className="text-sm font-medium text-[#2C5F2D]">Starter</span>
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-medium text-primary">Starter</span>
                 </div>
               </div>
               <CardHeader className="pb-3">
@@ -202,7 +202,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     onClick={() => setStarterBilling("yearly")}
                     className={`flex-1 px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1 ${
                       starterBilling === "yearly"
-                        ? "bg-[#2C5F2D] text-white shadow-sm"
+                        ? "bg-primary text-white shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -227,7 +227,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                         <span className="text-base text-muted-foreground line-through">
                           ₹{STARTER_PLAN_MONTHLY_PRICE * 12}
                         </span>
-                        <span className="text-2xl font-bold text-[#2C5F2D]">
+                        <span className="text-2xl font-bold text-primary">
                           ₹{STARTER_PLAN_YEARLY_PRICE}
                         </span>
                       </div>
@@ -237,7 +237,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     </div>
                   ) : (
                     <div>
-                      <p className="text-2xl font-bold text-[#2C5F2D]">
+                      <p className="text-2xl font-bold text-primary">
                         ₹{STARTER_PLAN_MONTHLY_PRICE}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">/month</p>
@@ -256,13 +256,13 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     "Edit anytime",
                   ].map((feature, i) => (
                     <li key={i} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#2C5F2D] shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
                 <Button
-                  className="w-full h-11 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white shadow-lg shadow-[#2C5F2D]/20"
+                  className="w-full h-11 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white shadow-lg shadow-primary/20"
                   onClick={() => handlePayment("basic", starterBilling)}
                   disabled={isProcessing}
                 >
@@ -279,11 +279,11 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
             </Card>
 
             {/* Growth Plan */}
-            <Card className="border-purple-300 overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-500/10 to-purple-500/5 px-4 py-2 border-b border-purple-200">
+            <Card className="border-primary/35 overflow-hidden">
+              <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/25">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-purple-600" />
-                  <span className="text-sm font-medium text-purple-700">Recommended</span>
+                  <Sparkles className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-medium text-primary">Recommended</span>
                 </div>
               </div>
               <CardHeader className="pb-3">
@@ -306,7 +306,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     onClick={() => setGrowthBilling("yearly")}
                     className={`flex-1 px-3 py-1.5 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1 ${
                       growthBilling === "yearly"
-                        ? "bg-purple-600 text-white shadow-sm"
+                        ? "bg-primary text-white shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -315,7 +315,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                       className={`text-xs px-1 py-0.5 rounded-full ${
                         growthBilling === "yearly"
                           ? "bg-white/20 text-white"
-                          : "bg-purple-100 text-purple-700"
+                          : "bg-primary/10 text-primary"
                       }`}
                     >
                       -20%
@@ -331,7 +331,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                         <span className="text-base text-muted-foreground line-through">
                           ₹{GROWTH_PLAN_MONTHLY_PRICE * 12}
                         </span>
-                        <span className="text-2xl font-bold text-purple-600">
+                        <span className="text-2xl font-bold text-primary">
                           ₹{GROWTH_PLAN_YEARLY_PRICE}
                         </span>
                       </div>
@@ -341,7 +341,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     </div>
                   ) : (
                     <div>
-                      <p className="text-2xl font-bold text-purple-600">
+                      <p className="text-2xl font-bold text-primary">
                         ₹{GROWTH_PLAN_MONTHLY_PRICE}
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">/month</p>
@@ -360,13 +360,13 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                     "Payment tracking",
                   ].map((feature, i) => (
                     <li key={i} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
                 <Button
-                  className="w-full h-11 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white shadow-lg shadow-purple-500/20"
+                  className="w-full h-11 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary/90 text-white shadow-lg shadow-primary/20"
                   onClick={() => handlePayment("standard", growthBilling)}
                   disabled={isProcessing}
                 >

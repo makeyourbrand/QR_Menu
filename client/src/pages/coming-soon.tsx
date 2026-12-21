@@ -9,14 +9,14 @@ export default function ComingSoonPage() {
   useScrollTop();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 via-white to-stone-50 flex items-center justify-center px-4 overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-muted via-background to-muted flex items-center justify-center px-4 overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1 }}
-          className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl"
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl"
         />
         <motion.div
           initial={{ opacity: 0 }}
@@ -41,7 +41,7 @@ export default function ComingSoonPage() {
               delay: i * 0.5,
               ease: "easeInOut",
             }}
-            className="absolute w-2 h-2 bg-[#2C5F2D]/20 rounded-full"
+            className="absolute w-2 h-2 bg-primary/20 rounded-full"
             style={{
               left: `${15 + i * 15}%`,
               top: `${60 + (i % 3) * 10}%`,
@@ -82,7 +82,7 @@ export default function ComingSoonPage() {
               className="absolute inset-0"
             >
               <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-400 rounded-full" />
-              <div className="absolute top-1/2 -right-4 -translate-y-1/2 w-2 h-2 bg-[#2C5F2D] rounded-full" />
+              <div className="absolute top-1/2 -right-4 -translate-y-1/2 w-2 h-2 bg-primary rounded-full" />
               <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-2.5 h-2.5 bg-rose-400 rounded-full" />
               <div className="absolute top-1/2 -left-4 -translate-y-1/2 w-2 h-2 bg-blue-400 rounded-full" />
             </motion.div>
@@ -91,7 +91,7 @@ export default function ComingSoonPage() {
             <motion.div
               animate={{ y: [-5, 5, -5] }}
               transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-              className="w-32 h-32 bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] rounded-3xl flex items-center justify-center shadow-2xl shadow-[#2C5F2D]/30"
+              className="w-32 h-32 bg-gradient-to-br from-primary to-primary rounded-3xl flex items-center justify-center shadow-2xl shadow-primary/30"
             >
               <Rocket className="w-16 h-16 text-white" />
             </motion.div>
@@ -113,17 +113,17 @@ export default function ComingSoonPage() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.3 }}
         >
-          <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-medium mb-6">
+          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
             Coming Soon
           </span>
-          <h1 className="text-4xl md:text-5xl font-heading font-bold text-stone-900 mb-4">
+          <h1 className="text-4xl md:text-5xl font-heading font-bold text-foreground mb-4">
             Something Amazing is
             <br />
-            <span className="bg-gradient-to-r from-[#2C5F2D] via-[#3d7a3e] to-[#2C5F2D] bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-primary via-primary to-primary bg-clip-text text-transparent">
               On Its Way
             </span>
           </h1>
-          <p className="text-stone-500 text-lg mb-8 max-w-md mx-auto">
+          <p className="text-muted-foreground text-lg mb-8 max-w-md mx-auto">
             We're working hard to bring you something special. Stay tuned for
             updates!
           </p>
@@ -139,7 +139,7 @@ export default function ComingSoonPage() {
           <Link href="/">
             <Button
               size="lg"
-              className="h-14 px-8 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 group"
+              className="h-14 px-8 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 group"
             >
               <Home className="mr-2 h-5 w-5 group-hover:scale-110 transition-transform" />
               Back to Home
@@ -149,7 +149,7 @@ export default function ComingSoonPage() {
             variant="outline"
             size="lg"
             onClick={() => window.history.back()}
-            className="h-14 px-8 rounded-xl border-stone-200 hover:bg-stone-50 transition-all duration-300 group"
+            className="h-14 px-8 rounded-xl border-border hover:bg-muted transition-all duration-300 group"
           >
             <ArrowLeft className="mr-2 h-5 w-5 group-hover:-translate-x-1 transition-transform" />
             Go Back
@@ -161,9 +161,9 @@ export default function ComingSoonPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.7 }}
-          className="mt-16 pt-8 border-t border-stone-200"
+          className="mt-16 pt-8 border-t border-border"
         >
-          <p className="text-stone-400 text-sm flex items-center justify-center gap-2">
+          <p className="text-muted-foreground/80 text-sm flex items-center justify-center gap-2">
             <Bell className="w-4 h-4" />
             We'll notify you when this page is ready
           </p>

@@ -37,7 +37,7 @@ export default function DashboardSignInPage() {
       description="Connect your local restaurant data to the cloud."
     >
       <div className="max-w-2xl mx-auto mt-8">
-        <Card className="border-2 border-dashed border-stone-200 dark:border-stone-800 bg-white/50 dark:bg-stone-900/30 backdrop-blur-sm shadow-xl">
+        <Card className="border-2 border-dashed border-border dark:border-stone-800 bg-white/50 dark:bg-stone-900/30 backdrop-blur-sm shadow-xl">
           <CardHeader className="text-center pb-2">
             <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
               <CloudLightning className="h-8 w-8 text-primary" />
@@ -53,7 +53,7 @@ export default function DashboardSignInPage() {
                 <>
                   <Wifi className="h-5 w-5 text-green-600 mt-0.5 shrink-0" />
                   <div>
-                    <h4 className="text-sm font-semibold text-stone-800 dark:text-stone-200">Internet Connection Detected</h4>
+                    <h4 className="text-sm font-semibold text-foreground dark:text-stone-200">Internet Connection Detected</h4>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       You are online and ready to connect. Clicking sign-in will launch your system browser.
                     </p>
@@ -73,14 +73,14 @@ export default function DashboardSignInPage() {
             </div>
 
             <div className="space-y-4">
-              <p className="text-sm text-stone-600 dark:text-stone-400 text-center">
+              <p className="text-sm text-muted-foreground dark:text-stone-400 text-center">
                 When you connect, all categories, products, and orders created in offline mode will automatically be uploaded and merged into your cloud account.
               </p>
 
               <Button
                 onClick={handleSignInViaBrowser}
                 disabled={!isOnline}
-                className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2 transition-all duration-300"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2 transition-all duration-300"
               >
                 <span>Sign In via Browser</span>
                 <ArrowRight className="h-4 w-4" />

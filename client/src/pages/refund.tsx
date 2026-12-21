@@ -8,7 +8,7 @@ export default function RefundPage() {
   useScrollTop();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background font-sans text-foreground flex flex-col">
       <Navbar />
 
       <main className="flex-1 pt-32 pb-24">
@@ -19,14 +19,14 @@ export default function RefundPage() {
             transition={{ duration: 0.6 }}
           >
             <div className="flex items-center gap-3 mb-6">
-              <div className="h-12 w-12 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
-                <RotateCcw className="h-6 w-6 text-[#2C5F2D]" />
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <RotateCcw className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-heading font-bold text-stone-900">
+                <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
                   Cancellation &amp; Refund Policy
                 </h1>
-                <p className="text-stone-500 text-sm">
+                <p className="text-muted-foreground text-sm">
                   Last updated: March 2026
                 </p>
               </div>
@@ -36,20 +36,20 @@ export default function RefundPage() {
               <div className="space-y-8">
                 {/* I. Overview */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     I. Overview
                   </h2>
-                  <p className="text-stone-600 leading-relaxed">
-                    This Cancellation and Refund Policy ("Policy") outlines the terms regarding cancellations, refunds, and subscription management on the Make a Brand platform ("Platform"). By subscribing to any of our plans, you agree to the terms described below. This Policy should be read in conjunction with our <a href="/terms" className="text-[#2C5F2D] hover:underline font-medium">Terms & Conditions</a>.
+                  <p className="text-muted-foreground leading-relaxed">
+                    This Cancellation and Refund Policy ("Policy") outlines the terms regarding cancellations, refunds, and subscription management on the Make a Brand platform ("Platform"). By subscribing to any of our plans, you agree to the terms described below. This Policy should be read in conjunction with our <a href="/terms" className="text-primary hover:underline font-medium">Terms & Conditions</a>.
                   </p>
                 </section>
 
                 {/* II. Free Trial */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     II. Free Trial Period
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>All new users are eligible for a <strong>complimentary one-month (30-day) free trial</strong> upon registration, with full access to Starter plan features.</li>
                     <li>No payment information is required to start the free trial.</li>
                     <li>The free trial is designed to give you sufficient time to explore and evaluate all features of the Platform before committing to a paid subscription.</li>
@@ -60,10 +60,10 @@ export default function RefundPage() {
 
                 {/* III. Subscription Plans and Billing */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     III. Subscription Plans and Billing
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>Make a Brand offers the following subscription plans: <strong>Starter</strong>, <strong>Growth</strong>, and <strong>Scale</strong>.</li>
                     <li>Subscriptions are available on <strong>monthly</strong> or <strong>yearly</strong> billing cycles. Yearly plans receive a 20% discount.</li>
                     <li>All payments are processed securely through <strong>Razorpay</strong>. We accept credit cards, debit cards, and UPI payments.</li>
@@ -74,10 +74,10 @@ export default function RefundPage() {
 
                 {/* IV. Cancellation Policy */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     IV. Cancellation Policy
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>You may choose not to renew your subscription at any time. Since plans are not auto-renewed, simply not purchasing a renewal constitutes cancellation.</li>
                     <li>Upon cancellation (non-renewal), your digital menu and all associated features will remain <strong>fully active until the end of your current paid period</strong>.</li>
                     <li>After the paid period expires:
@@ -93,10 +93,10 @@ export default function RefundPage() {
 
                 {/* V. Refund Policy */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     V. Refund Policy
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>
                       <strong>General Policy:</strong> Since we provide a comprehensive one-month free trial with full access to all features, <strong>we do not offer refunds</strong> on paid subscriptions as a general policy. The free trial gives you adequate time to evaluate the Platform before making a financial commitment.
                     </li>
@@ -111,13 +111,13 @@ export default function RefundPage() {
 
                 {/* VI. Exceptions */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VI. Exceptions and Special Circumstances
                   </h2>
-                  <p className="text-stone-600 leading-relaxed mb-3">
+                  <p className="text-muted-foreground leading-relaxed mb-3">
                     We may, at our sole discretion, consider refund requests in the following exceptional circumstances:
                   </p>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>
                       <strong>Duplicate Payments:</strong> If you are charged more than once for the same billing period due to a payment processing error, we will refund the duplicate amount in full.
                     </li>
@@ -128,17 +128,17 @@ export default function RefundPage() {
                       <strong>Unauthorized Transactions:</strong> If you believe an unauthorized payment was made from your account, contact us immediately. We will investigate and process a refund if the claim is verified.
                     </li>
                   </ol>
-                  <p className="text-stone-600 leading-relaxed mt-3">
+                  <p className="text-muted-foreground leading-relaxed mt-3">
                     All exception-based refund requests are reviewed on a case-by-case basis and the decision of Make a Brand shall be final.
                   </p>
                 </section>
 
                 {/* VII. Refund Process */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VII. Refund Process
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>To request a refund under the exceptions listed above, email us at <strong>support@makeabrand.in</strong> with your registered email, payment details (transaction ID or Razorpay payment ID), and a description of the issue.</li>
                     <li>Refund requests must be submitted <strong>within 7 days</strong> of the disputed transaction.</li>
                     <li>We will acknowledge your request within <strong>48 hours</strong> and provide a resolution within <strong>7 business days</strong> of acknowledgment.</li>
@@ -149,10 +149,10 @@ export default function RefundPage() {
 
                 {/* VIII. Price Changes */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VIII. Price Changes
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>We reserve the right to modify subscription pricing at any time.</li>
                     <li>Any price changes will take effect at the start of the next billing cycle after <strong>30 days written notice</strong> via email.</li>
                     <li>If a price change occurs during your active subscription, your current plan will not be affected until renewal.</li>
@@ -162,16 +162,16 @@ export default function RefundPage() {
 
                 {/* IX. Contact */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     IX. Contact Us
                   </h2>
-                  <p className="text-stone-600 leading-relaxed">
+                  <p className="text-muted-foreground leading-relaxed">
                     For any questions, concerns, or requests regarding cancellations and refunds, please contact us:
                   </p>
-                  <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 mt-3">
-                    <p className="text-stone-700 font-medium">Make a Brand</p>
-                    <p className="text-stone-600 text-sm mt-1">Email: support@makeabrand.in</p>
-                    <p className="text-stone-600 text-sm">Response time: Within 48 hours on business days</p>
+                  <div className="p-4 bg-muted/50 rounded-xl border border-border mt-3">
+                    <p className="text-foreground/80 font-medium">Make a Brand</p>
+                    <p className="text-muted-foreground text-sm mt-1">Email: support@makeabrand.in</p>
+                    <p className="text-muted-foreground text-sm">Response time: Within 48 hours on business days</p>
                   </div>
                 </section>
               </div>

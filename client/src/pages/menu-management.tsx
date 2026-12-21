@@ -669,7 +669,7 @@ export default function MenuManagement() {
           <DialogTrigger asChild>
             <Button
               variant="outline"
-              className="w-full sm:w-auto border-dashed border-red-200 hover:border-red-300 text-red-600 hover:text-red-700 bg-red-50/20 hover:bg-red-50/55 transition-colors"
+              className="w-full sm:w-auto text-muted-foreground hover:text-destructive hover:bg-destructive/5"
             >
               <Trash2 className="mr-2 h-4 w-4" />
               <span>Trash Bin</span>
@@ -1067,7 +1067,7 @@ export default function MenuManagement() {
           className="w-full sm:w-auto gap-2"
           onClick={() => setIsExcelImportOpen(true)}
         >
-          <Upload className="h-4 w-4 text-green-600" />
+          <Upload className="h-4 w-4 text-primary" />
           Import Menu (Excel)
         </Button>
 
@@ -1085,45 +1085,45 @@ export default function MenuManagement() {
 
       {/* Stats */}
       <div className="grid grid-cols-3 gap-3 md:gap-6 mb-6">
-        <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-100">
+        <Card>
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-2 md:gap-4">
-              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-blue-100 flex items-center justify-center shrink-0">
-                <Package className="h-4 w-4 md:h-5 md:w-5 text-blue-600" />
+              <div className="hidden sm:flex h-8 w-8 md:h-10 md:w-10 rounded-lg border bg-background items-center justify-center shrink-0">
+                <Package className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               </div>
               <div>
-                <p className="text-xs text-blue-600">Items</p>
-                <p className="text-xl md:text-2xl font-bold text-blue-700">
+                <p className="text-xs font-medium text-muted-foreground">Items</p>
+                <p className="font-heading text-xl md:text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                   {products.length}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-purple-50 to-violet-50 border-purple-100">
+        <Card>
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-2 md:gap-4">
-              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-purple-100 flex items-center justify-center shrink-0">
-                <FolderOpen className="h-4 w-4 md:h-5 md:w-5 text-purple-600" />
+              <div className="hidden sm:flex h-8 w-8 md:h-10 md:w-10 rounded-lg border bg-background items-center justify-center shrink-0">
+                <FolderOpen className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               </div>
               <div>
-                <p className="text-xs text-purple-600">Categories</p>
-                <p className="text-xl md:text-2xl font-bold text-purple-700">
+                <p className="text-xs font-medium text-muted-foreground">Categories</p>
+                <p className="font-heading text-xl md:text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                   {categories.length}/{MAX_CATEGORIES}
                 </p>
               </div>
             </div>
           </CardContent>
         </Card>
-        <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-100">
+        <Card>
           <CardContent className="p-3 md:p-6">
             <div className="flex items-center gap-2 md:gap-4">
-              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-green-100 flex items-center justify-center shrink-0">
-                <Package className="h-4 w-4 md:h-5 md:w-5 text-green-600" />
+              <div className="hidden sm:flex h-8 w-8 md:h-10 md:w-10 rounded-lg border bg-background items-center justify-center shrink-0">
+                <Package className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               </div>
               <div>
-                <p className="text-xs text-green-600">Available</p>
-                <p className="text-xl md:text-2xl font-bold text-green-700">
+                <p className="text-xs font-medium text-muted-foreground">Available</p>
+                <p className="font-heading text-xl md:text-2xl font-semibold tracking-tight tabular-nums text-foreground">
                   {products.filter((p) => p.is_available).length}
                 </p>
               </div>
@@ -1205,7 +1205,7 @@ export default function MenuManagement() {
                         return (
                           <div
                             key={product.id}
-                            className="flex items-center justify-between p-3 md:p-4 rounded-xl border bg-card hover:shadow-md transition-all"
+                            className="flex items-center justify-between p-3 md:p-4 rounded-lg border border-border/70 bg-background/50 hover:border-border hover:bg-card transition-colors"
                           >
                             <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
                               {/* Veg/Non-Veg Indicator */}

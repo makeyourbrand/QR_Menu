@@ -5,7 +5,6 @@ import {
   Check,
   X,
   Clock,
-  Sparkles,
   ArrowRight,
   Crown,
   Zap,
@@ -44,89 +43,57 @@ export default function PricingPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-background font-sans text-foreground flex flex-col">
       <Navbar />
 
-      <main className="flex-1 pt-32 pb-24">
-        {/* Background elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-40 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl" />
-          <div className="absolute top-60 right-1/4 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl" />
-        </div>
-
-        <div className="container mx-auto px-4 relative">
+      <main className="flex-1 pt-28 md:pt-36 pb-20 md:pb-28">
+        <div className="mx-auto max-w-6xl px-5 md:px-8">
           {/* Header */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="text-center max-w-3xl mx-auto mb-20"
+            transition={{ duration: 0.5 }}
+            className="max-w-2xl mb-12 md:mb-16"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2C5F2D]/10 border border-[#2C5F2D]/20 text-[#2C5F2D] text-sm font-medium mb-6"
-            >
-              <Sparkles className="h-4 w-4" />
-              <span>Simple, transparent pricing</span>
-            </motion.div>
-
-            <h1 className="text-4xl md:text-6xl font-heading font-bold text-stone-900 mb-6 leading-tight">
-              Choose Your
-              <br />
-              <span className="bg-gradient-to-r from-[#2C5F2D] via-[#3d7a3e] to-[#2C5F2D] bg-clip-text text-transparent">
-                Perfect Plan
-              </span>
+            <p className="eyebrow">Pricing</p>
+            <h1 className="mt-4 text-[40px] leading-[1.05] md:text-6xl font-semibold tracking-[-0.03em]">
+              Simple plans for every kind of cafe.
             </h1>
-            <p className="text-xl text-stone-500">
+            <p className="mt-5 text-lg text-muted-foreground leading-relaxed">
               Start for free, upgrade as you grow. No hidden fees, cancel
               anytime.
             </p>
 
             {/* Billing Cycle Toggle */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="flex items-center justify-center mt-8"
-            >
-              <div className="flex items-center p-1.5 bg-stone-100 rounded-full">
-                <button
-                  onClick={() => setBillingCycle("monthly")}
-                  className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all ${
-                    billingCycle === "monthly"
-                      ? "bg-white text-stone-900 shadow-md"
-                      : "text-stone-500 hover:text-stone-700"
-                  }`}
-                >
-                  Monthly
-                </button>
-                <button
-                  onClick={() => setBillingCycle("yearly")}
-                  className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all flex items-center gap-2 ${
-                    billingCycle === "yearly"
-                      ? "bg-[#2C5F2D] text-white shadow-md"
-                      : "text-stone-500 hover:text-stone-700"
-                  }`}
-                >
-                  Yearly
-                  <span
-                    className={`text-xs px-2 py-0.5 rounded-full ${
-                      billingCycle === "yearly"
-                        ? "bg-white/20 text-white"
-                        : "bg-green-100 text-green-700"
-                    }`}
-                  >
-                    Save 20%
-                  </span>
-                </button>
-              </div>
-            </motion.div>
+            <div className="mt-8 inline-flex items-center p-1 bg-secondary rounded-lg border">
+              <button
+                onClick={() => setBillingCycle("monthly")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  billingCycle === "monthly"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setBillingCycle("yearly")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2 ${
+                  billingCycle === "yearly"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Yearly
+                <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                  Save 20%
+                </span>
+              </button>
+            </div>
           </motion.div>
 
           {/* Pricing Cards */}
-          <div className="grid md:grid-cols-3 gap-6 lg:gap-8 max-w-6xl mx-auto mb-28">
+          <div className="grid md:grid-cols-3 gap-4 lg:gap-5 mb-20 md:mb-28">
             {/* Starter Plan */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -238,40 +205,31 @@ export default function PricingPage() {
 
           {/* Features Comparison Banner */}
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-            className="max-w-4xl mx-auto mb-28"
+            transition={{ duration: 0.5 }}
+            className="mb-20 md:mb-28"
           >
-            <div className="bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
-              <div className="absolute inset-0 opacity-10">
-                <div
-                  className="absolute top-0 left-0 w-full h-full"
-                  style={{
-                    backgroundImage: `radial-gradient(circle at 20% 50%, rgba(255,255,255,0.2) 0%, transparent 50%),
-                                   radial-gradient(circle at 80% 50%, rgba(255,255,255,0.2) 0%, transparent 50%)`,
-                  }}
-                />
-              </div>
-              <div className="relative">
-                <h3 className="text-2xl md:text-3xl font-heading font-bold text-white mb-4">
+            <div className="rounded-2xl bg-ink text-ink-foreground px-6 py-12 md:px-14 md:py-14 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+              <div className="max-w-xl">
+                <h3 className="text-2xl md:text-3xl font-semibold tracking-tight">
                   Not sure which plan is right for you?
                 </h3>
-                <p className="text-white/80 mb-8 max-w-xl mx-auto">
+                <p className="mt-3 text-ink-foreground/70 leading-relaxed">
                   Start with our free trial and upgrade anytime. All plans
                   include our core features.
                 </p>
-                <Link href="/auth?mode=register">
-                  <Button
-                    size="lg"
-                    className="h-14 px-10 text-lg bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl shadow-lg transition-all duration-300 hover:-translate-y-0.5 group"
-                  >
-                    Start Free Trial
-                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-                  </Button>
-                </Link>
               </div>
+              <Link href="/auth?mode=register">
+                <Button
+                  size="lg"
+                  className="h-12 px-6 text-base bg-ink-foreground text-ink border-ink-foreground hover:bg-ink-foreground/90 group shrink-0"
+                >
+                  Start Free Trial
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Button>
+              </Link>
             </div>
           </motion.div>
 
@@ -281,18 +239,16 @@ export default function PricingPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
-            className="max-w-3xl mx-auto"
+            className="grid lg:grid-cols-12 gap-10"
           >
-            <div className="text-center mb-12">
-              <span className="inline-block px-4 py-1.5 rounded-full bg-stone-100 text-stone-600 text-sm font-medium mb-4">
-                FAQ
-              </span>
-              <h2 className="text-3xl md:text-4xl font-heading font-bold text-stone-900">
+            <div className="lg:col-span-4">
+              <p className="eyebrow">FAQ</p>
+              <h2 className="mt-4 text-3xl md:text-4xl font-semibold tracking-tight">
                 Frequently Asked Questions
               </h2>
             </div>
 
-            <Accordion type="single" collapsible className="w-full space-y-4">
+            <Accordion type="single" collapsible className="lg:col-span-8 w-full border-t">
               <FAQItem
                 question="Can I change plans later?"
                 answer="Yes, you can upgrade or downgrade your plan at any time from your dashboard once the paid plans are available. Changes take effect immediately."
@@ -302,8 +258,8 @@ export default function PricingPage() {
                 answer="Yes! The Starter plan comes with the first month completely free. After that, it's just ₹199/month to keep your digital menu running."
               />
               <FAQItem
-                question="When will Growth and Scale plans be available?"
-                answer="We're working hard to bring you these features. Growth and Scale plans will be available soon with exciting new features like custom themes, table ordering, and analytics!"
+                question="When will the Scale plan be available?"
+                answer="The Growth plan, with table ordering, custom themes and analytics, is available today. The Scale plan for multi-outlet businesses is coming soon."
               />
               <FAQItem
                 question="Do I need to print new QR codes if I change plans?"
@@ -352,163 +308,100 @@ function PricingCard({
 }) {
   return (
     <div
-      className={`relative rounded-2xl p-6 md:p-8 flex flex-col h-full transition-all duration-300 hover:-translate-y-1 ${
+      className={`relative rounded-xl p-6 md:p-7 flex flex-col h-full border bg-card ${
         highlighted
-          ? "bg-gradient-to-br from-stone-900 via-stone-800 to-stone-900 text-white shadow-2xl shadow-stone-900/30 scale-[1.02] border border-stone-700"
-          : "bg-white text-stone-800 border border-stone-200 shadow-lg hover:shadow-xl"
+          ? "border-primary/40 ring-1 ring-primary/20 shadow-lg"
+          : "shadow-xs"
       }`}
     >
-      {/* Badge */}
-      {highlighted && !comingSoon && (
-        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-          <div className="bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wide shadow-lg shadow-[#2C5F2D]/30 flex items-center gap-1.5">
-            <Star className="h-3 w-3 fill-white" />
-            Most Popular
-          </div>
-        </div>
-      )}
-      {comingSoon && (
-        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-          <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-wide shadow-lg shadow-amber-500/30 flex items-center gap-1.5">
-            <Clock className="h-3 w-3" />
-            Coming Soon
-          </div>
-        </div>
-      )}
-
       {/* Header */}
-      <div className="mb-6 md:mb-8">
-        <div className="flex items-center gap-2 mb-4">
-          <div
-            className={`h-10 w-10 rounded-xl flex items-center justify-center ${
-              highlighted ? "bg-white/10" : "bg-[#2C5F2D]/10"
-            }`}
-          >
-            <span className={highlighted ? "text-white" : "text-[#2C5F2D]"}>
+      <div className="mb-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="h-8 w-8 rounded-md border bg-background flex items-center justify-center text-primary [&_svg]:h-4 [&_svg]:w-4">
               {icon}
             </span>
+            <h3 className="text-lg font-semibold">{title}</h3>
           </div>
-          <h3 className="text-xl font-bold font-heading">{title}</h3>
+          {highlighted && !comingSoon && (
+            <span className="text-[11px] font-medium rounded-full bg-primary/10 text-primary px-2 py-0.5">
+              Most Popular
+            </span>
+          )}
+          {comingSoon && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium rounded-full border px-2 py-0.5 text-muted-foreground">
+              <Clock className="h-3 w-3" />
+              Coming Soon
+            </span>
+          )}
         </div>
 
-        <div className="flex flex-col items-start gap-1 mb-3">
-          <div className="flex items-baseline gap-2">
-            {originalPrice && (
-              <span
-                className={`text-lg line-through ${
-                  highlighted ? "text-stone-500" : "text-stone-400"
-                }`}
-              >
-                {originalPrice}
-              </span>
-            )}
-            <span className="text-4xl md:text-5xl font-bold tracking-tight">
-              {price}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span
-              className={`text-sm ${
-                highlighted ? "text-stone-400" : "text-stone-500"
-              }`}
-            >
-              {period}
-            </span>
-            {billingCycle === "yearly" && (
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full ${
-                  highlighted
-                    ? "bg-green-500/20 text-green-300"
-                    : "bg-green-100 text-green-700"
-                }`}
-              >
-                Save 20%
-              </span>
-            )}
-          </div>
-        </div>
-        <p
-          className={`text-sm leading-relaxed ${
-            highlighted ? "text-stone-300" : "text-stone-500"
-          }`}
-        >
+        <p className="mt-4 text-sm text-muted-foreground leading-relaxed min-h-[40px]">
           {description}
         </p>
-      </div>
 
-      {/* Features */}
-      <div className="flex-1 space-y-4 mb-8">
-        {features.map((feature, idx) => (
-          <div key={idx} className="flex items-start gap-3">
-            <div
-              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                highlighted ? "bg-[#2C5F2D]" : "bg-[#2C5F2D]/10"
-              }`}
-            >
-              <Check
-                className={`h-3 w-3 ${
-                  highlighted ? "text-white" : "text-[#2C5F2D]"
-                }`}
-              />
-            </div>
-            <span className="text-sm">{feature}</span>
-          </div>
-        ))}
-        {missingFeatures.map((feature, idx) => (
-          <div key={idx} className="flex items-start gap-3 opacity-40">
-            <div
-              className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                highlighted ? "bg-white/10" : "bg-stone-100"
-              }`}
-            >
-              <X className="h-3 w-3" />
-            </div>
-            <span className="text-sm">{feature}</span>
-          </div>
-        ))}
+        <div className="mt-6 flex items-baseline gap-2 flex-wrap">
+          {originalPrice && (
+            <span className="text-base line-through text-muted-foreground/70">
+              {originalPrice}
+            </span>
+          )}
+          <span className="font-heading text-4xl md:text-[44px] font-semibold tracking-tight">
+            {price}
+          </span>
+          <span className="text-sm text-muted-foreground">{period}</span>
+        </div>
+        {billingCycle === "yearly" && !comingSoon && (
+          <span className="mt-2 inline-block text-[11px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+            Save 20%
+          </span>
+        )}
       </div>
 
       {/* CTA Button */}
       {comingSoon ? (
-        <Button
-          disabled
-          className={`w-full h-14 text-base font-bold rounded-xl transition-all duration-300 ${
-            highlighted
-              ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-              : "bg-amber-50 text-amber-600 border border-amber-200"
-          } cursor-not-allowed`}
-        >
-          <Clock className="mr-2 h-4 w-4" />
+        <Button disabled variant="outline" className="w-full h-11 cursor-not-allowed">
+          <Clock className="h-4 w-4" />
           {buttonText}
         </Button>
       ) : (
         <Link href="/auth?mode=register">
           <Button
-            className={`w-full h-14 text-base font-bold rounded-xl transition-all duration-300 group ${
-              highlighted
-                ? "bg-white text-stone-900 hover:bg-stone-100 shadow-lg"
-                : "bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white shadow-lg shadow-[#2C5F2D]/20"
-            }`}
+            variant={highlighted ? "default" : "outline"}
+            className="w-full h-11 group"
           >
             {buttonText}
-            <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Button>
         </Link>
       )}
+
+      {/* Features */}
+      <div className="mt-7 pt-6 border-t flex-1 space-y-3">
+        {features.map((feature, idx) => (
+          <div key={idx} className="flex items-start gap-2.5 text-[15px]">
+            <Check className="h-4 w-4 mt-0.5 text-primary shrink-0" />
+            <span>{feature}</span>
+          </div>
+        ))}
+        {missingFeatures.map((feature, idx) => (
+          <div key={idx} className="flex items-start gap-2.5 text-[15px] text-muted-foreground/70">
+            <X className="h-4 w-4 mt-0.5 shrink-0" />
+            <span>{feature}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 function FAQItem({ question, answer }: { question: string; answer: string }) {
   return (
-    <AccordionItem
-      value={question}
-      className="border border-stone-200 bg-white rounded-xl px-6 shadow-sm hover:shadow-md transition-shadow"
-    >
-      <AccordionTrigger className="text-lg font-semibold text-stone-900 hover:text-[#2C5F2D] text-left py-5">
+    <AccordionItem value={question} className="border-b">
+      <AccordionTrigger className="py-5 text-left text-base md:text-[17px] font-medium hover:no-underline hover:text-primary">
         {question}
       </AccordionTrigger>
-      <AccordionContent className="text-stone-600 leading-relaxed text-base pb-5">
+      <AccordionContent className="pb-5 pr-8 text-[15px] text-muted-foreground leading-relaxed">
         {answer}
       </AccordionContent>
     </AccordionItem>

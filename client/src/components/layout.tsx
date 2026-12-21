@@ -27,7 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { assets } from "@/assets/assets";
+import { BrandLogo } from "@/components/brand";
 import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
@@ -76,13 +76,14 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="h-9 w-9 rounded-xl hover:bg-secondary/80 text-muted-foreground hover:text-foreground transition-all duration-200"
+      className="h-9 w-9 rounded-md text-muted-foreground hover:text-foreground"
       title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
     >
       {theme === "dark" ? (
-        <Sun className="h-4.5 w-4.5 text-amber-500 animate-in spin-in-12 duration-300" />
+        <Sun className="h-4 w-4" />
       ) : (
-        <Moon className="h-4.5 w-4.5 text-stone-500 dark:text-stone-400 animate-in spin-in-12 duration-300" />
+        <Moon className="h-4 w-4" />
       )}
     </Button>
   );
@@ -161,71 +162,92 @@ export function Sidebar() {
 
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
-      <div className="py-6 px-4 border-b flex items-center justify-center">
-        <img
-          src={assets.logo}
-          alt="Logo"
-          className="h-16 md:h-20 lg:h-28 w-auto"
-        />
+      <div className="h-16 px-5 flex items-center border-b border-sidebar-border">
+        <Link href="/dashboard">
+          <span onClick={onNavigate} className="cursor-pointer text-foreground">
+            <BrandLogo markClassName="h-7 w-7" />
+          </span>
+        </Link>
       </div>
 
-      <nav className="flex-1 p-3 md:p-4 space-y-1 md:space-y-2 overflow-y-auto">
-        {navItems.filter((item: any) => !item.hidden).map((item) => (
-          <Link key={item.href} href={item.locked ? "/dashboard/subscription" : item.href}>
-            <div
-              onClick={onNavigate}
-              className={`flex items-center gap-3 px-3 py-2.5 md:py-2 text-sm font-medium rounded-lg cursor-pointer transition-all duration-200 ${
-                item.locked
-                  ? "text-amber-700 bg-amber-50/50 hover:bg-amber-100/50"
-                  : isActiveRoute(item.href)
-                  ? "bg-primary/10 text-primary border-l-4 border-primary"
-                  : "hover:bg-secondary hover:translate-x-1"
-              }`}
-            >
-              {item.locked ? (
-                <Lock className="h-5 w-5 md:h-4 md:w-4 text-amber-600" />
-              ) : (
-                <item.icon className="h-5 w-5 md:h-4 md:w-4" />
-              )}
-              {item.label}
-              
-              {item.showAlert && !item.locked && (
-                <AlertCircle className="h-3 w-3 text-amber-500 ml-auto" />
-              )}
-            </div>
-          </Link>
-        ))}
+      {restaurant?.name && (
+        <div className="px-5 pt-5 pb-1">
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+            Restaurant
+          </p>
+          <p className="mt-1 text-sm font-semibold text-foreground truncate">
+            {restaurant.name}
+          </p>
+        </div>
+      )}
+
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        {navItems.filter((item: any) => !item.hidden).map((item) => {
+          const active = isActiveRoute(item.href) && !item.locked;
+          return (
+            <Link key={item.href} href={item.locked ? "/dashboard/subscription" : item.href}>
+              <div
+                onClick={onNavigate}
+                className={`group flex items-center gap-3 h-10 lg:h-9 px-3 text-sm rounded-md cursor-pointer transition-colors duration-150 ${
+                  active
+                    ? "bg-card text-foreground font-medium shadow-xs ring-1 ring-sidebar-border"
+                    : item.locked
+                    ? "text-muted-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground"
+                }`}
+              >
+                <item.icon
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                  }`}
+                />
+                <span className="truncate">{item.label}</span>
+
+                {item.locked && (
+                  <Lock className="h-3.5 w-3.5 ml-auto text-muted-foreground/70" aria-label="Locked" />
+                )}
+                {item.showAlert && !item.locked && (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-warning" aria-label="Needs attention" />
+                )}
+              </div>
+            </Link>
+          );
+        })}
       </nav>
 
       {/* Subscription Status Card */}
       {!isAdmin && (
-        <div className="p-3 md:p-4 border-t">
+        <div className="px-3 pb-3">
           <Link href="/dashboard/subscription">
             <div
               onClick={onNavigate}
-              className={`p-3 rounded-xl cursor-pointer transition-all duration-300 hover:scale-[1.02] ${
+              className={`p-3.5 rounded-lg border cursor-pointer transition-colors ${
                 isActive
-                  ? isStandardOrHigher
-                    ? "bg-gradient-to-r from-purple-50 to-purple-100 border border-purple-200 shadow-sm"
-                    : "bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 shadow-sm"
-                  : "bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 shadow-sm"
+                  ? "bg-card border-sidebar-border hover:border-primary/30"
+                  : "bg-warning/[0.07] border-warning/25 hover:border-warning/40"
               }`}
             >
               {isActive ? (
                 <>
-                  <p className={`text-xs font-medium ${isStandardOrHigher ? "text-purple-600" : "text-green-600"}`}>
-                    {isStandardOrHigher ? "Growth Plan" : "Starter Plan"}
-                  </p>
-                  <p className={`text-xl md:text-lg font-bold ${isStandardOrHigher ? "text-purple-700" : "text-green-700"}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {isStandardOrHigher ? "Growth plan" : "Starter plan"}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-foreground">
                     {daysRemaining} days left
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-amber-600 font-medium">
-                    {restaurant?.plan_type ? "Plan Expired" : "No Active Plan"}
-                  </p>
-                  <p className="text-sm font-medium text-amber-700">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="h-3.5 w-3.5 text-warning" />
+                    <p className="text-xs font-medium text-warning">
+                      {restaurant?.plan_type ? "Plan Expired" : "No Active Plan"}
+                    </p>
+                  </div>
+                  <p className="mt-1 text-sm font-semibold text-foreground">
                     Subscribe now →
                   </p>
                 </>
@@ -235,15 +257,10 @@ export function Sidebar() {
         </div>
       )}
 
-      <div className="p-3 md:p-4 border-t flex items-center justify-between gap-2 text-muted-foreground">
-        <span className="text-xs font-semibold uppercase tracking-wider">Theme Mode</span>
-        <ThemeToggle />
-      </div>
-
-      <div className="p-3 md:p-4 border-t">
+      <div className="px-3 py-3 border-t border-sidebar-border flex items-center gap-1">
         <Button
           variant="ghost"
-          className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+          className="flex-1 justify-start gap-2 h-9 px-3 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           onClick={() => {
             onNavigate?.();
             handleSignOut();
@@ -252,6 +269,7 @@ export function Sidebar() {
           <LogOut className="h-4 w-4" />
           Sign Out
         </Button>
+        <ThemeToggle />
       </div>
     </>
   );
@@ -259,18 +277,22 @@ export function Sidebar() {
   return (
     <>
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-b h-16 flex items-center justify-between px-4">
-        <img src={assets.logo} alt="Logo" className="h-10 w-auto" />
-        <div className="flex items-center gap-2">
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-background/85 backdrop-blur-md border-b h-14 flex items-center justify-between px-4">
+        <Link href="/dashboard">
+          <span className="cursor-pointer text-foreground">
+            <BrandLogo markClassName="h-7 w-7" />
+          </span>
+        </Link>
+        <div className="flex items-center gap-1.5">
           <OfflineStatusPill />
           <ThemeToggle />
           <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-10 w-10">
-                <MenuIcon className="h-6 w-6" />
+              <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Open navigation">
+                <MenuIcon className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0">
+            <SheetContent side="left" className="w-72 p-0 bg-sidebar">
               <div className="h-full flex flex-col">
                 <SidebarContent onNavigate={() => setIsMobileOpen(false)} />
               </div>
@@ -280,7 +302,7 @@ export function Sidebar() {
       </div>
 
       {/* Desktop Sidebar */}
-      <div className="hidden lg:flex h-screen w-64 xl:w-72 border-r bg-card/50 backdrop-blur-sm flex-col fixed left-0 top-0 shadow-xl">
+      <div className="hidden lg:flex h-screen w-64 border-r border-sidebar-border bg-sidebar flex-col fixed left-0 top-0 z-30">
         <SidebarContent />
       </div>
     </>
@@ -307,17 +329,24 @@ export function Navbar() {
     { href: "/demo", label: "Demo" },
   ];
 
+  const linkClass = (href: string) =>
+    `px-3 py-2 text-sm rounded-md transition-colors duration-150 cursor-pointer ${
+      location === href
+        ? "text-foreground font-medium"
+        : "text-muted-foreground hover:text-foreground"
+    }`;
+
   return (
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-        isScrolled
-          ? "bg-white/95 backdrop-blur-md shadow-lg shadow-stone-900/5 h-16"
-          : "bg-transparent h-20"
+      className={`fixed top-0 w-full z-50 h-16 transition-[background-color,border-color] duration-200 border-b ${
+        isScrolled || isMobileMenuOpen
+          ? "bg-background/85 backdrop-blur-md border-border"
+          : "bg-background/0 border-transparent"
       }`}
     >
-      <div className="container mx-auto px-4 h-full flex items-center justify-between">
+      <div className="mx-auto max-w-6xl px-5 md:px-8 h-full flex items-center justify-between gap-4">
         {/* Logo and Back Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           {location !== "/" && (
             <Button
               variant="ghost"
@@ -329,63 +358,43 @@ export function Navbar() {
                   setLocation("/");
                 }
               }}
-              className="h-9 w-9 rounded-xl hover:bg-stone-100 text-stone-600 hover:text-stone-900 transition-all duration-200"
+              className="h-9 w-9 -ml-2 text-muted-foreground hover:text-foreground"
               title="Go Back"
+              aria-label="Go back"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </Button>
           )}
           <Link href="/">
-            <div className="flex items-center cursor-pointer">
-              <img
-                src={assets.logo}
-                alt="Logo"
-                className={`transition-all duration-300 ${
-                  isScrolled ? "h-10 md:h-12" : "h-12 md:h-16"
-                }`}
-              />
-            </div>
+            <span className="flex items-center cursor-pointer text-foreground" aria-label="Make a Brand home">
+              <BrandLogo />
+            </span>
           </Link>
         </div>
 
-        {/* Desktop Navigation - Centered */}
-        <nav className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
-          <div
-            className={`flex items-center gap-1 p-1.5 rounded-full transition-all duration-300 ${
-              isScrolled
-                ? "bg-stone-100"
-                : "bg-white/80 backdrop-blur-sm shadow-lg shadow-stone-900/5"
-            }`}
-          >
-            {navLinks.map((link) =>
-              link.isRoute ? (
-                <Link key={link.href} href={link.href}>
-                  <span className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-[#2C5F2D] hover:bg-white rounded-full cursor-pointer transition-all duration-200">
-                    {link.label}
-                  </span>
-                </Link>
-              ) : (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="px-4 py-2 text-sm font-medium text-stone-600 hover:text-[#2C5F2D] hover:bg-white rounded-full transition-all duration-200"
-                >
-                  {link.label}
-                </a>
-              )
-            )}
-          </div>
+        {/* Desktop Navigation */}
+        <nav className="hidden md:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          {navLinks.map((link) =>
+            link.isRoute ? (
+              <Link key={link.href} href={link.href}>
+                <span className={linkClass(link.href)}>{link.label}</span>
+              </Link>
+            ) : (
+              <a key={link.href} href={link.href} className={linkClass(link.href)}>
+                {link.label}
+              </a>
+            )
+          )}
         </nav>
 
         {/* CTA Buttons */}
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           {user ? (
             <Link href="/dashboard">
-              <Button
-                size="sm"
-                className="h-10 px-5 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-full shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
-              >
+              <Button size="sm" className="h-9 px-4 rounded-md text-sm">
                 Dashboard
               </Button>
             </Link>
@@ -395,17 +404,14 @@ export function Navbar() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="hidden sm:flex h-10 px-5 text-stone-600 hover:text-[#2C5F2D] hover:bg-[#2C5F2D]/5 rounded-full transition-all duration-200"
+                  className="hidden sm:inline-flex h-9 px-3 text-sm text-muted-foreground hover:text-foreground"
                 >
                   Sign In
                 </Button>
               </Link>
               <Link href="/auth?mode=register">
-                <Button
-                  size="sm"
-                  className="h-10 px-5 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-full shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
-                >
-                  Get Started
+                <Button size="sm" className="h-9 px-4 rounded-md text-sm">
+                  Start free
                 </Button>
               </Link>
             </>
@@ -417,26 +423,27 @@ export function Navbar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="md:hidden h-10 w-10 rounded-full hover:bg-stone-100"
+                className="md:hidden h-9 w-9 -mr-2"
+                aria-label="Open menu"
               >
                 <MenuIcon className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72 p-0">
+            <SheetContent side="right" className="w-[85vw] max-w-sm p-0 bg-background">
               <div className="flex flex-col h-full">
                 {/* Mobile Menu Header */}
-                <div className="p-6 border-b">
-                  <img src={assets.logo} alt="Logo" className="h-12 w-auto" />
+                <div className="h-16 px-5 flex items-center border-b">
+                  <BrandLogo />
                 </div>
 
                 {/* Mobile Menu Links */}
-                <nav className="flex-1 p-4 space-y-2">
+                <nav className="flex-1 p-3">
                   {navLinks.map((link) =>
                     link.isRoute ? (
                       <Link key={link.href} href={link.href}>
                         <div
                           onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center px-4 py-3 text-base font-medium text-stone-700 hover:text-[#2C5F2D] hover:bg-[#2C5F2D]/5 rounded-xl cursor-pointer transition-all duration-200"
+                          className="flex items-center h-12 px-3 text-base font-medium text-foreground hover:bg-accent rounded-md cursor-pointer transition-colors"
                         >
                           {link.label}
                         </div>
@@ -446,20 +453,24 @@ export function Navbar() {
                         key={link.href}
                         href={link.href}
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="flex items-center px-4 py-3 text-base font-medium text-stone-700 hover:text-[#2C5F2D] hover:bg-[#2C5F2D]/5 rounded-xl transition-all duration-200"
+                        className="flex items-center h-12 px-3 text-base font-medium text-foreground hover:bg-accent rounded-md transition-colors"
                       >
                         {link.label}
                       </a>
                     )
                   )}
+                  <div className="flex items-center justify-between h-12 px-3 mt-2 border-t pt-2 text-sm text-muted-foreground">
+                    <span>Appearance</span>
+                    <ThemeToggle />
+                  </div>
                 </nav>
 
                 {/* Mobile Menu Footer */}
-                <div className="p-4 border-t space-y-3">
+                <div className="p-4 border-t space-y-2.5">
                   {user ? (
                     <Link href="/dashboard">
                       <Button
-                        className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl"
+                        className="w-full h-12 text-base"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         Dashboard
@@ -467,21 +478,21 @@ export function Navbar() {
                     </Link>
                   ) : (
                     <>
+                      <Link href="/auth?mode=register">
+                        <Button
+                          className="w-full h-12 text-base"
+                          onClick={() => setIsMobileMenuOpen(false)}
+                        >
+                          Start free
+                        </Button>
+                      </Link>
                       <Link href="/auth">
                         <Button
                           variant="outline"
-                          className="w-full h-12 rounded-xl border-stone-200"
+                          className="w-full h-12 text-base mt-2.5"
                           onClick={() => setIsMobileMenuOpen(false)}
                         >
                           Sign In
-                        </Button>
-                      </Link>
-                      <Link href="/auth?mode=register">
-                        <Button
-                          className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl"
-                          onClick={() => setIsMobileMenuOpen(false)}
-                        >
-                          Get Started Free
                         </Button>
                       </Link>
                     </>
@@ -582,28 +593,28 @@ export function OfflineStatusPill() {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <button
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold shadow-md transition-all duration-300 hover:scale-105 cursor-pointer ${
-            offline
-              ? "bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60"
-              : "bg-green-100 text-green-800 border border-green-200 dark:bg-green-950/40 dark:text-green-300 dark:border-green-900/60"
+          className={`flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-full border text-xs font-medium transition-colors cursor-pointer bg-card hover:bg-accent ${
+            offline ? "border-warning/30 text-foreground" : "border-border text-muted-foreground"
           }`}
+          title={offline ? "Offline Mode" : "Cloud Synced"}
         >
           {offline ? (
             <>
-              <WifiOff className="h-3.5 w-3.5 animate-pulse" />
-              <span>Offline Mode</span>
+              <WifiOff className="h-3.5 w-3.5 text-warning" />
+              <span className="hidden sm:inline">Offline Mode</span>
               {queueCount > 0 && (
-                <span className="ml-1 bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 px-1.5 py-0.25 rounded-full text-[10px]">
+                <span className="ml-0.5 bg-warning/15 text-warning px-1.5 rounded-full text-[10px] font-semibold">
                   {queueCount} pending
                 </span>
               )}
             </>
           ) : (
             <>
-              <Wifi className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
-              <span>Cloud Synced</span>
+              <span className="h-1.5 w-1.5 rounded-full bg-success" />
+              <span className="hidden sm:inline">Cloud Synced</span>
+              <Wifi className="h-3.5 w-3.5 sm:hidden" />
               {queueCount > 0 && (
-                <span className="ml-1 bg-amber-200 text-amber-900 px-1.5 py-0.25 rounded-full text-[10px] animate-pulse">
+                <span className="ml-0.5 bg-warning/15 text-warning px-1.5 rounded-full text-[10px] font-semibold">
                   {queueCount} unsynced
                 </span>
               )}
@@ -612,10 +623,10 @@ export function OfflineStatusPill() {
         </button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-md w-full sm:rounded-2xl shadow-2xl">
+      <DialogContent className="max-w-md w-full sm:rounded-xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <Settings className="h-5 w-5 text-primary" />
+          <DialogTitle className="flex items-center gap-2 text-lg font-semibold">
+            <Settings className="h-4 w-4 text-primary" />
             Connection & Sync Settings
           </DialogTitle>
           <DialogDescription>
@@ -625,24 +636,24 @@ export function OfflineStatusPill() {
 
         <div className="py-4 space-y-5">
           {/* Status info */}
-          <div className="flex items-center justify-between p-4 rounded-xl border bg-muted/30">
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-muted/40">
             <div>
               <p className="text-sm font-medium text-muted-foreground">Current Status</p>
-              <h4 className={`text-lg font-bold ${offline ? "text-amber-500" : "text-green-600"}`}>
+              <h4 className={`text-base font-semibold ${offline ? "text-warning" : "text-success"}`}>
                 {offline ? "Offline Mode" : "Online Mode"}
               </h4>
             </div>
             {offline ? (
-              <WifiOff className="h-10 w-10 text-amber-500 bg-amber-100 dark:bg-amber-950/50 p-2 rounded-full" />
+              <WifiOff className="h-9 w-9 text-warning bg-warning/10 p-2 rounded-full" />
             ) : (
-              <Wifi className="h-10 w-10 text-green-600 bg-green-100 dark:bg-green-950/50 p-2 rounded-full" />
+              <Wifi className="h-9 w-9 text-success bg-success/10 p-2 rounded-full" />
             )}
           </div>
 
           {/* Simulate toggle */}
-          <div className="flex items-center justify-between p-4 rounded-xl border">
+          <div className="flex items-center justify-between p-4 rounded-lg border">
             <div className="space-y-0.5">
-              <Label className="text-sm font-bold">Simulate Offline Mode</Label>
+              <Label className="text-sm font-semibold">Simulate Offline Mode</Label>
               <p className="text-xs text-muted-foreground">
                 Force application to run offline for testing.
               </p>
@@ -651,15 +662,15 @@ export function OfflineStatusPill() {
           </div>
 
           {/* Sync status & actions */}
-          <div className="p-4 rounded-xl border space-y-3">
+          <div className="p-4 rounded-lg border space-y-3">
             <div className="flex justify-between items-center">
               <div>
-                <Label className="text-sm font-bold">Unsynced Local Actions</Label>
+                <Label className="text-sm font-semibold">Unsynced Local Actions</Label>
                 <p className="text-xs text-muted-foreground">
                   {queueCount} actions cached locally waiting for sync.
                 </p>
               </div>
-              <span className="text-lg font-bold font-mono px-2 py-0.5 rounded bg-secondary">
+              <span className="text-base font-semibold tabular-nums px-2 py-0.5 rounded-md bg-secondary">
                 {queueCount}
               </span>
             </div>
@@ -685,8 +696,8 @@ export function OfflineStatusPill() {
             )}
             
             {offline && queueCount > 0 && (
-              <p className="text-[10px] text-amber-600 text-center font-medium">
-                ⚠️ Connect online (disable simulation) to synchronize changes.
+              <p className="text-xs text-warning text-center font-medium">
+                Connect online (disable simulation) to synchronize changes.
               </p>
             )}
 
@@ -717,13 +728,13 @@ export function DashboardLayout({
   const [location, setLocation] = useLocation();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-secondary/30 via-background to-secondary/20">
+    <div className="min-h-screen bg-background">
       <Sidebar />
 
-      <main className="lg:ml-64 xl:ml-72 pt-20 lg:pt-0 min-h-screen">
-        <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-          <header className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-3">
+      <main className="lg:ml-64 pt-14 lg:pt-0 min-h-screen">
+        <div className="px-4 py-6 sm:px-6 md:px-8 lg:px-10 lg:py-10 max-w-6xl mx-auto">
+          <header className="mb-6 md:mb-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="flex items-start gap-2 min-w-0">
               {location !== "/dashboard" && (
                 <Button
                   variant="ghost"
@@ -735,24 +746,25 @@ export function DashboardLayout({
                       setLocation("/dashboard");
                     }
                   }}
-                  className="h-9 w-9 rounded-xl hover:bg-secondary/80 text-muted-foreground hover:text-foreground shrink-0"
+                  className="h-9 w-9 -ml-2 mt-0.5 text-muted-foreground hover:text-foreground shrink-0"
                   title="Go Back"
+                  aria-label="Go back"
                 >
-                  <ArrowLeft className="h-5 w-5" />
+                  <ArrowLeft className="h-4 w-4" />
                 </Button>
               )}
-              <div>
-                <h1 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
+              <div className="min-w-0">
+                <h1 className="text-2xl md:text-[28px] font-heading font-semibold tracking-tight text-foreground leading-tight">
                   {title}
                 </h1>
                 {description && (
-                  <p className="text-sm md:text-base text-muted-foreground mt-1">
+                  <p className="text-sm md:text-[15px] text-muted-foreground mt-1.5 max-w-2xl">
                     {description}
                   </p>
                 )}
               </div>
             </div>
-            <div className="flex items-center gap-2 self-start sm:self-center">
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
               <OfflineStatusPill />
             </div>
           </header>

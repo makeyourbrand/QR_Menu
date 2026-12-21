@@ -1,14 +1,14 @@
 import { Link } from "wouter";
-import { assets } from "@/assets/assets";
+import { BrandLogo } from "@/components/brand";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   const footerLinks = {
     product: [
-      { label: "Features", href: "/#features" },
+      { label: "Features", href: "/features", isRoute: true },
       { label: "Pricing", href: "/pricing", isRoute: true },
-      { label: "Demo", href: "/demo" },
+      { label: "Live demo", href: "/demo" },
     ],
     company: [
       { label: "About", href: "/about" },
@@ -22,120 +22,82 @@ export function Footer() {
     ],
   };
 
+  const linkClass =
+    "text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer";
+
+  const renderLinks = (
+    links: { label: string; href: string; isRoute?: boolean }[]
+  ) => (
+    <ul className="space-y-2.5">
+      {links.map((link) => (
+        <li key={link.href}>
+          {link.isRoute ? (
+            <Link href={link.href}>
+              <span className={linkClass}>{link.label}</span>
+            </Link>
+          ) : (
+            <a href={link.href} className={linkClass}>
+              {link.label}
+            </a>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
-    <footer className="bg-stone-900 text-white">
-      {/* Main Footer */}
-      <div className="container mx-auto px-4 py-12 md:py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
+    <footer className="border-t bg-background">
+      <div className="mx-auto max-w-6xl px-5 md:px-8 py-14 md:py-16">
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-8 gap-y-10">
           {/* Brand Column */}
-          <div className="col-span-2 md:col-span-1">
-            <img
-              src={assets.logo}
-              alt="Logo"
-              className="h-26 w-auto brightness-0 invert mb-4"
-            />
-            <p className="text-stone-400 text-sm leading-relaxed">
-              Create beautiful digital menus for your restaurant with QR codes.
+          <div className="col-span-2 md:col-span-6 max-w-sm">
+            <Link href="/">
+              <span className="cursor-pointer text-foreground">
+                <BrandLogo />
+              </span>
+            </Link>
+            <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
+              QR menus and table ordering for local cafes and restaurants.
+              Built in India for owners outside the big metros.
             </p>
           </div>
 
-          {/* Product Links */}
-          <div>
-            <h4 className="font-semibold text-white mb-4">Product</h4>
-            <ul className="space-y-3">
-              {footerLinks.product.map((link) =>
-                link.isRoute ? (
-                  <li key={link.href}>
-                    <Link href={link.href}>
-                      <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
-                        {link.label}
-                      </span>
-                    </Link>
-                  </li>
-                ) : (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className="text-stone-400 hover:text-white text-sm transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                )
-              )}
-            </ul>
+          <div className="md:col-span-2">
+            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-foreground mb-4">
+              Product
+            </h4>
+            {renderLinks(footerLinks.product)}
           </div>
 
-          {/* Company Links */}
-          <div>
-            <h4 className="font-semibold text-white mb-4">Company</h4>
-            <ul className="space-y-3">
-              {footerLinks.company.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="text-stone-400 hover:text-white text-sm transition-colors"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+          <div className="md:col-span-2">
+            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-foreground mb-4">
+              Company
+            </h4>
+            {renderLinks(footerLinks.company)}
           </div>
 
-          {/* Legal Links */}
-          <div>
-            <h4 className="font-semibold text-white mb-4">Legal</h4>
-            <ul className="space-y-3">
-              {footerLinks.legal.map((link) =>
-                link.isRoute ? (
-                  <li key={link.href}>
-                    <Link href={link.href}>
-                      <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
-                        {link.label}
-                      </span>
-                    </Link>
-                  </li>
-                ) : (
-                  <li key={link.href}>
-                    <a
-                      href={link.href}
-                      className="text-stone-400 hover:text-white text-sm transition-colors"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                )
-              )}
-            </ul>
+          <div className="col-span-2 md:col-span-2">
+            <h4 className="text-xs font-medium uppercase tracking-[0.14em] text-foreground mb-4">
+              Legal
+            </h4>
+            {renderLinks(footerLinks.legal)}
           </div>
         </div>
-      </div>
 
-      {/* Bottom Bar */}
-      <div className="border-t border-stone-800">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-stone-500 text-sm">
-              © {currentYear} QR Menu. All rights reserved.
-            </p>
-            <div className="flex items-center gap-6">
-              <Link href="/auth">
-                <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
-                  Sign In
-                </span>
-              </Link>
-              <Link href="/auth?mode=register">
-                <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
-                  Get Started
-                </span>
-              </Link>
-              <Link href="/dashboard">
-                <span className="text-stone-400 hover:text-white text-sm cursor-pointer transition-colors">
-                  Dashboard
-                </span>
-              </Link>
-            </div>
+        <div className="mt-14 pt-6 border-t flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-4">
+          <p className="text-xs text-muted-foreground">
+            © {currentYear} Make a Brand. All rights reserved.
+          </p>
+          <div className="flex items-center gap-5">
+            <Link href="/auth">
+              <span className={linkClass}>Sign In</span>
+            </Link>
+            <Link href="/auth?mode=register">
+              <span className={linkClass}>Get Started</span>
+            </Link>
+            <Link href="/dashboard">
+              <span className={linkClass}>Dashboard</span>
+            </Link>
           </div>
         </div>
       </div>

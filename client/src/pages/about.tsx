@@ -35,15 +35,15 @@ export default function AboutPage() {
   useScrollTop();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background font-sans text-foreground flex flex-col overflow-hidden">
       <Navbar />
 
       <main className="flex-1 pt-32 pb-24">
         {/* Background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-40 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl" />
+          <div className="absolute top-40 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
           <div className="absolute top-80 right-1/4 w-80 h-80 bg-amber-500/5 rounded-full blur-3xl" />
-          <div className="absolute bottom-40 left-1/3 w-72 h-72 bg-[#2C5F2D]/3 rounded-full blur-3xl" />
+          <div className="absolute bottom-40 left-1/3 w-72 h-72 bg-primary/3 rounded-full blur-3xl" />
         </div>
 
         <div className="container mx-auto px-4 relative">
@@ -58,20 +58,20 @@ export default function AboutPage() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2C5F2D]/10 border border-[#2C5F2D]/20 text-[#2C5F2D] text-sm font-medium mb-6"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6"
             >
               <Sparkles className="h-4 w-4" />
               <span>Our Story</span>
             </motion.div>
 
-            <h1 className="text-4xl md:text-6xl font-heading font-bold text-stone-900 mb-6 leading-tight">
+            <h1 className="text-4xl md:text-6xl font-heading font-bold text-foreground mb-6 leading-tight">
               Modernizing Dining,
               <br />
-              <span className="bg-gradient-to-r from-[#2C5F2D] via-[#3d7a3e] to-[#2C5F2D] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary via-primary to-primary bg-clip-text text-transparent">
                 One Menu at a Time
               </span>
             </h1>
-            <p className="text-lg md:text-xl text-stone-500 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               Makeabrand is a modern SaaS platform designed for cafés and
               restaurants to streamline their ordering process through QR menus,
               online billing, and real-time order management.
@@ -125,13 +125,13 @@ export default function AboutPage() {
             className="max-w-4xl mx-auto mb-24"
           >
             <div className="text-center mb-12">
-              <span className="inline-block px-4 py-1.5 rounded-full bg-[#2C5F2D]/10 text-[#2C5F2D] text-sm font-medium mb-4">
+              <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
                 Our Solution
               </span>
-              <h2 className="text-3xl md:text-4xl font-heading font-bold text-stone-900 mb-4">
+              <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground mb-4">
                 How Makeabrand Solves This
               </h2>
-              <p className="text-stone-500 max-w-2xl mx-auto text-lg">
+              <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
                 We enable a seamless, contactless ordering experience. Customers
                 can browse menus, place orders, and interact with the system
                 directly—reducing wait times and improving overall efficiency.
@@ -148,7 +148,7 @@ export default function AboutPage() {
                   title: "QR-Powered Menus",
                   description:
                     "One scan opens your full digital menu. No app downloads, no waiting, no complexity.",
-                  color: "bg-[#2C5F2D]",
+                  color: "bg-primary",
                 },
                 {
                   icon: Globe,
@@ -178,17 +178,17 @@ export default function AboutPage() {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.5, delay: i * 0.1 }}
-                  className="group relative bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                  className="group relative bg-card rounded-2xl p-6 border border-border shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
                 >
                   <div
                     className={`h-12 w-12 rounded-xl ${item.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
                   >
                     <item.icon className="h-6 w-6 text-white" />
                   </div>
-                  <h3 className="text-lg font-bold text-stone-900 mb-2">
+                  <h3 className="text-lg font-bold text-foreground mb-2">
                     {item.title}
                   </h3>
-                  <p className="text-stone-500 leading-relaxed">
+                  <p className="text-muted-foreground leading-relaxed">
                     {item.description}
                   </p>
                 </motion.div>
@@ -202,25 +202,25 @@ export default function AboutPage() {
             transition={{ duration: 0.6 }}
             className="max-w-4xl mx-auto mb-24"
           >
-            <div className="bg-gradient-to-br from-[#2C5F2D]/5 to-[#2C5F2D]/10 rounded-2xl border border-[#2C5F2D]/15 p-8 md:p-12">
+            <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-2xl border border-primary/15 p-8 md:p-12">
               <div className="flex items-center gap-3 mb-6">
-                <div className="h-10 w-10 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
-                  <Heart className="h-5 w-5 text-[#2C5F2D]" />
+                <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Heart className="h-5 w-5 text-primary" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
+                <h2 className="text-2xl md:text-3xl font-heading font-bold text-foreground">
                   What Sets Us Apart
                 </h2>
               </div>
-              <p className="text-stone-600 text-lg leading-relaxed">
+              <p className="text-muted-foreground text-lg leading-relaxed">
                 While many solutions in the market are overpriced and complex,
                 Makeabrand is built with a focus on{" "}
-                <span className="font-semibold text-[#2C5F2D]">
+                <span className="font-semibold text-primary">
                   simplicity and affordability
                 </span>
                 . We believe that every café and restaurant—regardless of
                 size—deserves access to modern tools that deliver the kind of
                 experience today's customers expect:{" "}
-                <span className="font-semibold text-stone-800">
+                <span className="font-semibold text-foreground">
                   fast, smooth, and intuitive
                 </span>
                 .
@@ -240,15 +240,15 @@ export default function AboutPage() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
-                className="bg-white rounded-2xl p-8 border border-stone-200 shadow-lg hover:shadow-xl transition-all duration-300"
+                className="bg-card rounded-2xl p-8 border border-border shadow-lg hover:shadow-xl transition-all duration-300"
               >
-                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] flex items-center justify-center mb-6">
+                <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary to-primary flex items-center justify-center mb-6">
                   <Target className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-stone-900 mb-3 font-heading">
+                <h3 className="text-xl font-bold text-foreground mb-3 font-heading">
                   Our Mission
                 </h3>
-                <p className="text-stone-500 leading-relaxed">
+                <p className="text-muted-foreground leading-relaxed">
                   To modernize cafés and restaurants by delivering the kind of
                   experience today's customers expect—fast, smooth, and
                   intuitive. We believe technology should empower businesses, not
@@ -261,15 +261,15 @@ export default function AboutPage() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6 }}
-                className="bg-white rounded-2xl p-8 border border-stone-200 shadow-lg hover:shadow-xl transition-all duration-300"
+                className="bg-card rounded-2xl p-8 border border-border shadow-lg hover:shadow-xl transition-all duration-300"
               >
                 <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center mb-6">
                   <Eye className="h-7 w-7 text-white" />
                 </div>
-                <h3 className="text-xl font-bold text-stone-900 mb-3 font-heading">
+                <h3 className="text-xl font-bold text-foreground mb-3 font-heading">
                   Our Vision
                 </h3>
-                <p className="text-stone-500 leading-relaxed">
+                <p className="text-muted-foreground leading-relaxed">
                   To evolve into a complete management ecosystem for hotels,
                   cafés, and restaurants—bringing together all essential
                   operations into one unified platform that makes running a
@@ -286,10 +286,10 @@ export default function AboutPage() {
             className="max-w-4xl mx-auto mb-24"
           >
             <div className="text-center mb-12">
-              <span className="inline-block px-4 py-1.5 rounded-full bg-stone-100 text-stone-600 text-sm font-medium mb-4">
+              <span className="inline-block px-4 py-1.5 rounded-full bg-muted text-muted-foreground text-sm font-medium mb-4">
                 Our Core Values
               </span>
-              <h2 className="text-3xl md:text-4xl font-heading font-bold text-stone-900">
+              <h2 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
                 What Drives Us Every Day
               </h2>
             </div>
@@ -301,7 +301,7 @@ export default function AboutPage() {
                   title: "Simplicity",
                   description:
                     "Every feature is designed to be intuitive. No manuals needed, no steep learning curves.",
-                  gradient: "from-[#2C5F2D] to-[#3d7a3e]",
+                  gradient: "from-primary to-primary",
                 },
                 {
                   icon: TrendingUp,
@@ -331,10 +331,10 @@ export default function AboutPage() {
                   >
                     <value.icon className="h-7 w-7 text-white" />
                   </div>
-                  <h3 className="text-lg font-bold text-stone-900 mb-2">
+                  <h3 className="text-lg font-bold text-foreground mb-2">
                     {value.title}
                   </h3>
-                  <p className="text-stone-500 text-sm leading-relaxed">
+                  <p className="text-muted-foreground text-sm leading-relaxed">
                     {value.description}
                   </p>
                 </motion.div>
@@ -348,7 +348,7 @@ export default function AboutPage() {
             transition={{ duration: 0.6 }}
             className="max-w-4xl mx-auto mb-16"
           >
-            <div className="bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
+            <div className="bg-gradient-to-br from-primary to-primary rounded-2xl p-8 md:p-12 text-center relative overflow-hidden">
               <div className="absolute inset-0 opacity-10">
                 <div
                   className="absolute top-0 left-0 w-full h-full"
@@ -369,7 +369,7 @@ export default function AboutPage() {
                 <Link href="/auth?mode=register">
                   <Button
                     size="lg"
-                    className="h-14 px-10 text-lg bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl shadow-lg transition-all duration-300 hover:-translate-y-0.5 group"
+                    className="h-14 px-10 text-lg bg-card text-primary hover:bg-muted rounded-xl shadow-lg transition-all duration-300 hover:-translate-y-0.5 group"
                   >
                     Start Your Free Trial
                     <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />

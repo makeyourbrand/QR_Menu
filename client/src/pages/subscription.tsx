@@ -303,13 +303,13 @@ export default function SubscriptionPage() {
                 <CardDescription>Your subscription status</CardDescription>
               </div>
               {isActive && isFreeTrial && (
-                <Badge className="bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] w-fit">
+                <Badge className="bg-gradient-to-r from-primary to-primary w-fit">
                   <Gift className="h-3 w-3 mr-1" />
                   Free Trial
                 </Badge>
               )}
               {isActive && !isFreeTrial && (
-                <Badge className="bg-green-500 hover:bg-green-600 w-fit">
+                <Badge className="bg-success/10 text-success border-success/20 w-fit">
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                   Active
                 </Badge>
@@ -327,17 +327,17 @@ export default function SubscriptionPage() {
               <div className="space-y-4">
                 <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border ${
                     isFreeTrial
-                      ? "bg-gradient-to-r from-[#2C5F2D]/5 to-[#2C5F2D]/10 border-[#2C5F2D]/20"
+                      ? "bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20"
                       : isGrowthPlan
-                      ? "bg-gradient-to-r from-purple-50 to-purple-100 border-purple-200"
-                      : "bg-gradient-to-r from-green-50 to-emerald-50 border-green-200"
+                      ? "bg-gradient-to-r from-primary/5 to-primary/10 border-primary/25"
+                      : "bg-gradient-to-r from-primary/5 to-primary/5 border-primary/25"
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-semibold text-lg">{currentPlanName}</h3>
                       {isFreeTrial && (
-                        <span className="text-xs px-2 py-0.5 bg-[#2C5F2D]/10 text-[#2C5F2D] rounded-full font-medium">
+                        <span className="text-xs px-2 py-0.5 bg-primary/10 text-primary rounded-full font-medium">
                           Free Trial
                         </span>
                       )}
@@ -349,7 +349,7 @@ export default function SubscriptionPage() {
                   <div className="text-left sm:text-right mt-3 sm:mt-0">
                     <p
                       className={`text-3xl md:text-4xl font-bold ${
-                        isFreeTrial ? "text-[#2C5F2D]" : isGrowthPlan ? "text-purple-600" : "text-green-600"
+                        isFreeTrial ? "text-primary" : isGrowthPlan ? "text-primary" : "text-primary"
                       }`}
                     >
                       {daysRemaining}
@@ -422,11 +422,11 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#2C5F2D]/30 overflow-hidden">
-          <div className="bg-gradient-to-r from-[#2C5F2D]/10 to-[#2C5F2D]/5 px-4 py-2 border-b border-[#2C5F2D]/20">
+        <Card className="border-primary/30 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/20">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#2C5F2D]" />
-              <span className="text-sm font-medium text-[#2C5F2D]">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
                 {isFreeTrial ? "Continue After Trial" : "Recommended"}
               </span>
             </div>
@@ -460,7 +460,7 @@ export default function SubscriptionPage() {
                   onClick={() => setBillingCycle("yearly")}
                   className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
                     billingCycle === "yearly"
-                      ? "bg-[#2C5F2D] text-white shadow-sm"
+                      ? "bg-primary text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -469,7 +469,7 @@ export default function SubscriptionPage() {
                     className={`text-xs px-1.5 py-0.5 rounded-full ${
                       billingCycle === "yearly"
                         ? "bg-white/20 text-white"
-                        : "bg-green-100 text-green-700"
+                        : "bg-primary/10 text-primary"
                     }`}
                   >
                     -20%
@@ -485,7 +485,7 @@ export default function SubscriptionPage() {
                       <span className="text-lg text-muted-foreground line-through">
                         ₹{STARTER_PLAN_MONTHLY_PRICE * 12}
                       </span>
-                      <span className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
+                      <span className="text-3xl md:text-4xl font-bold text-primary">
                         ₹{STARTER_PLAN_YEARLY_PRICE}
                       </span>
                     </div>
@@ -493,7 +493,7 @@ export default function SubscriptionPage() {
                       per year (₹{Math.round(STARTER_PLAN_YEARLY_PRICE / 12)}
                       /month)
                     </p>
-                    <p className="text-xs text-green-600 font-medium mt-1">
+                    <p className="text-xs text-primary font-medium mt-1">
                       Save ₹
                       {STARTER_PLAN_MONTHLY_PRICE * 12 - STARTER_PLAN_YEARLY_PRICE}{" "}
                       with yearly billing
@@ -501,7 +501,7 @@ export default function SubscriptionPage() {
                   </div>
                 ) : (
                   <div>
-                    <p className="text-3xl md:text-4xl font-bold text-[#2C5F2D]">
+                    <p className="text-3xl md:text-4xl font-bold text-primary">
                       ₹{STARTER_PLAN_MONTHLY_PRICE}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">/month</p>
@@ -523,7 +523,7 @@ export default function SubscriptionPage() {
                 "Edit anytime",
               ].map((feature, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-[#2C5F2D] shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
@@ -557,7 +557,7 @@ export default function SubscriptionPage() {
               </Button>
             ) : (
               <Button
-                className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white shadow-lg shadow-[#2C5F2D]/20"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white shadow-lg shadow-primary/20"
                 size="lg"
                 onClick={handlePayment}
                 disabled={isProcessing || updateSubscriptionMutation.isPending}
@@ -585,11 +585,11 @@ export default function SubscriptionPage() {
         </Card>
 
         {/* Growth Plan Card */}
-        <Card className="border-purple-300 overflow-hidden">
-          <div className="bg-gradient-to-r from-purple-500/10 to-purple-500/5 px-4 py-2 border-b border-purple-200">
+        <Card className="border-primary/35 overflow-hidden">
+          <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/25">
             <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-purple-600" />
-              <span className="text-sm font-medium text-purple-700">
+              <Sparkles className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
                 New! Order Management
               </span>
             </div>
@@ -606,7 +606,7 @@ export default function SubscriptionPage() {
                   </CardDescription>
                 </div>
                 {restaurant?.plan_type === 'standard' && (
-                  <Badge className="bg-purple-500 hover:bg-purple-600 w-fit">
+                  <Badge className="bg-success/10 text-success border-success/20 w-fit">
                     <CheckCircle2 className="h-3 w-3 mr-1" />
                     Active
                   </Badge>
@@ -629,7 +629,7 @@ export default function SubscriptionPage() {
                   onClick={() => setStandardBillingCycle("yearly")}
                   className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${
                     standardBillingCycle === "yearly"
-                      ? "bg-purple-600 text-white shadow-sm"
+                      ? "bg-primary text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -638,7 +638,7 @@ export default function SubscriptionPage() {
                     className={`text-xs px-1.5 py-0.5 rounded-full ${
                       standardBillingCycle === "yearly"
                         ? "bg-white/20 text-white"
-                        : "bg-purple-100 text-purple-700"
+                        : "bg-primary/10 text-primary"
                     }`}
                   >
                     -20%
@@ -654,20 +654,20 @@ export default function SubscriptionPage() {
                       <span className="text-lg text-muted-foreground line-through">
                         ₹{GROWTH_PLAN_MONTHLY_PRICE * 12}
                       </span>
-                      <span className="text-3xl md:text-4xl font-bold text-purple-600">
+                      <span className="text-3xl md:text-4xl font-bold text-primary">
                         ₹{GROWTH_PLAN_YEARLY_PRICE}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-1">
                       per year (₹{Math.round(GROWTH_PLAN_YEARLY_PRICE / 12)}/month)
                     </p>
-                    <p className="text-xs text-purple-600 font-medium mt-1">
+                    <p className="text-xs text-primary font-medium mt-1">
                       Save ₹{GROWTH_PLAN_MONTHLY_PRICE * 12 - GROWTH_PLAN_YEARLY_PRICE} with yearly billing
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <p className="text-3xl md:text-4xl font-bold text-purple-600">
+                    <p className="text-3xl md:text-4xl font-bold text-primary">
                       ₹{GROWTH_PLAN_MONTHLY_PRICE}
                     </p>
                     <p className="text-sm text-muted-foreground mt-1">/month</p>
@@ -689,7 +689,7 @@ export default function SubscriptionPage() {
                 "Sound alerts for orders",
               ].map((feature, i) => (
                 <li key={i} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-purple-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-primary shrink-0" />
                   <span>{feature}</span>
                 </li>
               ))}
@@ -712,7 +712,7 @@ export default function SubscriptionPage() {
               </Button>
             ) : (
               <Button
-                className="w-full h-12 bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-700 hover:to-purple-600 text-white shadow-lg shadow-purple-500/20"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary/90 text-white shadow-lg shadow-primary/20"
                 size="lg"
                 onClick={handleGrowthPayment}
                 disabled={isProcessing || updateSubscriptionMutation.isPending}

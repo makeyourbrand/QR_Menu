@@ -421,24 +421,24 @@ export default function AuthPage() {
     }, []);
 
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-stone-50 via-white to-stone-50 p-6">
+      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-muted via-background to-muted p-6">
         <Card className="max-w-md w-full border-0 shadow-2xl bg-white/80 backdrop-blur-md p-6 text-center space-y-6">
           <div className="mx-auto h-20 w-20 rounded-full bg-green-50 flex items-center justify-center border border-green-100 animate-bounce">
-            <Check className="h-10 w-10 text-[#2C5F2D]" />
+            <Check className="h-10 w-10 text-primary" />
           </div>
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-stone-800">Successfully Signed In!</h2>
-            <p className="text-sm text-stone-600">
+            <h2 className="text-2xl font-bold text-foreground">Successfully Signed In!</h2>
+            <p className="text-sm text-muted-foreground">
               Your account has been connected. You can now close this tab and return to the desktop application.
             </p>
           </div>
           <div className="space-y-3 pt-4 border-t">
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-muted-foreground">
               If the desktop app did not open automatically, please click below:
             </p>
             <Button
               onClick={handleOpenDesktop}
-              className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
+              className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
             >
               Open Desktop App
             </Button>
@@ -449,9 +449,9 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="min-h-screen w-full flex bg-gradient-to-br from-stone-50 via-white to-stone-50">
+    <div className="min-h-screen w-full flex bg-gradient-to-br from-muted via-background to-muted">
       {/* Left Side - Animated Showcase */}
-      <div className="hidden lg:flex w-1/2 relative overflow-hidden bg-gradient-to-br from-[#2C5F2D] via-[#234a24] to-[#1a3a1b]">
+      <div className="hidden lg:flex w-1/2 relative overflow-hidden bg-gradient-to-br from-primary via-primary/90 to-[#1a3a1b]">
         {/* Background Pattern */}
         <div className="absolute inset-0 opacity-10">
           <div
@@ -502,7 +502,7 @@ export default function AuthPage() {
                 setLocation("/");
               }
             }}
-            className="gap-2 text-stone-600 hover:text-stone-900 rounded-full"
+            className="gap-2 text-muted-foreground hover:text-foreground rounded-full"
           >
             <ArrowLeft className="h-4 w-4" />
             Back
@@ -527,12 +527,12 @@ export default function AuthPage() {
             transition={{ duration: 0.5 }}
           >
             {isElectron ? (
-              <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
+              <Card className="border-0 shadow-2xl  bg-white/80 backdrop-blur-sm">
                 <CardHeader className="space-y-2 pb-6">
-                  <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
+                  <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-foreground">
                     Sign In to Dashboard
                   </CardTitle>
-                  <CardDescription className="text-base text-stone-500">
+                  <CardDescription className="text-base text-muted-foreground">
                     Secure authentication is completed in your default browser.
                   </CardDescription>
                 </CardHeader>
@@ -542,7 +542,7 @@ export default function AuthPage() {
                       const websiteUrl = import.meta.env.VITE_WEBSITE_URL || "http://localhost:5000";
                       window.open(`${websiteUrl}/auth?source=desktop`, "_blank");
                     }}
-                    className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
+                    className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl font-medium shadow-md flex items-center justify-center gap-2"
                   >
                     <span>Sign In via Browser</span>
                     <ArrowRight className="h-4 w-4" />
@@ -550,13 +550,13 @@ export default function AuthPage() {
                 </CardContent>
               </Card>
             ) : (
-              <Card className="border-0 shadow-2xl shadow-stone-200/50 bg-white/80 backdrop-blur-sm">
+              <Card className="border-0 shadow-2xl  bg-white/80 backdrop-blur-sm">
               <CardHeader className="space-y-2 pb-6">
                 <div className="flex items-center gap-2 mb-2"></div>
-                <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-stone-900">
+                <CardTitle className="text-2xl md:text-3xl font-heading font-bold text-foreground">
                   {isRegister ? "Create your account" : "Welcome back"}
                 </CardTitle>
-                <CardDescription className="text-base text-stone-500">
+                <CardDescription className="text-base text-muted-foreground">
                   {isRegister
                     ? "Start your digital menu journey in minutes"
                     : "Sign in to manage your restaurant menu"}
@@ -576,20 +576,20 @@ export default function AuthPage() {
                     >
                       <CardContent className="grid gap-4">
                         <div className="text-center mb-2">
-                          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-[#2C5F2D]/10 mb-4">
-                            <Shield className="h-8 w-8 text-[#2C5F2D]" />
+                          <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary/10 mb-4">
+                            <Shield className="h-8 w-8 text-primary" />
                           </div>
-                          <p className="text-stone-600">
+                          <p className="text-muted-foreground">
                             We sent a 6-digit code to
                           </p>
-                          <p className="font-semibold text-stone-900">
+                          <p className="font-semibold text-foreground">
                             {otpEmail}
                           </p>
                         </div>
                         <div className="grid gap-2">
                           <Label
                             htmlFor="otpCode"
-                            className="text-stone-700 text-center"
+                            className="text-foreground/80 text-center"
                           >
                             Enter Verification Code
                           </Label>
@@ -606,14 +606,14 @@ export default function AuthPage() {
                             disabled={loading}
                             required
                             maxLength={6}
-                            className="h-14 text-center text-2xl tracking-[0.5em] font-mono bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                            className="h-14 text-center text-2xl tracking-[0.5em] font-mono bg-muted/50 border-border focus:border-primary focus:ring-primary/20"
                           />
                         </div>
                       </CardContent>
                       <CardFooter className="flex flex-col gap-4 pt-2">
                         <Button
                           type="submit"
-                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-all duration-300 hover:shadow-xl group"
                           disabled={loading || otpCode.length !== 6}
                         >
                           {loading ? "Verifying..." : "Verify & Create Account"}
@@ -626,7 +626,7 @@ export default function AuthPage() {
                           <button
                             type="button"
                             onClick={() => setShowOtpInput(false)}
-                            className="text-stone-500 hover:text-stone-700 flex items-center gap-1"
+                            className="text-muted-foreground hover:text-foreground flex items-center gap-1"
                           >
                             <ArrowLeft className="h-4 w-4" />
                             Back
@@ -635,7 +635,7 @@ export default function AuthPage() {
                             type="button"
                             onClick={handleResendOtp}
                             disabled={loading}
-                            className="text-[#2C5F2D] font-semibold hover:underline disabled:opacity-50"
+                            className="text-primary font-semibold hover:underline disabled:opacity-50"
                           >
                             Resend Code
                           </button>
@@ -653,7 +653,7 @@ export default function AuthPage() {
                     >
                       <CardContent className="grid gap-4">
                         <div className="grid gap-2">
-                          <Label htmlFor="ownerName" className="text-stone-700">
+                          <Label htmlFor="ownerName" className="text-foreground/80">
                             Your Name
                           </Label>
                           <Input
@@ -664,13 +664,13 @@ export default function AuthPage() {
                             onChange={(e) => setOwnerName(e.target.value)}
                             disabled={loading}
                             required
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                            className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20"
                           />
                         </div>
                         <div className="grid gap-2">
                           <Label
                             htmlFor="restaurantName"
-                            className="text-stone-700"
+                            className="text-foreground/80"
                           >
                             Restaurant Name
                           </Label>
@@ -682,13 +682,13 @@ export default function AuthPage() {
                             onChange={(e) => setRestaurantName(e.target.value)}
                             disabled={loading}
                             required
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                            className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20"
                           />
                         </div>
                         <div className="grid gap-2">
                           <Label
                             htmlFor="signupEmail"
-                            className="text-stone-700"
+                            className="text-foreground/80"
                           >
                             Email
                           </Label>
@@ -700,13 +700,13 @@ export default function AuthPage() {
                             onChange={(e) => setEmail(e.target.value)}
                             disabled={loading}
                             required
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                            className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20"
                           />
                         </div>
                         <div className="grid gap-2">
                           <Label
                             htmlFor="signupPassword"
-                            className="text-stone-700"
+                            className="text-foreground/80"
                           >
                             Password
                           </Label>
@@ -720,12 +720,12 @@ export default function AuthPage() {
                               disabled={loading}
                               required
                               minLength={6}
-                              className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                              className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 pr-12"
                             />
                             <button
                               type="button"
                               onClick={() => setShowPassword(!showPassword)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-stone-600 transition-colors cursor-pointer"
                             >
                               {showPassword ? (
                                 <EyeOff className="h-5 w-5" />
@@ -738,7 +738,7 @@ export default function AuthPage() {
                         <div className="grid gap-2">
                           <Label
                             htmlFor="confirmPassword"
-                            className="text-stone-700"
+                            className="text-foreground/80"
                           >
                             Confirm Password
                           </Label>
@@ -751,12 +751,12 @@ export default function AuthPage() {
                               onChange={(e) => setConfirmPassword(e.target.value)}
                               disabled={loading}
                               required
-                              className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                              className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 pr-12"
                             />
                             <button
                               type="button"
                               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-stone-600 transition-colors cursor-pointer"
                             >
                               {showConfirmPassword ? (
                                 <EyeOff className="h-5 w-5" />
@@ -770,7 +770,7 @@ export default function AuthPage() {
                       <CardFooter className="flex flex-col gap-4 pt-2">
                         <Button
                           type="submit"
-                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                          className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-all duration-300 hover:shadow-xl group"
                           disabled={loading}
                         >
                           {loading ? "Creating account..." : "Create Account"}
@@ -781,10 +781,10 @@ export default function AuthPage() {
 
                         <div className="relative w-full my-1">
                           <div className="absolute inset-0 flex items-center">
-                            <span className="w-full border-t border-stone-200" />
+                            <span className="w-full border-t border-border" />
                           </div>
                           <div className="relative flex justify-center text-xs uppercase">
-                            <span className="bg-white px-3 text-stone-400">
+                            <span className="bg-card px-3 text-muted-foreground/80">
                               Or register with
                             </span>
                           </div>
@@ -794,20 +794,20 @@ export default function AuthPage() {
                           type="button"
                           variant="outline"
                           onClick={handleGoogleSignIn}
-                          className="w-full h-12 text-base font-semibold border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                          className="w-full h-12 text-base font-semibold border border-border hover:bg-muted text-foreground/80 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
                           disabled={loading}
                         >
-                          <svg className="h-5 w-5 text-stone-600" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
+                          <svg className="h-5 w-5 text-muted-foreground" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
                             <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path>
                           </svg>
                           Sign up with Google
                         </Button>
 
-                        <div className="text-center text-sm text-stone-500">
+                        <div className="text-center text-sm text-muted-foreground">
                           Already have an account?{" "}
                           <span
                             onClick={switchToLogin}
-                            className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                            className="text-primary cursor-pointer font-semibold hover:underline"
                           >
                             Sign in
                           </span>
@@ -826,7 +826,7 @@ export default function AuthPage() {
                   >
                     <CardContent className="grid gap-4">
                       <div className="grid gap-2">
-                        <Label htmlFor="loginEmail" className="text-stone-700">
+                        <Label htmlFor="loginEmail" className="text-foreground/80">
                           Email
                         </Label>
                         <Input
@@ -837,13 +837,13 @@ export default function AuthPage() {
                           onChange={(e) => setEmail(e.target.value)}
                           disabled={loading}
                           required
-                          className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20"
+                          className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20"
                         />
                       </div>
                       <div className="grid gap-2">
                         <Label
                           htmlFor="loginPassword"
-                          className="text-stone-700"
+                          className="text-foreground/80"
                         >
                           Password
                         </Label>
@@ -856,12 +856,12 @@ export default function AuthPage() {
                             onChange={(e) => setPassword(e.target.value)}
                             disabled={loading}
                             required
-                            className="h-12 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 pr-12"
+                            className="h-12 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 pr-12"
                           />
                           <button
                             type="button"
                             onClick={() => setShowLoginPassword(!showLoginPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors cursor-pointer"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/80 hover:text-stone-600 transition-colors cursor-pointer"
                           >
                             {showLoginPassword ? (
                               <EyeOff className="h-5 w-5" />
@@ -875,7 +875,7 @@ export default function AuthPage() {
                     <CardFooter className="flex flex-col gap-4 pt-2">
                       <Button
                         type="submit"
-                        className="w-full h-12 text-base font-semibold bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl group"
+                        className="w-full h-12 text-base font-semibold bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-all duration-300 hover:shadow-xl group"
                         disabled={loading}
                       >
                         {loading ? "Signing in..." : "Sign In"}
@@ -886,10 +886,10 @@ export default function AuthPage() {
 
                       <div className="relative w-full my-1">
                         <div className="absolute inset-0 flex items-center">
-                          <span className="w-full border-t border-stone-200" />
+                          <span className="w-full border-t border-border" />
                         </div>
                         <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-white px-3 text-stone-400">
+                          <span className="bg-card px-3 text-muted-foreground/80">
                             Or continue with
                           </span>
                         </div>
@@ -899,10 +899,10 @@ export default function AuthPage() {
                         type="button"
                         variant="outline"
                         onClick={handleGoogleSignIn}
-                        className="w-full h-12 text-base font-semibold border border-stone-200 hover:bg-stone-50 text-stone-700 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+                        className="w-full h-12 text-base font-semibold border border-border hover:bg-muted text-foreground/80 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
                         disabled={loading}
                       >
-                        <svg className="h-5 w-5 text-stone-600" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
+                        <svg className="h-5 w-5 text-muted-foreground" aria-hidden="true" focusable="false" viewBox="0 0 488 512">
                           <path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path>
                         </svg>
                         Continue with Google
@@ -910,20 +910,20 @@ export default function AuthPage() {
 
                       <div className="relative w-full">
                         <div className="absolute inset-0 flex items-center">
-                          <span className="w-full border-t border-stone-200" />
+                          <span className="w-full border-t border-border" />
                         </div>
                         <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-white px-3 text-stone-400">
+                          <span className="bg-card px-3 text-muted-foreground/80">
                             New here?
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-center text-sm text-stone-500">
+                      <div className="text-center text-sm text-muted-foreground">
                         Don't have an account?{" "}
                         <span
                           onClick={switchToRegister}
-                          className="text-[#2C5F2D] cursor-pointer font-semibold hover:underline"
+                          className="text-primary cursor-pointer font-semibold hover:underline"
                         >
                           Sign up free
                         </span>
@@ -949,12 +949,12 @@ export default function AuthPage() {
               } backdrop-blur-sm`}>
                 <CardContent className="p-5 flex flex-col items-center text-center gap-3">
                   <div className="flex items-center gap-2">
-                    <WifiOff className={`h-5 w-5 ${offline ? "text-amber-600 dark:text-amber-500 animate-pulse animate-duration-1000" : "text-stone-500"}`} />
-                    <h3 className="font-bold text-sm text-stone-800 dark:text-stone-200">
+                    <WifiOff className={`h-5 w-5 ${offline ? "text-amber-600 dark:text-amber-500 animate-pulse animate-duration-1000" : "text-muted-foreground"}`} />
+                    <h3 className="font-bold text-sm text-foreground dark:text-stone-200">
                       {offline ? "No Internet Connection Detected" : "Want to run offline first?"}
                     </h3>
                   </div>
-                  <p className="text-xs text-stone-500 max-w-sm">
+                  <p className="text-xs text-muted-foreground max-w-sm">
                     {offline 
                       ? "You can still run the entire application offline to edit menus, take orders, and make bills. We will sync to your account when you reconnect."
                       : "Work locally without an account. Edit menus, take admin orders, and generate bills. Sync to cloud anytime."}
@@ -972,7 +972,7 @@ export default function AuthPage() {
                     className={`w-full max-w-xs h-10 text-xs font-semibold rounded-xl transition-all duration-300 ${
                       offline 
                         ? "bg-amber-600 hover:bg-amber-700 text-white shadow-md shadow-amber-600/20" 
-                        : "border-stone-200 hover:bg-stone-50"
+                        : "border-border hover:bg-muted"
                     }`}
                   >
                     Enter Offline/Local Mode
@@ -987,7 +987,7 @@ export default function AuthPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
-              className="mt-8 flex items-center justify-center gap-6 text-stone-400"
+              className="mt-8 flex items-center justify-center gap-6 text-muted-foreground/80"
             >
               <div className="flex items-center gap-2">
                 <Shield className="h-4 w-4" />
@@ -1077,17 +1077,17 @@ function AuthShowcase() {
           className="relative"
         >
           <div className="w-56 h-[420px] bg-stone-900 rounded-[2.5rem] p-2.5 shadow-2xl shadow-black/30">
-            <div className="w-full h-full bg-white rounded-[2rem] overflow-hidden relative">
+            <div className="w-full h-full bg-card rounded-[2rem] overflow-hidden relative">
               {/* Phone Notch */}
               <div className="absolute top-0 left-1/2 -translate-x-1/2 w-24 h-6 bg-stone-900 rounded-b-xl z-10" />
 
               {/* Screen Content */}
-              <div className="pt-8 px-3 h-full bg-gradient-to-b from-stone-50 to-white">
+              <div className="pt-8 px-3 h-full bg-gradient-to-b from-muted to-background">
                 <div className="text-center mb-3">
-                  <h4 className="font-bold text-stone-900 text-sm">
+                  <h4 className="font-bold text-foreground text-sm">
                     The Garden Cafe
                   </h4>
-                  <p className="text-[10px] text-stone-500">Digital Menu</p>
+                  <p className="text-[10px] text-muted-foreground">Digital Menu</p>
                 </div>
 
                 <div className="space-y-2">
@@ -1097,7 +1097,7 @@ function AuthShowcase() {
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: idx * 0.15 }}
-                      className="bg-white rounded-lg p-2.5 shadow-sm border border-stone-100 flex items-center gap-2"
+                      className="bg-card rounded-lg p-2.5 shadow-sm border border-border flex items-center gap-2"
                     >
                       <div
                         className={`w-8 h-8 rounded-lg bg-gradient-to-br ${item.color} flex items-center justify-center`}
@@ -1105,11 +1105,11 @@ function AuthShowcase() {
                         <item.icon className="h-4 w-4 text-white" />
                       </div>
                       <div className="flex-1">
-                        <p className="font-medium text-stone-900 text-xs">
+                        <p className="font-medium text-foreground text-xs">
                           {item.name}
                         </p>
                       </div>
-                      <span className="font-bold text-[#2C5F2D] text-xs">
+                      <span className="font-bold text-primary text-xs">
                         {item.price}
                       </span>
                     </motion.div>
@@ -1120,15 +1120,15 @@ function AuthShowcase() {
                 <motion.div
                   animate={{ scale: [1, 1.02, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
-                  className="mt-4 mx-auto w-20 h-20 bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] rounded-xl flex items-center justify-center"
+                  className="mt-4 mx-auto w-20 h-20 bg-gradient-to-br from-primary to-primary rounded-xl flex items-center justify-center"
                 >
                   <div className="grid grid-cols-3 gap-0.5">
                     {[...Array(9)].map((_, i) => (
-                      <div key={i} className="w-2 h-2 bg-white rounded-sm" />
+                      <div key={i} className="w-2 h-2 bg-card rounded-sm" />
                     ))}
                   </div>
                 </motion.div>
-                <p className="text-center text-[10px] text-stone-400 mt-2">
+                <p className="text-center text-[10px] text-muted-foreground/80 mt-2">
                   Scan to view menu
                 </p>
               </div>
@@ -1139,17 +1139,17 @@ function AuthShowcase() {
           <motion.div
             animate={{ y: [0, -8, 0] }}
             transition={{ duration: 3, repeat: Infinity }}
-            className="absolute -right-8 top-16 bg-white rounded-xl shadow-xl p-2.5 border border-stone-100"
+            className="absolute -right-8 top-16 bg-card rounded-xl shadow-xl p-2.5 border border-border"
           >
             <div className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-green-100 flex items-center justify-center">
-                <Check className="h-3.5 w-3.5 text-[#2C5F2D]" />
+                <Check className="h-3.5 w-3.5 text-primary" />
               </div>
               <div>
-                <p className="text-[10px] font-semibold text-stone-900">
+                <p className="text-[10px] font-semibold text-foreground">
                   Updated!
                 </p>
-                <p className="text-[8px] text-stone-500">Just now</p>
+                <p className="text-[8px] text-muted-foreground">Just now</p>
               </div>
             </div>
           </motion.div>
@@ -1157,17 +1157,17 @@ function AuthShowcase() {
           <motion.div
             animate={{ y: [0, 8, 0] }}
             transition={{ duration: 2.5, repeat: Infinity, delay: 0.5 }}
-            className="absolute -left-6 bottom-24 bg-white rounded-xl shadow-xl p-2.5 border border-stone-100"
+            className="absolute -left-6 bottom-24 bg-card rounded-xl shadow-xl p-2.5 border border-border"
           >
             <div className="flex items-center gap-2">
               <div className="h-7 w-7 rounded-full bg-amber-100 flex items-center justify-center">
                 <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
               </div>
               <div>
-                <p className="text-[10px] font-semibold text-stone-900">
+                <p className="text-[10px] font-semibold text-foreground">
                   4.9 Rating
                 </p>
-                <p className="text-[8px] text-stone-500">200+ reviews</p>
+                <p className="text-[8px] text-muted-foreground">200+ reviews</p>
               </div>
             </div>
           </motion.div>
@@ -1207,7 +1207,7 @@ function AuthShowcase() {
               key={idx}
               onClick={() => setActiveFeature(idx)}
               className={`h-2 rounded-full transition-all duration-300 ${
-                idx === activeFeature ? "w-8 bg-white" : "w-2 bg-white/30"
+                idx === activeFeature ? "w-8 bg-card" : "w-2 bg-white/30"
               }`}
             />
           ))}

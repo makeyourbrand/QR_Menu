@@ -8,14 +8,14 @@ export default function NotFoundPage() {
   useScrollTop();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-stone-50 via-white to-stone-50 flex items-center justify-center px-4 overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-muted via-background to-muted flex items-center justify-center px-4 overflow-hidden">
       {/* Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1 }}
-          className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl"
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl"
         />
         <motion.div
           initial={{ opacity: 0 }}
@@ -38,9 +38,9 @@ export default function NotFoundPage() {
             <motion.div
               animate={{ y: [-10, 10, -10], rotate: [0, 10, 0] }}
               transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -top-8 -left-8 w-16 h-16 bg-[#2C5F2D]/10 rounded-2xl flex items-center justify-center"
+              className="absolute -top-8 -left-8 w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center"
             >
-              <Search className="w-8 h-8 text-[#2C5F2D]/50" />
+              <Search className="w-8 h-8 text-primary/50" />
             </motion.div>
             <motion.div
               animate={{ y: [10, -10, 10], rotate: [0, -10, 0] }}
@@ -60,7 +60,7 @@ export default function NotFoundPage() {
                 initial={{ y: 50, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.1 }}
-                className="inline-block text-[#2C5F2D]"
+                className="inline-block text-primary"
               >
                 4
               </motion.span>
@@ -77,16 +77,16 @@ export default function NotFoundPage() {
                     repeat: Infinity,
                     ease: "linear",
                   }}
-                  className="w-24 h-24 md:w-32 md:h-32 rounded-full border-8 border-dashed border-stone-300 inline-flex items-center justify-center"
+                  className="w-24 h-24 md:w-32 md:h-32 rounded-full border-8 border-dashed border-border inline-flex items-center justify-center"
                 >
-                  <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e]" />
+                  <div className="w-12 h-12 md:w-16 md:h-16 rounded-full bg-gradient-to-br from-primary to-primary" />
                 </motion.div>
               </motion.span>
               <motion.span
                 initial={{ y: 50, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.3 }}
-                className="inline-block text-[#2C5F2D]"
+                className="inline-block text-primary"
               >
                 4
               </motion.span>
@@ -100,10 +100,10 @@ export default function NotFoundPage() {
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          <h2 className="text-2xl md:text-3xl font-heading font-bold text-stone-900 mb-4">
+          <h2 className="text-2xl md:text-3xl font-heading font-bold text-foreground mb-4">
             Oops! Page Not Found
           </h2>
-          <p className="text-stone-500 text-lg mb-8 max-w-md mx-auto">
+          <p className="text-muted-foreground text-lg mb-8 max-w-md mx-auto">
             The page you're looking for seems to have wandered off. Let's get
             you back on track.
           </p>
@@ -119,7 +119,7 @@ export default function NotFoundPage() {
           <Link href="/">
             <Button
               size="lg"
-              className="h-14 px-8 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 group"
+              className="h-14 px-8 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5 group"
             >
               <Home className="mr-2 h-5 w-5 group-hover:scale-110 transition-transform" />
               Back to Home
@@ -129,7 +129,7 @@ export default function NotFoundPage() {
             variant="outline"
             size="lg"
             onClick={() => window.history.back()}
-            className="h-14 px-8 rounded-xl border-stone-200 hover:bg-stone-50 transition-all duration-300 group"
+            className="h-14 px-8 rounded-xl border-border hover:bg-muted transition-all duration-300 group"
           >
             <ArrowLeft className="mr-2 h-5 w-5 group-hover:-translate-x-1 transition-transform" />
             Go Back
@@ -141,9 +141,9 @@ export default function NotFoundPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.7 }}
-          className="mt-16 pt-8 border-t border-stone-200"
+          className="mt-16 pt-8 border-t border-border"
         >
-          <p className="text-stone-400 text-sm mb-4">
+          <p className="text-muted-foreground/80 text-sm mb-4">
             Or try these helpful links:
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4">
@@ -154,7 +154,7 @@ export default function NotFoundPage() {
               { href: "/auth", label: "Sign In" },
             ].map((link) => (
               <Link key={link.href} href={link.href}>
-                <span className="text-[#2C5F2D] hover:text-[#234a24] font-medium text-sm hover:underline cursor-pointer transition-colors">
+                <span className="text-primary hover:text-primary/90 font-medium text-sm hover:underline cursor-pointer transition-colors">
                   {link.label}
                 </span>
               </Link>

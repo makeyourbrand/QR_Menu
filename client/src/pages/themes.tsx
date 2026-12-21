@@ -196,16 +196,12 @@ export default function ThemesPage() {
       <SubscriptionGuard>
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold font-heading flex items-center gap-2">
-                <Palette className="h-6 w-6" />
-                Menu Theme
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Customize the look of your public menu
-              </p>
-            </div>
+          {/* Page title comes from DashboardLayout; keep only the action row here */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border bg-card px-4 py-3 md:px-5 shadow-xs">
+            <p className="text-sm text-muted-foreground flex items-center gap-2">
+              <Palette className="h-4 w-4 text-primary shrink-0" />
+              Pick a preset or your own colours, then save to update your live menu.
+            </p>
             <Button
               onClick={handleSave}
               disabled={updateMutation.isPending}

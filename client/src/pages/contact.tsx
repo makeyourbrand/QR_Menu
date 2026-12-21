@@ -76,13 +76,13 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background font-sans text-foreground flex flex-col overflow-hidden">
       <Navbar />
 
       <main className="flex-1 pt-32 pb-24">
         {/* Background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-40 left-1/4 w-96 h-96 bg-[#2C5F2D]/5 rounded-full blur-3xl" />
+          <div className="absolute top-40 left-1/4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
           <div className="absolute top-80 right-1/4 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl" />
         </div>
 
@@ -98,19 +98,19 @@ export default function ContactPage() {
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2C5F2D]/10 border border-[#2C5F2D]/20 text-[#2C5F2D] text-sm font-medium mb-6"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-sm font-medium mb-6"
             >
               <Sparkles className="h-4 w-4" />
               <span>Get in Touch</span>
             </motion.div>
 
-            <h1 className="text-4xl md:text-6xl font-heading font-bold text-stone-900 mb-6 leading-tight">
+            <h1 className="text-4xl md:text-6xl font-heading font-bold text-foreground mb-6 leading-tight">
               Contact{" "}
-              <span className="bg-gradient-to-r from-[#2C5F2D] via-[#3d7a3e] to-[#2C5F2D] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-primary via-primary to-primary bg-clip-text text-transparent">
                 Makeabrand
               </span>
             </h1>
-            <p className="text-lg md:text-xl text-stone-500 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
               Whether you're looking to modernize your restaurant operations,
               need help with your account, or want to explore how Makeabrand
               fits your business—we're here to assist.
@@ -130,43 +130,43 @@ export default function ContactPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0 }}
-                className="group bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                className="group bg-card rounded-2xl p-6 border border-border shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
               >
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-[#2C5F2D] to-[#3d7a3e] flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
+                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-primary to-primary flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
                   <MessageSquare className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-lg font-bold text-stone-900 mb-2 font-heading">
+                <h3 className="text-lg font-bold text-foreground mb-2 font-heading">
                   Talk to Us
                 </h3>
-                <p className="text-stone-500 text-sm mb-4 leading-relaxed">
+                <p className="text-muted-foreground text-sm mb-4 leading-relaxed">
                   Have questions about features, pricing, or setup? Our team is
                   ready to help you get started.
                 </p>
                 <div className="space-y-3">
                   <a
                     href="mailto:contact@makeabrand.in"
-                    className="flex items-center gap-2 text-sm text-stone-600 hover:text-[#2C5F2D] transition-colors"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
                   >
-                    <Mail className="h-4 w-4 text-[#2C5F2D]" />
+                    <Mail className="h-4 w-4 text-primary" />
                     contact@makeabrand.in
                   </a>
                   <a
                     href="tel:+917029715392"
-                    className="flex items-center gap-2 text-sm text-stone-600 hover:text-[#2C5F2D] transition-colors"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
                   >
-                    <Phone className="h-4 w-4 text-[#2C5F2D]" />
+                    <Phone className="h-4 w-4 text-primary" />
                     +91 7029715392
                   </a>
                 </div>
-                <div className="mt-4 pt-4 border-t border-stone-100">
-                  <p className="text-xs text-stone-400 font-medium uppercase tracking-wider mb-1">
+                <div className="mt-4 pt-4 border-t border-border">
+                  <p className="text-xs text-muted-foreground/80 font-medium uppercase tracking-wider mb-1">
                     Sales & Demo
                   </p>
                   <a
                     href="tel:+917797539916"
-                    className="flex items-center gap-2 text-sm text-stone-600 hover:text-[#2C5F2D] transition-colors"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
                   >
-                    <Phone className="h-4 w-4 text-[#2C5F2D]" />
+                    <Phone className="h-4 w-4 text-primary" />
                     +91 7797539916
                   </a>
                 </div>
@@ -178,32 +178,32 @@ export default function ContactPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.1 }}
-                className="group bg-white rounded-2xl p-6 border border-stone-200 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                className="group bg-card rounded-2xl p-6 border border-border shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
               >
                 <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-600 to-blue-500 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform duration-300">
                   <Headphones className="h-6 w-6 text-white" />
                 </div>
-                <h3 className="text-lg font-bold text-stone-900 mb-2 font-heading">
+                <h3 className="text-lg font-bold text-foreground mb-2 font-heading">
                   Customer Support
                 </h3>
-                <p className="text-stone-500 text-sm mb-4 leading-relaxed">
+                <p className="text-muted-foreground text-sm mb-4 leading-relaxed">
                   Already using Makeabrand and need assistance? We provide
                   dedicated support to ensure smooth operations.
                 </p>
                 <div className="space-y-3">
                   <a
                     href="mailto:contact@makeabrand.in"
-                    className="flex items-center gap-2 text-sm text-stone-600 hover:text-blue-600 transition-colors"
+                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-blue-600 transition-colors"
                   >
                     <Mail className="h-4 w-4 text-blue-600" />
                     contact@makeabrand.in
                   </a>
-                  <div className="flex items-center gap-2 text-sm text-stone-600">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Clock className="h-4 w-4 text-blue-600" />
                     <span>
                       Response within{" "}
-                      <strong className="text-stone-800">24 hours</strong>{" "}
-                      <span className="text-stone-400">(often faster)</span>
+                      <strong className="text-foreground">24 hours</strong>{" "}
+                      <span className="text-muted-foreground/80">(often faster)</span>
                     </span>
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export default function ContactPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.2 }}
-                className="group bg-gradient-to-br from-[#2C5F2D] to-[#1f4420] rounded-2xl p-6 text-white shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden"
+                className="group bg-gradient-to-br from-primary to-primary rounded-2xl p-6 text-white shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 relative overflow-hidden"
               >
                 <div className="absolute inset-0 opacity-10">
                   <div
@@ -239,7 +239,7 @@ export default function ContactPage() {
                   <Link href="/auth?mode=register">
                     <Button
                       size="lg"
-                      className="w-full h-12 bg-white text-[#2C5F2D] hover:bg-stone-100 rounded-xl shadow-lg transition-all duration-300 group/btn"
+                      className="w-full h-12 bg-card text-primary hover:bg-muted rounded-xl shadow-lg transition-all duration-300 group/btn"
                     >
                       Start Free Trial
                       <ArrowRight className="ml-2 h-4 w-4 group-hover/btn:translate-x-1 transition-transform" />
@@ -265,7 +265,7 @@ export default function ContactPage() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.6 }}
                 >
-                  <h2 className="text-2xl md:text-3xl font-heading font-bold text-stone-900 mb-6">
+                  <h2 className="text-2xl md:text-3xl font-heading font-bold text-foreground mb-6">
                     Why Reach Out?
                   </h2>
                   <div className="space-y-4">
@@ -295,10 +295,10 @@ export default function ContactPage() {
                         transition={{ duration: 0.4, delay: i * 0.1 }}
                         className="flex items-start gap-3 group"
                       >
-                        <div className="h-8 w-8 rounded-lg bg-[#2C5F2D]/10 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#2C5F2D]/20 transition-colors">
-                          <item.icon className="h-4 w-4 text-[#2C5F2D]" />
+                        <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-primary/20 transition-colors">
+                          <item.icon className="h-4 w-4 text-primary" />
                         </div>
-                        <p className="text-stone-600 text-sm leading-relaxed">
+                        <p className="text-muted-foreground text-sm leading-relaxed">
                           {item.text}
                         </p>
                       </motion.div>
@@ -311,15 +311,15 @@ export default function ContactPage() {
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.5, delay: 0.4 }}
-                    className="mt-8 p-5 bg-gradient-to-br from-[#2C5F2D]/5 to-[#2C5F2D]/10 rounded-xl border border-[#2C5F2D]/15"
+                    className="mt-8 p-5 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/15"
                   >
                     <div className="flex items-center gap-2 mb-2">
-                      <CheckCircle2 className="h-5 w-5 text-[#2C5F2D]" />
-                      <h4 className="font-bold text-stone-900 text-sm">
+                      <CheckCircle2 className="h-5 w-5 text-primary" />
+                      <h4 className="font-bold text-foreground text-sm">
                         Our Commitment
                       </h4>
                     </div>
-                    <p className="text-stone-500 text-sm leading-relaxed">
+                    <p className="text-muted-foreground text-sm leading-relaxed">
                       We focus on simplicity, affordability, and reliability.
                       Every message matters to us, and we aim to provide clear,
                       actionable support—without delays or unnecessary
@@ -337,16 +337,16 @@ export default function ContactPage() {
                 transition={{ duration: 0.6 }}
                 className="lg:col-span-3"
               >
-                <div className="bg-white rounded-2xl p-6 md:p-8 border border-stone-200 shadow-lg">
+                <div className="bg-card rounded-2xl p-6 md:p-8 border border-border shadow-lg">
                   <div className="flex items-center gap-3 mb-6">
-                    <div className="h-10 w-10 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
-                      <Send className="h-5 w-5 text-[#2C5F2D]" />
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Send className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-stone-900 font-heading">
+                      <h3 className="text-lg font-bold text-foreground font-heading">
                         Send us a Message
                       </h3>
-                      <p className="text-stone-500 text-sm">
+                      <p className="text-muted-foreground text-sm">
                         We'll get back to you shortly
                       </p>
                     </div>
@@ -357,7 +357,7 @@ export default function ContactPage() {
                       <div className="space-y-2">
                         <Label
                           htmlFor="name"
-                          className="text-sm font-medium text-stone-700"
+                          className="text-sm font-medium text-foreground/80"
                         >
                           Name <span className="text-red-400">*</span>
                         </Label>
@@ -368,13 +368,13 @@ export default function ContactPage() {
                           onChange={(e) =>
                             setFormData({ ...formData, name: e.target.value })
                           }
-                          className="h-11 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-lg text-sm"
+                          className="h-11 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 rounded-lg text-sm"
                         />
                       </div>
                       <div className="space-y-2">
                         <Label
                           htmlFor="email"
-                          className="text-sm font-medium text-stone-700"
+                          className="text-sm font-medium text-foreground/80"
                         >
                           Email <span className="text-red-400">*</span>
                         </Label>
@@ -386,7 +386,7 @@ export default function ContactPage() {
                           onChange={(e) =>
                             setFormData({ ...formData, email: e.target.value })
                           }
-                          className="h-11 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-lg text-sm"
+                          className="h-11 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 rounded-lg text-sm"
                         />
                       </div>
                     </div>
@@ -394,7 +394,7 @@ export default function ContactPage() {
                     <div className="space-y-2">
                       <Label
                         htmlFor="business"
-                        className="text-sm font-medium text-stone-700"
+                        className="text-sm font-medium text-foreground/80"
                       >
                         Business / Restaurant Name
                       </Label>
@@ -405,14 +405,14 @@ export default function ContactPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, business: e.target.value })
                         }
-                        className="h-11 bg-stone-50 border-stone-200 focus:border-[#2C5F2D] focus:ring-[#2C5F2D]/20 rounded-lg text-sm"
+                        className="h-11 bg-muted/50 border-border focus:border-primary focus:ring-primary/20 rounded-lg text-sm"
                       />
                     </div>
 
                     <div className="space-y-2">
                       <Label
                         htmlFor="inquiryType"
-                        className="text-sm font-medium text-stone-700"
+                        className="text-sm font-medium text-foreground/80"
                       >
                         Type of Inquiry
                       </Label>
@@ -425,7 +425,7 @@ export default function ContactPage() {
                             inquiryType: e.target.value,
                           })
                         }
-                        className="flex h-11 w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-[#2C5F2D]/20 focus:border-[#2C5F2D] transition-colors"
+                        className="flex h-11 w-full rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                       >
                         <option value="general">General Inquiry</option>
                         <option value="sales">Sales & Demo</option>
@@ -436,7 +436,7 @@ export default function ContactPage() {
                     <div className="space-y-2">
                       <Label
                         htmlFor="message"
-                        className="text-sm font-medium text-stone-700"
+                        className="text-sm font-medium text-foreground/80"
                       >
                         Message <span className="text-red-400">*</span>
                       </Label>
@@ -448,14 +448,14 @@ export default function ContactPage() {
                         onChange={(e) =>
                           setFormData({ ...formData, message: e.target.value })
                         }
-                        className="flex w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-[#2C5F2D]/20 focus:border-[#2C5F2D] resize-none transition-colors"
+                        className="flex w-full rounded-lg border border-border bg-muted/50 px-3 py-3 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none transition-colors"
                       />
                     </div>
 
                     <Button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full h-12 bg-gradient-to-r from-[#2C5F2D] to-[#3d7a3e] hover:from-[#234a24] hover:to-[#2C5F2D] text-white rounded-xl shadow-lg shadow-[#2C5F2D]/20 text-base font-semibold transition-all duration-300 group"
+                      className="w-full h-12 bg-gradient-to-r from-primary to-primary hover:from-primary/90 hover:to-primary text-white rounded-xl shadow-lg shadow-primary/20 text-base font-semibold transition-all duration-300 group"
                     >
                       {isSubmitting ? (
                         <>

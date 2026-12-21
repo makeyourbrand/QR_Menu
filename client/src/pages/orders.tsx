@@ -357,7 +357,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActiveTab("menu")}
-                className="gap-2 text-stone-600 dark:text-stone-300 font-semibold"
+                className="gap-2 text-muted-foreground dark:text-stone-300 font-semibold"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Menu
@@ -531,7 +531,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                   type="button"
                   onClick={() => handleSubmit(true)}
                   disabled={isSubmitting || selectedItems.length === 0}
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-1.5 text-sm h-10 shadow-sm transition-colors"
+                  className="flex-1 gap-1.5 text-sm h-10"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -784,7 +784,7 @@ function AddItemsToOrderDialog({ restaurantId, order, open, onOpenChange }: {
                 variant="ghost"
                 size="sm"
                 onClick={() => setActiveTab("menu")}
-                className="gap-2 text-stone-600 dark:text-stone-300 font-semibold"
+                className="gap-2 text-muted-foreground dark:text-stone-300 font-semibold"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Menu
@@ -1147,7 +1147,7 @@ export default function OrdersPage() {
                       <Card key={order.id} className="relative flex flex-col justify-between overflow-hidden shadow-sm border border-border/80 bg-card hover:shadow-md transition-shadow">
                         {/* Ticket Header */}
                         <div className="p-4 pb-3 flex items-center justify-between border-b bg-muted/30">
-                          <span className="font-bold text-base text-stone-850 dark:text-stone-150">
+                          <span className="font-bold text-base text-foreground dark:text-stone-150">
                             {order.order_type === 'takeaway' ? 'Takeaway' : (order.table_number === 0 ? "Counter" : `Table #${order.table_number}`)}
                           </span>
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -1161,7 +1161,7 @@ export default function OrdersPage() {
                           <div>
                             {/* Token Block */}
                             <div className="flex items-baseline justify-between mb-3">
-                              <span className="text-2xl font-black tracking-wider text-stone-900 dark:text-stone-50">
+                              <span className="text-2xl font-black tracking-wider text-foreground dark:text-stone-50">
                                 {order.order_token}
                               </span>
                               {order.customer_phone && (
@@ -1173,7 +1173,7 @@ export default function OrdersPage() {
                             </div>
 
                             {/* Dashed line */}
-                            <div className="border-t border-dashed my-3 border-stone-300 dark:border-stone-700" />
+                            <div className="border-t border-dashed my-3 border-border dark:border-stone-700" />
 
                             {/* Items List */}
                             <div className="space-y-2">
@@ -1181,7 +1181,7 @@ export default function OrdersPage() {
                               <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-1">
                                 {order.order_items.map((item) => (
                                   <div key={item.id} className="flex justify-between text-sm leading-snug">
-                                    <span className="font-medium text-stone-850 dark:text-stone-150">
+                                    <span className="font-medium text-foreground dark:text-stone-150">
                                       {item.quantity}x {item.product_name}
                                     </span>
                                     <span className="text-muted-foreground text-xs font-mono">
@@ -1205,7 +1205,7 @@ export default function OrdersPage() {
 
                           <div>
                             {/* Dashed line */}
-                            <div className="border-t border-dashed my-3 border-stone-300 dark:border-stone-700" />
+                            <div className="border-t border-dashed my-3 border-border dark:border-stone-700" />
 
                             {/* Total Amount & Payment Badge */}
                             <div className="flex items-center justify-between mb-3">
@@ -1217,12 +1217,12 @@ export default function OrdersPage() {
                               </div>
                               <div>
                                 {order.payment_status === "paid" ? (
-                                  <Badge className="bg-green-500 text-white gap-1 py-0.5 px-2">
+                                  <Badge className="bg-success/10 text-success border-success/20 gap-1 py-0.5 px-2">
                                     <Banknote className="h-3 w-3" />
                                     Paid
                                   </Badge>
                                 ) : (
-                                  <Badge variant="outline" className="border-orange-500 text-orange-600 bg-orange-50/50 py-0.5 px-2">
+                                  <Badge variant="outline" className="[border-color:hsl(var(--warning)/0.35)] text-warning bg-warning/[0.06] py-0.5 px-2">
                                     Unpaid
                                   </Badge>
                                 )}
@@ -1236,7 +1236,7 @@ export default function OrdersPage() {
                           {order.payment_status === "pending" && (
                             <Button
                               size="sm"
-                              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs h-8"
+                              className="flex-1 text-xs h-8"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 updatePaymentMutation.mutate({
@@ -1254,7 +1254,7 @@ export default function OrdersPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-8 w-8 p-0 border-blue-500 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                              className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setAddItemsOrder(order);

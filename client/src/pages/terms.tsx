@@ -8,7 +8,7 @@ export default function TermsPage() {
   useScrollTop();
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-stone-50/30 to-white font-sans text-stone-800 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-background via-muted/30 to-background font-sans text-foreground flex flex-col">
       <Navbar />
 
       <main className="flex-1 pt-32 pb-24">
@@ -19,14 +19,14 @@ export default function TermsPage() {
             transition={{ duration: 0.6 }}
           >
             <div className="flex items-center gap-3 mb-6">
-              <div className="h-12 w-12 rounded-xl bg-[#2C5F2D]/10 flex items-center justify-center">
-                <FileText className="h-6 w-6 text-[#2C5F2D]" />
+              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                <FileText className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-heading font-bold text-stone-900">
+                <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground">
                   Terms &amp; Conditions
                 </h1>
-                <p className="text-stone-500 text-sm">
+                <p className="text-muted-foreground text-sm">
                   Last updated: March 2026
                 </p>
               </div>
@@ -36,10 +36,10 @@ export default function TermsPage() {
               <div className="space-y-8">
                 {/* I. Acceptance of Terms */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     I. Acceptance of Terms
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>
                       These Terms of Service ("Terms") govern your access to and use of the Make a Brand platform at makeabrand.in ("Platform"), including all related services, features, and tools provided by Make a Brand ("Company", "we", "us", or "our").
                     </li>
@@ -54,10 +54,10 @@ export default function TermsPage() {
 
                 {/* II. Definitions */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     II. Definitions
                   </h2>
-                  <ul className="list-disc list-inside text-stone-600 space-y-2">
+                  <ul className="list-disc list-inside text-muted-foreground space-y-2">
                     <li>
                       <strong>"User" or "You"</strong> refers to any individual or entity that registers for and uses the Platform to create and manage digital menus.
                     </li>
@@ -78,10 +78,10 @@ export default function TermsPage() {
 
                 {/* III. Eligibility */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     III. Eligibility
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>You must be at least 18 years of age to use the Platform.</li>
                     <li>You must have the legal authority to enter into a binding agreement on behalf of yourself or the business entity you represent.</li>
                     <li>You must provide accurate, current, and complete information when creating an account.</li>
@@ -91,10 +91,10 @@ export default function TermsPage() {
 
                 {/* IV. Account Registration and Security */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     IV. Account Registration and Security
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>You are responsible for maintaining the confidentiality of your account credentials, including your password and OTP access.</li>
                     <li>You agree to notify us immediately of any unauthorized access to or use of your account.</li>
                     <li>We are not liable for any loss or damage arising from your failure to protect your account information.</li>
@@ -104,13 +104,13 @@ export default function TermsPage() {
 
                 {/* V. Services and Features */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     V. Services and Features
                   </h2>
-                  <p className="text-stone-600 leading-relaxed mb-3">
+                  <p className="text-muted-foreground leading-relaxed mb-3">
                     Make a Brand provides the following services based on your subscription plan:
                   </p>
-                  <ul className="list-disc list-inside text-stone-600 space-y-2">
+                  <ul className="list-disc list-inside text-muted-foreground space-y-2">
                     <li>
                       <strong>Starter Plan:</strong> Digital menu creation, QR code generation, unlimited menu items, food photo uploads, veg/non-veg indicators, and availability toggles.
                     </li>
@@ -121,17 +121,17 @@ export default function TermsPage() {
                       <strong>Scale Plan:</strong> All Growth features plus custom restaurant themes, priority support, analytics dashboard, dedicated account manager, and custom pricing options.
                     </li>
                   </ul>
-                  <p className="text-stone-600 leading-relaxed mt-3">
+                  <p className="text-muted-foreground leading-relaxed mt-3">
                     We reserve the right to modify, update, or discontinue any features or services at any time, with reasonable notice where possible.
                   </p>
                 </section>
 
                 {/* VI. User Content and Responsibilities */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VI. User Content and Responsibilities
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>You retain ownership of all Content you upload to the Platform, including menu items, photos, and restaurant information.</li>
                     <li>By uploading Content, you grant us a non-exclusive, worldwide license to display, host, and distribute your Content solely for the purpose of providing our Services.</li>
                     <li>You are solely responsible for ensuring that your Content is accurate, lawful, and does not infringe upon the intellectual property rights of any third party.</li>
@@ -143,13 +143,13 @@ export default function TermsPage() {
 
                 {/* VII. Prohibited Activities */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VII. Prohibited Activities
                   </h2>
-                  <p className="text-stone-600 leading-relaxed mb-3">
+                  <p className="text-muted-foreground leading-relaxed mb-3">
                     You agree not to engage in any of the following:
                   </p>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>Using the Platform for any unlawful purpose or in violation of any applicable laws or regulations.</li>
                     <li>Attempting to gain unauthorized access to our systems, networks, or other user accounts.</li>
                     <li>Reverse engineering, decompiling, or disassembling any part of the Platform.</li>
@@ -163,10 +163,10 @@ export default function TermsPage() {
 
                 {/* VIII. Payment and Subscription Terms */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     VIII. Payment and Subscription Terms
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>
                       <strong>Free Trial:</strong> New users receive a complimentary one-month free trial with full access to Starter plan features. No payment information is required to start the trial.
                     </li>
@@ -193,25 +193,25 @@ export default function TermsPage() {
 
                 {/* IX. Cancellation and Refund Policy */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     IX. Cancellation and Refund Policy
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>You may cancel your subscription at any time from your dashboard.</li>
                     <li>Upon cancellation, your account and menu will remain active until the end of the current paid period.</li>
                     <li>No further charges will be made after cancellation.</li>
                     <li>Since we provide a full one-month free trial, we generally do not offer refunds on paid subscriptions.</li>
                     <li>Exceptions may be considered for accidental duplicate payments or technical issues on our end that prevent service usage. Such requests will be reviewed on a case-by-case basis.</li>
-                    <li>For refund-related queries, please refer to our <a href="/refund" className="text-[#2C5F2D] hover:underline font-medium">Refund Policy</a> page.</li>
+                    <li>For refund-related queries, please refer to our <a href="/refund" className="text-primary hover:underline font-medium">Refund Policy</a> page.</li>
                   </ol>
                 </section>
 
                 {/* X. Intellectual Property */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     X. Intellectual Property
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>The Platform, including its design, code, logos, and branding, is the intellectual property of Make a Brand and is protected by applicable copyright and trademark laws.</li>
                     <li>You may not copy, reproduce, or create derivative works based on our Platform without our express written consent.</li>
                     <li>The QR codes generated through our Platform are for use solely in connection with your restaurant's digital menu on our Platform.</li>
@@ -220,10 +220,10 @@ export default function TermsPage() {
 
                 {/* XI. Service Availability and Disclaimers */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     XI. Service Availability and Disclaimers
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>We strive to maintain 99.9% uptime but do not guarantee uninterrupted availability. Scheduled maintenance will be communicated in advance where possible.</li>
                     <li>The Platform is provided on an "as is" and "as available" basis without warranties of any kind, whether express or implied.</li>
                     <li>We are not responsible for any losses resulting from temporary downtime, service interruptions, data loss, or issues beyond our reasonable control.</li>
@@ -233,10 +233,10 @@ export default function TermsPage() {
 
                 {/* XII. Limitation of Liability */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     XII. Limitation of Liability
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>To the maximum extent permitted by law, Make a Brand shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of the Platform.</li>
                     <li>Our total liability for any claims arising from or related to these Terms shall not exceed the amount paid by you for the Services during the twelve (12) months preceding the claim.</li>
                     <li>We are not liable for any issues arising from third-party services integrated with our Platform, including payment processors and cloud infrastructure providers.</li>
@@ -245,10 +245,10 @@ export default function TermsPage() {
 
                 {/* XIII. Termination */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     XIII. Termination
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>We reserve the right to suspend or terminate your account at any time if we determine that you have violated these Terms or engaged in activities harmful to the Platform or other users.</li>
                     <li>Upon termination, your right to access the Platform will immediately cease. Your Content may be deleted within 30 days of termination.</li>
                     <li>You may request account deletion at any time by contacting us at support@makeabrand.in.</li>
@@ -258,10 +258,10 @@ export default function TermsPage() {
 
                 {/* XIV. Governing Law and Dispute Resolution */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     XIV. Governing Law and Dispute Resolution
                   </h2>
-                  <ol className="list-decimal list-inside text-stone-600 space-y-2">
+                  <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>These Terms shall be governed by and construed in accordance with the laws of India.</li>
                     <li>Any disputes arising from these Terms or your use of the Platform shall first be attempted to be resolved through good faith negotiations.</li>
                     <li>If negotiations are unsuccessful, disputes shall be subject to the exclusive jurisdiction of the courts located in India.</li>
@@ -270,15 +270,15 @@ export default function TermsPage() {
 
                 {/* XV. Contact */}
                 <section>
-                  <h2 className="text-xl font-semibold text-stone-900 mb-3">
+                  <h2 className="text-xl font-semibold text-foreground mb-3">
                     XV. Contact Us
                   </h2>
-                  <p className="text-stone-600 leading-relaxed">
+                  <p className="text-muted-foreground leading-relaxed">
                     If you have any questions regarding these Terms of Service, please contact us:
                   </p>
-                  <div className="p-4 bg-stone-50 rounded-xl border border-stone-200 mt-3">
-                    <p className="text-stone-700 font-medium">Make a Brand</p>
-                    <p className="text-stone-600 text-sm mt-1">Email: support@makeabrand.in</p>
+                  <div className="p-4 bg-muted/50 rounded-xl border border-border mt-3">
+                    <p className="text-foreground/80 font-medium">Make a Brand</p>
+                    <p className="text-muted-foreground text-sm mt-1">Email: support@makeabrand.in</p>
                   </div>
                 </section>
               </div>

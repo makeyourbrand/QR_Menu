@@ -74,11 +74,11 @@ export default function AuthCallbackPage() {
   }, [setLocation, toast]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-stone-50 dark:bg-stone-950 p-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/50 dark:bg-stone-950 p-4">
       <div className="flex flex-col items-center space-y-4 max-w-sm text-center">
-        <Loader2 className="h-8 w-8 text-[#2C5F2D] animate-spin" />
-        <h2 className="text-xl font-bold text-stone-800 dark:text-stone-200">Connecting Account</h2>
-        <p className="text-sm text-stone-600 dark:text-stone-400">{status}</p>
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+        <h2 className="text-xl font-bold text-foreground dark:text-stone-200">Connecting Account</h2>
+        <p className="text-sm text-muted-foreground dark:text-stone-400">{status}</p>
       </div>
     </div>
   );

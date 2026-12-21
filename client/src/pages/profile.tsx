@@ -667,10 +667,10 @@ export default function ProfilePage() {
         </Card>
 
         {/* Cloud Connection / Online Account Sync */}
-        <Card className="border border-stone-200 dark:border-stone-800 bg-gradient-to-r from-stone-50/50 via-white to-stone-50/50 dark:from-stone-900/10 dark:via-stone-900/30 dark:to-stone-900/10">
+        <Card className="border border-border dark:border-stone-800 bg-gradient-to-r from-muted/50 via-background to-muted/50 dark:from-stone-900/10 dark:via-stone-900/30 dark:to-stone-900/10">
           <CardHeader className="pb-4">
             <div className="flex items-center gap-2">
-              <Cloud className="h-5 w-5 text-[#2C5F2D] dark:text-[#3d7a3e]" />
+              <Cloud className="h-5 w-5 text-primary dark:text-primary" />
               <CardTitle className="text-lg">Cloud Sync & Connection</CardTitle>
             </div>
             <CardDescription>
@@ -686,10 +686,10 @@ export default function ProfilePage() {
                       <Cloud className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                      <h4 className="text-sm font-semibold text-foreground dark:text-stone-100">
                         Running in Local Mode (Offline App)
                       </h4>
-                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+                      <p className="text-xs text-muted-foreground dark:text-stone-400 mt-1">
                         Your changes are saved locally to this device. You can link this app to a cloud account to backup and sync your menus and orders.
                       </p>
                     </div>
@@ -701,7 +701,7 @@ export default function ProfilePage() {
                     <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       Associated Cloud Account
                     </Label>
-                    <p className="text-sm font-medium mt-1 text-stone-800 dark:text-stone-200">
+                    <p className="text-sm font-medium mt-1 text-foreground dark:text-stone-200">
                       {associatedEmail ? (
                         <span className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
                           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
@@ -716,7 +716,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="flex justify-end">
                     <Link href="/dashboard/signin">
-                      <Button variant="outline" className="w-full sm:w-auto h-10 border-[#2C5F2D] text-[#2C5F2D] hover:bg-[#2C5F2D]/10 dark:border-[#3d7a3e] dark:text-[#3d7a3e] dark:hover:bg-[#3d7a3e]/10">
+                      <Button variant="outline" className="w-full sm:w-auto h-10 border-primary text-primary hover:bg-primary/10 dark:border-primary dark:text-primary dark:hover:bg-primary/10">
                         {associatedEmail ? "Connect & Sync" : "Connect Account"}
                       </Button>
                     </Link>
@@ -731,10 +731,10 @@ export default function ProfilePage() {
                       <Cloud className="h-5 w-5" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                      <h4 className="text-sm font-semibold text-foreground dark:text-stone-100">
                         Running in Cloud Mode (Online)
                       </h4>
-                      <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
+                      <p className="text-xs text-muted-foreground dark:text-stone-400 mt-1">
                         Your data is automatically synced to the cloud. You are connected to the online version.
                       </p>
                     </div>
