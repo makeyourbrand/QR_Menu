@@ -84,7 +84,7 @@ export default function AnalyticsPage() {
                   Unlock Analytics
                 </h2>
                 <p className="text-muted-foreground">
-                  Upgrade to the Growth or Scale plan to access detailed analytics — track QR scans, revenue, popular items, and order trends.
+                  Upgrade to the Growth or Ultra Pro plan to access detailed analytics — track QR scans, revenue, popular items, and order trends.
                 </p>
               </div>
               <div className="bg-secondary/50 rounded-xl p-4 text-left space-y-2">

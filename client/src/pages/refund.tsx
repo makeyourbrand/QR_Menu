@@ -64,7 +64,7 @@ export default function RefundPage() {
                     III. Subscription Plans and Billing
                   </h2>
                   <ol className="list-decimal list-inside text-muted-foreground space-y-2">
-                    <li>Make a Brand offers the following subscription plans: <strong>Starter</strong>, <strong>Growth</strong>, and <strong>Scale</strong>.</li>
+                    <li>Make a Brand offers the following subscription plans: <strong>Starter</strong>, <strong>Growth</strong>, and <strong>Ultra Pro</strong>.</li>
                     <li>Subscriptions are available on <strong>monthly</strong> or <strong>yearly</strong> billing cycles. Yearly plans receive a 20% discount.</li>
                     <li>All payments are processed securely through <strong>Razorpay</strong>. We accept credit cards, debit cards, and UPI payments.</li>
                     <li>Subscriptions are <strong>not auto-renewed</strong>. You must manually renew your plan from the dashboard before or after your current period expires.</li>

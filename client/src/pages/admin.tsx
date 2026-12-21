@@ -531,7 +531,7 @@ export default function AdminPage() {
                               ? rest?.plan_type === "standard"
                                 ? "Growth"
                                 : rest?.plan_type === "pro"
-                                ? "Scale"
+                                ? "Ultra Pro"
                                 : "Starter"
                               : "Expired"}
                           </Badge>
@@ -617,7 +617,7 @@ export default function AdminPage() {
                   <SelectItem value="all">All Subscriptions</SelectItem>
                   <SelectItem value="basic">Starter (Basic)</SelectItem>
                   <SelectItem value="standard">Growth (Standard)</SelectItem>
-                  <SelectItem value="pro">Scale (Pro)</SelectItem>
+                  <SelectItem value="pro">Ultra Pro</SelectItem>
                   <SelectItem value="free">Free / Expired</SelectItem>
                 </SelectContent>
               </Select>
@@ -681,7 +681,7 @@ export default function AdminPage() {
                                   ? restaurant.plan_type === "standard"
                                     ? "Growth (Standard)"
                                     : restaurant.plan_type === "pro"
-                                    ? "Scale (Pro)"
+                                    ? "Ultra Pro"
                                     : "Starter (Basic)"
                                   : "Expired / Free"}
                               </Badge>
@@ -820,7 +820,7 @@ export default function AdminPage() {
                   <SelectItem value="free">Free / Expired</SelectItem>
                   <SelectItem value="basic">Starter (Basic)</SelectItem>
                   <SelectItem value="standard">Growth (Standard)</SelectItem>
-                  <SelectItem value="pro">Scale (Pro)</SelectItem>
+                  <SelectItem value="pro">Ultra Pro</SelectItem>
                 </SelectContent>
               </Select>
             </div>

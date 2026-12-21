@@ -388,7 +388,7 @@ export default function QRCodePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center space-y-6">
-              {/* Table Selector — Growth/Scale only */}
+              {/* Table Selector — Growth/Ultra Pro only */}
               {isStandardOrHigher && (
                 <div className="w-full">
                   <div className="flex items-center justify-between mb-3">
@@ -469,7 +469,7 @@ export default function QRCodePage() {
                   }
                 />
 
-                {/* Table No. label - bottom (Growth/Scale only) */}
+                {/* Table No. label - bottom (Growth/Ultra Pro only) */}
                 {isStandardOrHigher && (
                   <p
                     className="text-center font-bold text-base mt-3"
@@ -532,7 +532,7 @@ export default function QRCodePage() {
                 </Button>
               </div>
 
-              {/* Table Count + Download All — Growth/Scale only */}
+              {/* Table Count + Download All — Growth/Ultra Pro only */}
               {isStandardOrHigher && (
                 <div className="w-full space-y-3">
                   {/* How many tables? */}

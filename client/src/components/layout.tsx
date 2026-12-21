@@ -22,6 +22,7 @@ import {
   Settings,
   Cloud,
   ArrowLeft,
+  Bot,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -146,6 +147,7 @@ export function Sidebar() {
     { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin },
     { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin },
     { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher && !isAdmin },
+    { href: "/dashboard/ai", icon: Bot, label: "AI Assistant" }, // Ultra Pro; page shows upgrade prompt otherwise
     { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive && !isAdmin },
     { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive && !isAdmin },
     ...(!isAdmin

@@ -71,7 +71,7 @@ export default function TermsPage() {
                       <strong>"Services"</strong> refers to all features provided by the Platform, including digital menu creation, QR code generation, order management, analytics, and subscription management.
                     </li>
                     <li>
-                      <strong>"Subscription"</strong> refers to the paid plan (Starter, Growth, or Scale) that grants access to specific features on the Platform.
+                      <strong>"Subscription"</strong> refers to the paid plan (Starter, Growth, or Ultra Pro) that grants access to specific features on the Platform.
                     </li>
                   </ul>
                 </section>
@@ -85,7 +85,7 @@ export default function TermsPage() {
                     <li>You must be at least 18 years of age to use the Platform.</li>
                     <li>You must have the legal authority to enter into a binding agreement on behalf of yourself or the business entity you represent.</li>
                     <li>You must provide accurate, current, and complete information when creating an account.</li>
-                    <li>One restaurant is permitted per Starter plan account. Growth and Scale plans may offer multi-location support.</li>
+                    <li>One restaurant is permitted per Starter plan account. Growth and Ultra Pro plans may offer multi-location support.</li>
                   </ol>
                 </section>
 
@@ -118,7 +118,7 @@ export default function TermsPage() {
                       <strong>Growth Plan:</strong> All Starter features plus order management dashboard, real-time order notifications, table-wise ordering, unique order tokens, WhatsApp notifications, payment tracking, and sound alerts.
                     </li>
                     <li>
-                      <strong>Scale Plan:</strong> All Growth features plus custom restaurant themes, priority support, analytics dashboard, dedicated account manager, and custom pricing options.
+                      <strong>Ultra Pro Plan:</strong> All Growth features plus an AI assistant (daily brief, menu insights, menu item descriptions and answers to questions about your own sales data), subject to a fair-use monthly limit. Billed monthly.
                     </li>
                   </ul>
                   <p className="text-muted-foreground leading-relaxed mt-3">

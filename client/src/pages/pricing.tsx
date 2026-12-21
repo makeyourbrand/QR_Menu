@@ -28,6 +28,7 @@ const fadeInUp = {
 
 const MONTHLY_PRICE = 199;
 const GROWTH_MONTHLY_PRICE = 499;
+const ULTRA_PRO_MONTHLY_PRICE = 10000; // monthly billing only
 const YEARLY_DISCOUNT = 20;
 const YEARLY_PRICE = Math.round(
   MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
@@ -175,28 +176,29 @@ export default function PricingPage() {
               />
             </motion.div>
 
-            {/* Scale Plan */}
+            {/* Ultra Pro Plan (replaces Scale; stored as plan_type 'pro') */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.3 }}
             >
               <PricingCard
-                title="Scale"
+                title="Ultra Pro"
                 icon={<Crown className="h-5 w-5" />}
-                price="Custom"
-                period=""
-                description="Complete solution for established venues and chains."
-                buttonText="Contact Us"
+                price={`₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}`}
+                period="/month (monthly billing)"
+                description="Everything in Growth, plus an AI assistant that helps you make daily decisions from your own sales data."
+                buttonText="Get Started"
                 highlighted={false}
-                comingSoon={true}
-                billingCycle={billingCycle}
+                comingSoon={false}
+                billingCycle="monthly"
                 features={[
                   "Everything in Growth",
-                  "Custom Restaurant Themes",
-                  "Priority Support",
-                  "Analytics Dashboard",
-                  "Dedicated Account Manager",
+                  "AI Daily Brief: yesterday & today's orders, revenue and 3 things to do today",
+                  "AI Menu Insights: what to promote, re-price or remove",
+                  "AI menu descriptions in English, Hindi or Bengali",
+                  "Ask AI questions about your sales",
+                  "Fair-use monthly AI limit",
                 ]}
                 missingFeatures={[]}
               />
@@ -258,8 +260,8 @@ export default function PricingPage() {
                 answer="Yes! The Starter plan comes with the first month completely free. After that, it's just ₹199/month to keep your digital menu running."
               />
               <FAQItem
-                question="When will the Scale plan be available?"
-                answer="The Growth plan, with table ordering, custom themes and analytics, is available today. The Scale plan for multi-outlet businesses is coming soon."
+                question="What does the AI in Ultra Pro do?"
+                answer="Ultra Pro adds an AI assistant to your dashboard. It reads your own QR menu orders, menu items and menu scans and gives you a short daily brief, menu suggestions, menu item descriptions and answers to your questions in simple English. It only uses your data and tells you when there isn't enough data to answer."
               />
               <FAQItem
                 question="Do I need to print new QR codes if I change plans?"
