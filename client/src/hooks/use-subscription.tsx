@@ -32,6 +32,8 @@ export function useSubscription() {
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
   const isStandardOrHigher = (restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro') && daysRemaining > 0;
+  // Ultra Pro (top tier, includes the AI assistant) is stored as plan_type 'pro'.
+  const isUltraPro = restaurant?.plan_type === 'pro' && daysRemaining > 0;
 
   return {
     restaurant,
@@ -41,6 +43,7 @@ export function useSubscription() {
     isExpired,
     isFreeTrial,
     isStandardOrHigher,
+    isUltraPro,
     planType: restaurant?.plan_type,
   };
 }

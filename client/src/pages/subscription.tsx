@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
+import { UltraProPlanCard, ULTRA_PRO_MONTHLY_PRICE } from "@/components/ultra-pro-plan-card";
 
 declare global {
   interface Window {
@@ -80,8 +81,9 @@ export default function SubscriptionPage() {
   const daysRemaining = getDaysRemaining();
   const isGrowthPlan = restaurant?.plan_type === "standard";
   const isStarterPlan = restaurant?.plan_type === "basic";
-  const isActive = (isStarterPlan || isGrowthPlan) && daysRemaining > 0;
-  const isExpired = (isStarterPlan || isGrowthPlan) && daysRemaining <= 0;
+  const isUltraProPlan = restaurant?.plan_type === "pro"; // Ultra Pro
+  const isActive = (isStarterPlan || isGrowthPlan || isUltraProPlan) && daysRemaining > 0;
+  const isExpired = (isStarterPlan || isGrowthPlan || isUltraProPlan) && daysRemaining <= 0;
   const isFreeTrial =
     isActive &&
     isStarterPlan &&
@@ -91,8 +93,10 @@ export default function SubscriptionPage() {
     !!restaurant?.razorpay_payment_id && (restaurant?.last_payment_amount ?? 0) > 0;
   
   // Get current plan display info
-  const currentPlanName = isGrowthPlan ? "Growth Plan" : "Starter Plan";
-  const currentPlanPrice = isGrowthPlan ? `₹${GROWTH_PLAN_MONTHLY_PRICE}/month` : `₹${STARTER_PLAN_MONTHLY_PRICE}/month`;
+  const currentPlanName = isUltraProPlan ? "Ultra Pro Plan" : isGrowthPlan ? "Growth Plan" : "Starter Plan";
+  const currentPlanPrice = isUltraProPlan
+    ? `₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}/month`
+    : isGrowthPlan ? `₹${GROWTH_PLAN_MONTHLY_PRICE}/month` : `₹${STARTER_PLAN_MONTHLY_PRICE}/month`;
 
   const updateSubscriptionMutation = useMutation({
     mutationFn: (data: {
@@ -528,15 +532,15 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {isGrowthPlan ? (
-              // User has Growth plan - Starter is included
+            {isGrowthPlan || (isUltraProPlan && isActive) ? (
+              // User has Growth / Ultra Pro plan - Starter is included
               <Button
                 className="w-full h-12 bg-stone-100 text-stone-500"
                 size="lg"
                 disabled
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Included in Growth Plan
+                Included in {isUltraProPlan ? "Ultra Pro" : "Growth"} Plan
               </Button>
             ) : isActive && !isFreeTrial ? (
               <Button
@@ -694,7 +698,12 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {restaurant?.plan_type === 'standard' ? (
+            {isUltraProPlan && isActive ? (
+              <Button className="w-full h-12 bg-stone-100 text-stone-500" size="lg" disabled>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Included in Ultra Pro Plan
+              </Button>
+            ) : restaurant?.plan_type === 'standard' ? (
               <Button
                 className="w-full h-12 bg-stone-100 hover:bg-stone-200 text-stone-700"
                 size="lg"
@@ -729,6 +738,8 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
+        {/* Ultra Pro Plan Card (server-verified checkout) */}
+        <UltraProPlanCard />
 
         {hasPaidBefore && (
           <Card>
@@ -739,7 +750,7 @@ export default function SubscriptionPage() {
               <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
                 <div>
                   <p className="font-medium text-sm md:text-base">
-                    {restaurant.plan_type === "standard" ? "Growth Plan" : "Starter Plan"}
+                    {restaurant.plan_type === "pro" ? "Ultra Pro Plan" : restaurant.plan_type === "standard" ? "Growth Plan" : "Starter Plan"}
                   </p>
                   <p className="text-xs md:text-sm text-muted-foreground">
                     {formatDate(restaurant.plan_start_date)}

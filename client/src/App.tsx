@@ -20,6 +20,7 @@ import SubscriptionPage from "@/pages/subscription";
 import OrdersPage from "@/pages/orders";
 import ThemesPage from "@/pages/themes";
 import AnalyticsPage from "@/pages/analytics";
+import AiAssistantPage from "@/pages/ai-assistant";
 import PublicMenu from "@/pages/public-menu";
 import DemoMenu from "@demo/DemoMenu";
 import DemoQRPage from "@demo/DemoQRPage";
@@ -130,6 +131,9 @@ function RouterContent() {
       </Route>
       <Route path="/dashboard/analytics">
         <ProtectedRoute component={AnalyticsPage} />
+      </Route>
+      <Route path="/dashboard/ai">
+        <ProtectedRoute component={AiAssistantPage} />
       </Route>
       <Route path="/dashboard/qr">
         <ProtectedRoute component={QRCodePage} />

@@ -154,7 +154,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
 
   // Show plan selection if expired
   if (isExpired) {
-    const previousPlan = restaurant.plan_type === "standard" ? "Growth" : "Starter";
+    const previousPlan = restaurant.plan_type === "pro" ? "Ultra Pro" : restaurant.plan_type === "standard" ? "Growth" : "Starter";
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20 p-4">
