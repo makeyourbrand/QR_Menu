@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/layout";
 import {
   Card,
@@ -148,7 +148,7 @@ export default function AnalyticsPage() {
     .slice(0, 5);
 
   // Orders per day trend (last N days)
-  const dailyOrders = useMemo(() => {
+  const dailyOrders = (() => {
     const daysToShow = timePeriod === 0 ? 30 : Math.min(timePeriod, 30);
     const days: { date: string; label: string; count: number }[] = [];
     const now = new Date();
@@ -171,7 +171,7 @@ export default function AnalyticsPage() {
     });
 
     return days;
-  }, [orders, timePeriod]);
+  })();
 
   const maxDailyOrders = Math.max(...dailyOrders.map((d) => d.count), 1);
 
