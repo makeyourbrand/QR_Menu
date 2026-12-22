@@ -168,7 +168,7 @@ export default function TermsPage() {
                   </h2>
                   <ol className="list-decimal list-inside text-muted-foreground space-y-2">
                     <li>
-                      <strong>Free Trial:</strong> New users receive a complimentary one-month free trial with full access to Starter plan features. No payment information is required to start the trial.
+                      <strong>Free Trial:</strong> New users receive a complimentary one-month free trial with full access to Growth plan features. No payment information is required to start the trial.
                     </li>
                     <li>
                       <strong>Subscription Plans:</strong> After the trial period, continued access requires a paid subscription. Plans are available on monthly or yearly billing cycles, with a 20% discount for yearly subscriptions.

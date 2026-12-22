@@ -50,7 +50,7 @@ export default function RefundPage() {
                     II. Free Trial Period
                   </h2>
                   <ol className="list-decimal list-inside text-muted-foreground space-y-2">
-                    <li>All new users are eligible for a <strong>complimentary one-month (30-day) free trial</strong> upon registration, with full access to Starter plan features.</li>
+                    <li>All new users are eligible for a <strong>complimentary one-month (30-day) free trial</strong> upon registration, with full access to Growth plan features.</li>
                     <li>No payment information is required to start the free trial.</li>
                     <li>The free trial is designed to give you sufficient time to explore and evaluate all features of the Platform before committing to a paid subscription.</li>
                     <li>The free trial is available only once per account. Creating multiple accounts to avail of additional free trials is prohibited.</li>

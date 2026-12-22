@@ -256,8 +256,8 @@ export default function PricingPage() {
                 answer="Yes, you can upgrade or downgrade your plan at any time from your dashboard once the paid plans are available. Changes take effect immediately."
               />
               <FAQItem
-                question="Is the Starter plan really free?"
-                answer="Yes! The Starter plan comes with the first month completely free. After that, it's just ₹199/month to keep your digital menu running."
+                question="Is the first month really free?"
+                answer="Yes. Every new cafe gets its first month free with full Growth features, no card needed. After that, pick Starter at ₹199/month or Growth at ₹499/month."
               />
               <FAQItem
                 question="What does the AI in Ultra Pro do?"

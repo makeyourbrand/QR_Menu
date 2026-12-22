@@ -765,7 +765,7 @@ export default function AdminPage() {
               <div className="flex items-center justify-between py-2 border-b">
                 <div>
                   <Label className="font-semibold">Free Trial Period (Days)</Label>
-                  <p className="text-xs text-stone-400">Length of the Starter Plan trial on account creation.</p>
+                  <p className="text-xs text-stone-400">Length of the free Growth trial on account creation.</p>
                 </div>
                 <Input
                   type="number"
