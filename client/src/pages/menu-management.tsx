@@ -20,6 +20,7 @@ import {
   ArrowUp,
   ArrowDown,
   RotateCcw,
+  Star,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -101,6 +102,7 @@ export default function MenuManagement() {
   const [itemDescription, setItemDescription] = useState("");
   const [itemCategory, setItemCategory] = useState("");
   const [itemIsVeg, setItemIsVeg] = useState(true);
+  const [itemRecommended, setItemRecommended] = useState(false);
   const [itemImage, setItemImage] = useState<File | null>(null);
   const [itemImagePreview, setItemImagePreview] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -118,6 +120,7 @@ export default function MenuManagement() {
   const [editDescription, setEditDescription] = useState("");
   const [editCategory, setEditCategory] = useState("");
   const [editIsVeg, setEditIsVeg] = useState(true);
+  const [editRecommended, setEditRecommended] = useState(false);
   const [editImage, setEditImage] = useState<File | null>(null);
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editUploadingImage, setEditUploadingImage] = useState(false);
@@ -294,6 +297,22 @@ export default function MenuManagement() {
     },
   });
 
+  // One-tap "Recommended" star in the item list
+  const toggleRecommendedMutation = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: boolean }) =>
+      api.updateProduct(id, { is_recommended: value } as any),
+    onSuccess: (_d, v) => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      toast({
+        title: v.value ? "Marked as Recommended" : "Removed from Recommended",
+        description: v.value ? "Guests see a ★ Recommended tag on this dish." : undefined,
+      });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update item", variant: "destructive" });
+    },
+  });
+
   // Trash Bin State & Queries
   const [isTrashBinOpen, setIsTrashBinOpen] = useState(false);
 
@@ -396,6 +415,7 @@ export default function MenuManagement() {
     setItemDescription("");
     setItemCategory("");
     setItemIsVeg(true);
+    setItemRecommended(false);
     setItemImage(null);
     setItemImagePreview("");
   };
@@ -417,6 +437,7 @@ export default function MenuManagement() {
     setEditDescription(product.description || "");
     setEditCategory(product.category_id);
     setEditIsVeg(product.is_veg);
+    setEditRecommended(!!product.is_recommended);
     setEditImagePreview(product.image_url || "");
     setIsEditItemOpen(true);
   };
@@ -489,6 +510,7 @@ export default function MenuManagement() {
         description: editDescription || "",
         category_id: editCategory,
         is_veg: editIsVeg,
+        is_recommended: editRecommended,
         image_url: imageUrl,
       },
     });
@@ -565,6 +587,7 @@ export default function MenuManagement() {
       price: parseFloat(itemPrice),
       image_url: imageUrl,
       is_veg: itemIsVeg,
+      is_recommended: itemRecommended,
     });
     setUploadingImage(false);
   };
@@ -1044,6 +1067,20 @@ export default function MenuManagement() {
                   </div>
                 );
               })()}
+
+              {/* Recommended Toggle */}
+              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${itemRecommended ? "bg-amber-100 text-amber-600" : "bg-muted text-muted-foreground"}`}>
+                    <Star className={`h-4 w-4 sm:h-5 sm:w-5 ${itemRecommended ? "fill-amber-400" : ""}`} />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm sm:text-base">Recommended</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Shows a ★ Recommended tag and comes first when guests sort by Recommended</p>
+                  </div>
+                </div>
+                <Switch checked={itemRecommended} onCheckedChange={setItemRecommended} />
+              </div>
             </div>
             <DialogFooter>
               <Button
@@ -1261,6 +1298,17 @@ export default function MenuManagement() {
                             </div>
 
                             <div className="flex items-center gap-1 md:gap-3 shrink-0">
+                              {/* Recommended star */}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => toggleRecommendedMutation.mutate({ id: product.id, value: !product.is_recommended })}
+                                title={product.is_recommended ? "Recommended (tap to remove)" : "Mark as Recommended"}
+                                aria-pressed={!!product.is_recommended}
+                              >
+                                <Star className={`h-4 w-4 ${product.is_recommended ? "fill-amber-400 text-amber-500" : "text-muted-foreground"}`} />
+                              </Button>
                               {/* Playlist Order Controls */}
                               <div className="flex flex-col gap-0.5">
                                 <Button
@@ -1499,6 +1547,20 @@ export default function MenuManagement() {
                 </div>
               );
             })()}
+
+              {/* Recommended Toggle */}
+              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${editRecommended ? "bg-amber-100 text-amber-600" : "bg-muted text-muted-foreground"}`}>
+                    <Star className={`h-4 w-4 sm:h-5 sm:w-5 ${editRecommended ? "fill-amber-400" : ""}`} />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm sm:text-base">Recommended</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Shows a ★ Recommended tag and comes first when guests sort by Recommended</p>
+                  </div>
+                </div>
+                <Switch checked={editRecommended} onCheckedChange={setEditRecommended} />
+              </div>
           </div>
           <DialogFooter>
             <Button

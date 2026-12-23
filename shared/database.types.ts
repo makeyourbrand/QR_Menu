@@ -240,6 +240,7 @@ export type Database = {
           image_url: string | null
           is_available: boolean
           is_veg: boolean
+          is_recommended: boolean
           name: string
           price: number
           restaurant_id: string
@@ -254,6 +255,7 @@ export type Database = {
           image_url?: string | null
           is_available?: boolean
           is_veg?: boolean
+          is_recommended?: boolean
           name: string
           price: number
           restaurant_id: string
@@ -268,6 +270,7 @@ export type Database = {
           image_url?: string | null
           is_available?: boolean
           is_veg?: boolean
+          is_recommended?: boolean
           name?: string
           price?: number
           restaurant_id?: string

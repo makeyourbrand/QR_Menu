@@ -20,8 +20,22 @@ import { CartProvider, useCart } from "@/lib/cart-context";
 import { CartDrawer } from "@/components/cart-drawer";
 import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
-import { ProductCard, CompactProductCard, VegIndicator } from "@/components/menu";
+import { ProductCard, CompactProductCard, VegIndicator, type MenuTag } from "@/components/menu";
 import { decryptTableNumber } from "@/lib/table-cipher";
+
+type SortKey = "default" | "recommended" | "popular" | "new" | "price_low" | "price_high" | "name";
+
+const SORT_OPTIONS: { value: SortKey; label: string; short: string }[] = [
+  { value: "default", label: "Menu order", short: "Sort" },
+  { value: "recommended", label: "Recommended", short: "Recommended" },
+  { value: "popular", label: "Most ordered", short: "Most ordered" },
+  { value: "new", label: "New", short: "New" },
+  { value: "price_low", label: "Price: Low to High", short: "Price ↑" },
+  { value: "price_high", label: "Price: High to Low", short: "Price ↓" },
+  { value: "name", label: "Name: A to Z", short: "A to Z" },
+];
+
+const NEW_DAYS = 14;
 
 export default function PublicMenu() {
   const [, params] = useRoute("/menu/:restaurantId");
@@ -46,7 +60,8 @@ export default function PublicMenu() {
   const [searchFocused, setSearchFocused] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [dietFilter, setDietFilter] = useState<"all" | "veg" | "nonveg">("all");
-  const [sortBy, setSortBy] = useState<"default" | "price_low" | "price_high">("default");
+  const [sortBy, setSortBy] = useState<SortKey>("default");
+  const [orderCounts, setOrderCounts] = useState<Record<string, number>>({});
   const [showSortDropdown, setShowSortDropdown] = useState(false);
   const [isHeaderSticky, setIsHeaderSticky] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
@@ -78,6 +93,12 @@ export default function PublicMenu() {
         setError(err);
         setIsLoading(false);
       });
+  }, [restaurantId]);
+
+  // Units sold per dish (last 30 days) for "Most ordered" and Bestseller tags
+  useEffect(() => {
+    if (!restaurantId) return;
+    api.getProductOrderCounts(restaurantId).then(setOrderCounts).catch(() => setOrderCounts({}));
   }, [restaurantId]);
 
   // Record QR scan event (fire-and-forget, never blocks menu)
@@ -252,19 +273,47 @@ export default function PublicMenu() {
     return defaultVariant;
   };
 
-  // Sort the grouped products dynamically based on the active variant's properties
+  // Per-dish facts used by sorting and tags (a dish may have several variants)
+  const dishQty = (g: any) => (g.variants || [g]).reduce((n: number, v: any) => n + (orderCounts[v.id] || 0), 0);
+  const dishRecommended = (g: any) => (g.variants || [g]).some((v: any) => v.is_recommended);
+  const dishAddedAt = (g: any) => Math.max(...(g.variants || [g]).map((v: any) => new Date(v.created_at).getTime() || 0));
+  const newSince = Date.now() - NEW_DAYS * 86400000;
+
+  // Bestseller = top 3 dishes by units sold, with at least 3 sold
+  const bestsellerIds = new Set(
+    [...allGroupedProducts]
+      .map((g) => ({ id: g.id, q: dishQty(g) }))
+      .filter((x) => x.q >= 3)
+      .sort((a, b) => b.q - a.q)
+      .slice(0, 3)
+      .map((x) => x.id),
+  );
+  const tagsFor = (g: any): MenuTag[] => {
+    const t: MenuTag[] = [];
+    if (dishRecommended(g)) t.push("recommended");
+    if (bestsellerIds.has(g.id)) t.push("bestseller");
+    if (dishAddedAt(g) >= newSince) t.push("new");
+    return t;
+  };
+
+  // Sort (stable: ties keep the owner's menu order)
   const filteredGroupedProducts = [...dietFilteredGroupedProducts].sort((a, b) => {
     const varA = getActiveVariant(a, dietFilter);
     const varB = getActiveVariant(b, dietFilter);
-
-    if (sortBy === "price_low") {
-      return Number(varA.price) - Number(varB.price);
+    switch (sortBy) {
+      case "price_low": return Number(varA.price) - Number(varB.price);
+      case "price_high": return Number(varB.price) - Number(varA.price);
+      case "recommended": return Number(dishRecommended(b)) - Number(dishRecommended(a));
+      case "popular": return dishQty(b) - dishQty(a);
+      case "new": return dishAddedAt(b) - dishAddedAt(a);
+      case "name": return String(a.name).localeCompare(String(b.name), "en", { sensitivity: "base" });
+      default: return 0;
     }
-    if (sortBy === "price_high") {
-      return Number(varB.price) - Number(varA.price);
-    }
-    return 0; // Default order
   });
+
+  // Searching or sorting shows one list across all categories, so the order is visible
+  const flatView = !!searchQuery || sortBy !== "default";
+  const sortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? "";
 
   // Compute active categories that contain matching filtered grouped products
   const activeCategories = categories.filter((cat) => {
@@ -288,11 +337,11 @@ export default function PublicMenu() {
   const reachLast = useCallback((id: string) => {
     if (!isScrollingRef.current) setActiveCategory(id);
   }, []);
-  useBottomIsLastCategory(activeCategories[activeCategories.length - 1]?.id, reachLast, !!searchQuery);
+  useBottomIsLastCategory(activeCategories[activeCategories.length - 1]?.id, reachLast, flatView);
 
   // Scroll spy to update activeCategory as user scrolls
   useEffect(() => {
-    if (searchQuery) return; // Don't scroll spy during search results view
+    if (flatView) return; // No scroll spy in the single-list view (search or sort)
 
     const observerOptions = {
       root: null,
@@ -318,7 +367,7 @@ export default function PublicMenu() {
     });
 
     return () => observer.disconnect();
-  }, [activeCategories, searchQuery]);
+  }, [activeCategories, flatView]);
 
   // Scroll back to active category when filter changes to prevent layout shift disorientation
   const firstUpdate = useRef(true);
@@ -384,6 +433,11 @@ export default function PublicMenu() {
     .slice(0, 8);
 
   const scrollToCategory = (catId: string) => {
+    if (sortBy !== "default" && !searchQuery) {
+      setSortBy("default");
+      setTimeout(() => scrollToCategory(catId), 60);
+      return;
+    }
     isScrollingRef.current = true;
     setActiveCategory(catId);
     
@@ -667,25 +721,22 @@ export default function PublicMenu() {
                         }`}
                     >
                       <Flame className="h-3.5 w-3.5 text-orange-500" />
-                      {sortBy === "default" && "Sort"}
-                      {sortBy === "price_low" && "Price: Low to High"}
-                      {sortBy === "price_high" && "Price: High to Low"}
+                      Sort
+                      {sortBy !== "default" && (
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} aria-label="sort on" />
+                      )}
                       <ChevronDown className="h-3 w-3" />
                     </button>
 
                     {showSortDropdown && (
                       <>
                         <div className="fixed inset-0 z-10" onClick={() => setShowSortDropdown(false)} />
-                        <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[140px]">
-                          {[
-                            { value: "default", label: "Default" },
-                            { value: "price_low", label: "Price: Low" },
-                            { value: "price_high", label: "Price: High" },
-                          ].map((option) => (
+                        <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-20 min-w-[180px]">
+                          {SORT_OPTIONS.map((option) => (
                             <button
                               key={option.value}
                               onClick={() => {
-                                setSortBy(option.value as typeof sortBy);
+                                setSortBy(option.value);
                                 setShowSortDropdown(false);
                               }}
                               className={`w-full text-left px-4 py-2 text-xs hover:bg-gray-50 transition-colors ${sortBy === option.value ? "font-semibold" : "text-gray-600"
@@ -714,7 +765,7 @@ export default function PublicMenu() {
       {isHeaderSticky && <div className="h-32" />}
 
       {/* ===== CHEF'S PICK BANNER ===== */}
-      {featuredProduct && !searchQuery && dietFilter === "all" && (
+      {featuredProduct && !flatView && dietFilter === "all" && (
         <div className="px-4 pb-4">
           <div
             className="relative rounded-2xl overflow-hidden shadow-md"
@@ -768,16 +819,26 @@ export default function PublicMenu() {
 
       {/* ===== MENU LIST ===== */}
       <div className="px-4 space-y-3">
-        {searchQuery ? (
-          // Filtered Results
+        {flatView ? (
+          // One list: search results and/or a chosen sort order
           <section>
-            <h2 className="text-lg font-bold font-heading mb-3 text-gray-800">
-              Search Results ({filteredGroupedProducts.length})
-            </h2>
+            <div className="flex items-center justify-between mb-3 gap-2">
+              <h2 className="text-lg font-bold font-heading text-gray-800">
+                {searchQuery ? "Search Results" : sortLabel} ({filteredGroupedProducts.length})
+              </h2>
+              {sortBy !== "default" && (
+                <button
+                  onClick={() => setSortBy("default")}
+                  className="text-xs font-semibold px-3 py-1.5 rounded-full border border-gray-200 text-gray-600 shrink-0"
+                >
+                  Clear sort ✕
+                </button>
+              )}
+            </div>
             <div>
               {filteredGroupedProducts.length === 0 ? (
                 <p className="text-muted-foreground text-center py-8">
-                  No dishes found matching "{searchQuery}"
+                  {searchQuery ? `No dishes found matching "${searchQuery}"` : "No dishes to show."}
                 </p>
               ) : (
                 filteredGroupedProducts.map((product) => (
@@ -788,6 +849,7 @@ export default function PublicMenu() {
                     canOrder={canOrder}
                     categoryName={categories.find(c => c.id === product.category_id)?.name || ""}
                     dietFilter={dietFilter}
+                    tags={tagsFor(product)}
                   />
                 ))
               )}
@@ -868,6 +930,7 @@ export default function PublicMenu() {
                           canOrder={canOrder}
                           categoryName={category.name}
                           dietFilter={dietFilter}
+                          tags={tagsFor(product)}
                         />
                       ))}
                     </motion.div>

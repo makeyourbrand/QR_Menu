@@ -16,10 +16,32 @@ interface ProductCardProps {
   canOrder?: boolean;
   categoryName?: string;
   dietFilter?: "all" | "veg" | "nonveg";
+  tags?: MenuTag[];
+}
+
+export type MenuTag = "recommended" | "bestseller" | "new";
+
+const TAG_STYLE: Record<MenuTag, { label: string; cls: string }> = {
+  recommended: { label: "★ Recommended", cls: "bg-amber-50 text-amber-700 border-amber-200" },
+  bestseller: { label: "🔥 Bestseller", cls: "bg-orange-50 text-orange-700 border-orange-200" },
+  new: { label: "New", cls: "bg-sky-50 text-sky-700 border-sky-200" },
+};
+
+export function MenuTags({ tags }: { tags?: MenuTag[] }) {
+  if (!tags || tags.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1 mb-1">
+      {tags.map((t) => (
+        <span key={t} className={`text-[10px] font-semibold leading-none px-1.5 py-1 rounded-md border ${TAG_STYLE[t].cls}`}>
+          {TAG_STYLE[t].label}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 // Product Card Component - Swiggy/Zomato Style Premium Horizontal Layout
-export function ProductCard({ product, onClick, canOrder = false, categoryName = "", dietFilter = "all" }: ProductCardProps) {
+export function ProductCard({ product, onClick, canOrder = false, categoryName = "", dietFilter = "all", tags }: ProductCardProps) {
   const [isFavorited, setIsFavorited] = useState(false);
 
   const isBeverage = categoryName ? (
@@ -100,6 +122,7 @@ export function ProductCard({ product, onClick, canOrder = false, categoryName =
       {/* Right side: Details */}
       <div className="flex-1 flex flex-col justify-between min-w-0">
         <div>
+          <MenuTags tags={tags} />
           {/* Title Row with Veg Indicator */}
           <div className="flex items-center gap-2 mb-1">
             <VegIndicator isVeg={selectedVariant.is_veg} isBeverage={isBeverage} />

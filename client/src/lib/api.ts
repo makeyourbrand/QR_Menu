@@ -303,6 +303,7 @@ export async function createProduct(restaurantId: string, productData: {
   price: number;
   image_url?: string | null;
   is_veg?: boolean;
+  is_recommended?: boolean;
 }): Promise<Product> {
   if (isOffline()) {
     const newProduct: Product = {
@@ -315,6 +316,7 @@ export async function createProduct(restaurantId: string, productData: {
       image_url: productData.image_url || null,
       is_available: true,
       is_veg: productData.is_veg ?? true,
+      is_recommended: productData.is_recommended ?? false,
       order_index: 0,
       deleted_at: null,
       created_at: new Date().toISOString(),
@@ -1127,4 +1129,14 @@ export async function updateRestaurantOwner(
     .single();
   if (error) throw error;
   return data;
+}
+
+/** Units of each dish sold in the last 30 days (for "Most ordered"). Empty if unavailable. */
+export async function getProductOrderCounts(restaurantId: string): Promise<Record<string, number>> {
+  if (isOffline()) return {};
+  const { data, error } = await (supabase as any).rpc('product_order_counts', { p_restaurant_id: restaurantId });
+  if (error || !Array.isArray(data)) return {};
+  const out: Record<string, number> = {};
+  for (const row of data as { product_id: string; qty: number }[]) out[row.product_id] = Number(row.qty) || 0;
+  return out;
 }
