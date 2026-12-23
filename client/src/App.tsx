@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect, Router } from "wouter";
+import { Switch, Route, Redirect, Router, useLocation } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -63,6 +63,13 @@ function ProtectedRoute({
 function RouterContent() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const [location] = useLocation();
+
+  // Owner dashboard keeps the original slate/indigo theme; the public site uses the brand theme.
+  useEffect(() => {
+    const classic = location === "/dashboard" || location.startsWith("/dashboard/");
+    document.documentElement.classList.toggle("theme-classic", classic);
+  }, [location]);
 
   useEffect(() => {
     if (localStorage.getItem("should_sync_after_signin") === "true" && user) {
