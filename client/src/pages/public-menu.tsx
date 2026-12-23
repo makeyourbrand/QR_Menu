@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useFollowActiveTab, useBottomIsLastCategory } from "@/hooks/use-follow-active-tab";
 import { useRoute } from "wouter";
 import { Search, Plus, ChevronDown, Flame, ArrowRight, Instagram, Facebook, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -282,6 +283,13 @@ export default function PublicMenu() {
     }
   }, [activeCategories, activeCategory]);
 
+  // Slide the category strip so the active tab is always visible
+  useFollowActiveTab(activeCategory, isHeaderSticky);
+  const reachLast = useCallback((id: string) => {
+    if (!isScrollingRef.current) setActiveCategory(id);
+  }, []);
+  useBottomIsLastCategory(activeCategories[activeCategories.length - 1]?.id, reachLast, !!searchQuery);
+
   // Scroll spy to update activeCategory as user scrolls
   useEffect(() => {
     if (searchQuery) return; // Don't scroll spy during search results view
@@ -498,12 +506,13 @@ export default function PublicMenu() {
             className="bg-white rounded-2xl shadow-lg border border-gray-100 pt-2 pb-1"
             ref={categoryTabsRef}
           >
-            <div className="flex overflow-x-auto hide-scrollbar px-1 gap-0">
+            <div data-cat-scroller className="flex overflow-x-auto hide-scrollbar px-1 gap-0">
               {activeCategories.map((cat, index) => {
                 const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
                 return (
                    <button
                      key={cat.id}
+                     data-cat-id={cat.id}
                      onClick={() => scrollToCategory(cat.id)}
                      className="flex flex-col items-center min-w-[76px] px-2 py-2 transition-all relative"
                    >
@@ -542,12 +551,13 @@ export default function PublicMenu() {
         {/* Category Pills - Show in sticky mode */}
         {isHeaderSticky && (
           <div className="bg-white border-b border-gray-100 pt-2 pb-1">
-            <div className="flex overflow-x-auto hide-scrollbar px-2 gap-0">
+            <div data-cat-scroller className="flex overflow-x-auto hide-scrollbar px-2 gap-0">
               {activeCategories.map((cat, index) => {
                 const isActive = activeCategory === cat.id || (activeCategory === "" && index === 0);
                 return (
                    <button
                      key={cat.id}
+                     data-cat-id={cat.id}
                      onClick={() => scrollToCategory(cat.id)}
                      className="flex flex-col items-center min-w-[72px] px-2 py-1.5 transition-all relative"
                    >
