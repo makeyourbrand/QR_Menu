@@ -1047,7 +1047,7 @@ export async function getAllRestaurants(): Promise<Restaurant[]> {
 
 export async function getAllProfiles(): Promise<UserProfile[]> {
   const { data, error } = await (supabase as any)
-    .from('owner_profiles')
+    .from('profiles')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) throw error;

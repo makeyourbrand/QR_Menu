@@ -5,7 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1. Create profiles table in public schema
-CREATE TABLE IF NOT EXISTS public.owner_profiles (
+CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   email TEXT NOT NULL,
   full_name TEXT,
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.owner_profiles (
 );
 
 -- Enable Row Level Security
-ALTER TABLE public.owner_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- 2. Create system settings table for admin configurations
 CREATE TABLE IF NOT EXISTS public.system_settings (
@@ -30,11 +30,11 @@ INSERT INTO public.system_settings (key, value)
 VALUES ('admin_action_password_hash', encode(digest('admin123', 'sha256'), 'hex'))
 ON CONFLICT (key) DO NOTHING;
 
--- 3. Create triggers to sync users from auth.users to public.owner_profiles
+-- 3. Create triggers to sync users from auth.users to public.profiles
 CREATE OR REPLACE FUNCTION public.handle_user_sync()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO public.owner_profiles (id, email, full_name, is_admin)
+  INSERT INTO public.profiles (id, email, full_name, is_admin)
   VALUES (
     NEW.id,
     NEW.email,
@@ -59,7 +59,7 @@ CREATE TRIGGER on_auth_user_changes
 CREATE OR REPLACE FUNCTION public.handle_user_delete()
 RETURNS TRIGGER AS $$
 BEGIN
-  DELETE FROM public.owner_profiles WHERE id = OLD.id;
+  DELETE FROM public.profiles WHERE id = OLD.id;
   RETURN OLD;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -70,8 +70,8 @@ CREATE TRIGGER on_auth_user_deleted
   AFTER DELETE ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_user_delete();
 
--- 4. Backfill existing users from auth.users to public.owner_profiles
-INSERT INTO public.owner_profiles (id, email, full_name, is_admin)
+-- 4. Backfill existing users from auth.users to public.profiles
+INSERT INTO public.profiles (id, email, full_name, is_admin)
 SELECT 
   id,
   email,
@@ -85,7 +85,7 @@ CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean AS $$
 BEGIN
   RETURN EXISTS (
-    SELECT 1 FROM public.owner_profiles
+    SELECT 1 FROM public.profiles
     WHERE id = auth.uid() AND is_admin = true
   );
 END;
@@ -113,19 +113,19 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- 7. RLS Policies for profiles table
-DROP POLICY IF EXISTS "Users can view own profile" ON public.owner_profiles;
-CREATE POLICY "Users can view own profile" ON public.owner_profiles
+DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
+CREATE POLICY "Users can view own profile" ON public.profiles
   FOR SELECT TO authenticated
   USING (auth.uid() = id);
 
-DROP POLICY IF EXISTS "Users can update own profile" ON public.owner_profiles;
-CREATE POLICY "Users can update own profile" ON public.owner_profiles
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile" ON public.profiles
   FOR UPDATE TO authenticated
   USING (auth.uid() = id)
   WITH CHECK (auth.uid() = id);
 
-DROP POLICY IF EXISTS "Admins can manage all profiles" ON public.owner_profiles;
-CREATE POLICY "Admins can manage all profiles" ON public.owner_profiles
+DROP POLICY IF EXISTS "Admins can manage all profiles" ON public.profiles;
+CREATE POLICY "Admins can manage all profiles" ON public.profiles
   FOR ALL TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());

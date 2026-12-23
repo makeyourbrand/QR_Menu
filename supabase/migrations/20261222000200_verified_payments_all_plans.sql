@@ -304,7 +304,7 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS owner_profiles_guard_admin_flag ON public.owner_profiles;
-CREATE TRIGGER owner_profiles_guard_admin_flag
-  BEFORE INSERT OR UPDATE ON public.owner_profiles
+DROP TRIGGER IF EXISTS profiles_guard_admin_flag ON public.profiles;
+CREATE TRIGGER profiles_guard_admin_flag
+  BEFORE INSERT OR UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.guard_profile_admin_flag();
