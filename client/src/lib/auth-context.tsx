@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem("offline_user", JSON.stringify(currentSession.user));
         try {
           const { data, error } = await (supabase as any)
-            .from("profiles")
+            .from("owner_profiles")
             .select("is_admin")
             .eq("id", userId)
             .single();
