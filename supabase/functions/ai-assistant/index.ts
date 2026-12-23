@@ -115,6 +115,19 @@ async function callClaude(system: string, userContent: string): Promise<ClaudeRe
   };
 }
 
+// Demo answers while ANTHROPIC_API_KEY is not set, so the whole Ultra Pro flow can be tried.
+function demoResult(action: Action, restaurantName: string, itemName: string, question: string): ClaudeResult {
+  const note = "\n\n(Demo answer: the Claude API key isn't connected yet, so this is sample text, not an analysis of your data.)";
+  const name = restaurantName || "your cafe";
+  const texts: Record<string, string> = {
+    daily_brief: `Good morning, ${name}!\n\n• Yesterday: steady lunch rush, evening orders lighter than usual.\n• Top seller: your house cold coffee.\n• Try today: push a combo (sandwich + cold coffee) between 3 and 5 pm.\n• Check stock: milk and bread run out fastest on weekends.`,
+    menu_insights: `Menu insights for ${name}\n\n• Best performers: beverages bring most of your orders.\n• Slow movers: two dessert items have had almost no orders in 30 days; consider a smaller dessert list.\n• Pricing: your mains sit in a tight ₹180–₹260 band; one premium item at ₹320 could lift the average bill.\n• Photos: items with photos get noticeably more orders; add photos to the 5 items that have none.`,
+    write_description: `${itemName || "This dish"}: made fresh to order with simple, honest ingredients, a house favourite that pairs perfectly with a cold coffee.`,
+    ask: `You asked: "${question}"\n\nHere's how I'd approach it: look at your last 30 days of orders, compare weekdays with weekends, and test one change at a time for a week (a combo, a price tweak or a new photo).`,
+  };
+  return { text: (texts[action] ?? texts.ask) + note, inputTokens: 0, outputTokens: 0 };
+}
+
 function str(v: unknown, max: number): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
 }
@@ -206,7 +219,9 @@ Deno.serve(async (req) => {
           break;
       }
       const userContent = `<data>\n${JSON.stringify(context)}\n</data>\n\n${task}`;
-      result = await callClaude(BASE_SYSTEM_PROMPT, userContent);
+      result = Deno.env.get("ANTHROPIC_API_KEY")
+        ? await callClaude(BASE_SYSTEM_PROMPT, userContent)
+        : demoResult(action, restaurant.name, itemName, question);
     } catch (e) {
       // Don't charge the owner a request for our own / upstream failures.
       await admin.rpc("ai_usage_release", { p_restaurant_id: restaurant.id, p_month: month });

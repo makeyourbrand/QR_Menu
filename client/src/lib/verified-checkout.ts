@@ -55,6 +55,15 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
+const PLAN_NAMES: Record<VerifiedPlanType, string> = { basic: "Starter", standard: "Growth", pro: "Ultra Pro" };
+
+/** 'test' until Razorpay is connected (system_settings.payments_mode), then 'live'. */
+export async function getPaymentsMode(): Promise<"test" | "live"> {
+  const { data, error } = await (supabase as any).rpc("payments_mode");
+  if (error) return "live";
+  return data === "test" ? "test" : "live";
+}
+
 /**
  * Opens Razorpay Checkout for a server-created order and resolves once the
  * payment has been verified server-side and the plan is active.
@@ -66,6 +75,21 @@ export async function startVerifiedCheckout(opts: {
   prefill?: { email?: string; name?: string };
   themeColor?: string;
 }): Promise<VerifiedPlanResult> {
+  // Test mode (before Razorpay is connected): no real payment, the plan is activated by the database.
+  if ((await getPaymentsMode()) === "test") {
+    const cycle = opts.billingCycle ?? "monthly";
+    const ok = window.confirm(
+      `Test mode: payments are not connected yet.\n\nActivate the ${PLAN_NAMES[opts.planType]} plan (${cycle}) without paying?`,
+    );
+    if (!ok) throw new Error("dismissed");
+    const { data, error } = await (supabase as any).rpc("activate_plan_test_mode", {
+      p_plan_type: opts.planType,
+      p_billing_cycle: cycle,
+    });
+    if (error) throw new Error(error.message || "Could not activate the plan");
+    return { plan_type: data.plan_type, plan_end_date: data.plan_end_date };
+  }
+
   const loaded = await loadRazorpayScript();
   if (!loaded) throw new Error("Failed to load payment gateway. Please try again.");
 
