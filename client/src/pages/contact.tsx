@@ -158,18 +158,6 @@ export default function ContactPage() {
                     +91 7029715392
                   </a>
                 </div>
-                <div className="mt-4 pt-4 border-t border-border">
-                  <p className="text-xs text-muted-foreground/80 font-medium uppercase tracking-wider mb-1">
-                    Sales & Demo
-                  </p>
-                  <a
-                    href="tel:+917797539916"
-                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <Phone className="h-4 w-4 text-primary" />
-                    +91 7797539916
-                  </a>
-                </div>
               </motion.div>
 
               {/* Customer Support */}
