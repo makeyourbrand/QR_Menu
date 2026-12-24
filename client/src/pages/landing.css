@@ -159,7 +159,7 @@
 .mab .qr { width: 74px; height: 74px; background: var(--card); border-radius: 16px; padding: 10px; box-shadow: var(--sh-2) }
 .mab .add { width: 44px; height: 44px; border-radius: 50%; background: var(--g-800); color: #fff; display: grid; place-items: center; font-size: 26px; font-weight: 500; box-shadow: 0 12px 24px -10px oklch(28% .09 var(--h) / .8) }
 .mab .tkt { display: block; background: var(--card); border-radius: 14px; padding: 10px 14px; box-shadow: var(--sh-2); font-size: 14px; text-align: left; min-width: 150px }
-.mab .tkt b { display: block }
+.mab .tktok b { display: block }
 .mab .tkt small { color: var(--mute) }
 .mab .seal { width: 124px; height: 124px; animation: mab-spin 18s linear infinite }
 .mab .seal text { font: 700 10.4px var(--sans); letter-spacing: .14em; fill: var(--g-900) }
@@ -502,7 +502,7 @@
 /* ================================================================== */
 /* hero: less empty space between the text and the card fan */
 .mab .hero { min-height: 0; justify-content: flex-start; padding-bottom: 0 }
-.mab .fan { margin-top: clamp(28px, 3.4vw, 44px) }
+.mab .fan { margin-top: clamp(20px, 2.6vw, 36px); height: clamp(210px, 19vw, 250px) }
 
 /* why: two clean lines */
 .mab .state { max-width: none; font-size: clamp(26px, 2.8vw, 40px); line-height: 1.25 }
@@ -566,7 +566,7 @@
 .mab .mt i:after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
 .mab .mt i.veg { color: #138a36 }
 .mab .mt i.nv { color: #b3261e }
-.mab .mi .add { font-weight: 800; font-size: 13px; color: var(--g-800); border: 1.5px solid var(--g-300); background: var(--g-50); padding: 8px 14px; border-radius: 10px; white-space: nowrap }
+.mab .mi .addb { font-weight: 800; font-size: 13px; color: var(--g-800); border: 1.5px solid var(--g-300); background: var(--g-50); padding: 8px 14px; border-radius: 10px; white-space: nowrap }
 .mab .mi .so { font-weight: 700; font-size: 12px; color: var(--r-700); background: var(--r-100); padding: 6px 10px; border-radius: var(--r-pill); white-space: nowrap }
 .mab .mi.out img { filter: grayscale(1); opacity: .6 }
 .mab .mi.out .mt { opacity: .6 }
@@ -577,9 +577,9 @@
 .mab .tkh b { font-size: 15px }
 .mab .tkh span { font-size: 12px; color: var(--mute) }
 .mab .tkb { padding: 14px; flex: 1 }
-.mab .tkt { display: flex; justify-content: space-between; align-items: baseline }
-.mab .tkt b { font-size: 24px; font-weight: 900; letter-spacing: .08em }
-.mab .tkt span { font-size: 12px; color: var(--mute) }
+.mab .tktok { display: flex; justify-content: space-between; align-items: baseline }
+.mab .tktok b { font-size: 24px; font-weight: 900; letter-spacing: .08em }
+.mab .tktok span { font-size: 12px; color: var(--mute) }
 .mab .tk hr { border: 0; border-top: 1px dashed var(--line); margin: 12px 0 }
 .mab .tki { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 6px }
 .mab .tkr { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0 }
@@ -614,7 +614,7 @@
   .mab .rc.r1 { margin-top: 0 }
   .mab .mi { grid-template-columns: 64px minmax(0, 1fr); }
   .mab .mi img { width: 64px; height: 64px }
-  .mab .mi .add, .mab .mi .so { grid-column: 2; justify-self: start }
+  .mab .mi .addb, .mab .mi .so { grid-column: 2; justify-self: start }
   .mab .al { grid-template-columns: 28px minmax(0, 1fr) }
   .mab .al em { display: none }
 }

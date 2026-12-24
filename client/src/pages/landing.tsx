@@ -506,7 +506,7 @@ function MenuView() {
       </div>
       {MENU_DEMO.map((d) => (
         <div className={`mi${d.out ? " out" : ""}`} key={d.name}>
-          <img src={img(d.src)} alt="" loading="lazy" />
+          <img src={img(d.src)} alt="" />
           <div className="mt">
             <b>
               <i className={d.veg ? "veg" : "nv"} />
@@ -515,7 +515,7 @@ function MenuView() {
             <small>{d.desc}</small>
             <span className="pr">{inr(d.price)}</span>
           </div>
-          {d.out ? <span className="so">Sold out</span> : <span className="add">+ ADD</span>}
+          {d.out ? <span className="so">Sold out</span> : <span className="addb">+ ADD</span>}
         </div>
       ))}
     </div>
@@ -537,7 +537,7 @@ function TicketsView() {
             <span>◷ {t.time}</span>
           </div>
           <div className="tkb">
-            <div className="tkt">
+            <div className="tktok">
               <b>{t.token}</b>
               <span>☏ {t.phone}</span>
             </div>
