@@ -459,3 +459,5 @@
 }
 @media (max-width: 600px) { .mab .cards.four, .mab .form .row2 { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 1080px) and (min-width: 821px) { .mab .links a { padding: 10px 10px } .mab .bar { gap: 14px } }
+.mab .sec-h .eyb { justify-self: start; margin-bottom: 4px }
+.mab .panelx p.eyb, .mab .panelx.lt p.eyb { color: var(--g-950); font-size: 15px; line-height: 1.6; margin-top: 0; max-width: none }
