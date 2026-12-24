@@ -185,8 +185,8 @@ export function CloseCta({ title, em, lead }: { title: ReactNode; em?: ReactNode
             <Link href={SIGN_UP} className="btn p">
               Start free, first month on us
             </Link>
-            <Link href="/demo" className="btn o">
-              See a live demo
+            <Link href="/contact?call=1" className="btn o">
+              Book a call with our team
             </Link>
           </div>
           <p className="micro">No card to start · Cancel anytime</p>

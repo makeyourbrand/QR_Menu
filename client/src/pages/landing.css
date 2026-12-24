@@ -496,3 +496,125 @@
 .mab .cmp .val { font-weight: 600; color: var(--g-800); font-size: 14px }
 .mab .cmp tbody tr:last-child td { border-bottom: 0 }
 .mab .plan.hl .chk li.no:before { background-color: var(--r-100) }
+
+/* ================================================================== */
+/* Landing round 3                                                    */
+/* ================================================================== */
+/* hero: less empty space between the text and the card fan */
+.mab .hero { min-height: 0; justify-content: flex-start; padding-bottom: 0 }
+.mab .fan { margin-top: clamp(28px, 3.4vw, 44px) }
+
+/* why: two clean lines */
+.mab .state { max-width: none; font-size: clamp(26px, 2.8vw, 40px); line-height: 1.25 }
+.mab .state .l1, .mab .state .l2 { display: block; text-wrap: balance }
+.mab .state .l2 { margin-top: 4px }
+
+/* ultra pro tile: inventory alerts */
+.mab .alerts { flex: 1 1 0; display: grid; gap: 10px; background: var(--g-50); border-radius: var(--r-md); padding: 14px }
+.mab .al { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--card); border-radius: 14px; padding: 12px 14px; box-shadow: 0 1px 2px oklch(30% .04 var(--h) / .08); font-size: 14px }
+.mab .al i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--y-300); color: var(--g-950) }
+.mab .al b { display: block; font-size: 15px }
+.mab .al span { color: var(--mute); display: block; line-height: 1.4 }
+.mab .al em { font-style: normal; font-size: 12px; color: var(--mute); white-space: nowrap; align-self: start }
+.mab .al.warn { border: 1.5px solid var(--r-500); box-shadow: 0 10px 24px -14px oklch(45% .17 var(--r-h) / .7); animation: mab-pulse 2.4s ease-in-out infinite }
+.mab .al.warn i { background: var(--r-500); color: #fff }
+.mab .al.warn em { color: var(--r-700); font-weight: 700 }
+.mab .al.ok i { background: var(--g-100); color: var(--g-800) }
+@keyframes mab-pulse { 50% { box-shadow: 0 10px 30px -10px oklch(55% .2 var(--r-h) / .55) } }
+
+/* problem cards: illustrations */
+.mab .pc { align-self: stretch; align-content: start }
+.mab .pc.hl { align-self: center }
+.mab .chits, .mab .reprint { position: relative; height: 230px; margin-top: 12px; border-radius: var(--r-md); background: repeating-linear-gradient(90deg, oklch(93% .02 70) 0 22px, oklch(91% .025 70) 22px 44px); overflow: hidden }
+.mab .chit { position: absolute; width: 150px; padding: 12px 14px 16px; background: #fffdf3; box-shadow: 0 8px 18px -8px oklch(30% .04 70 / .45); font: 500 19px/1.15 "Caveat", "Segoe Print", cursive; color: oklch(30% .05 260); display: grid; gap: 2px; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 82% 94%, 70% 100%, 56% 94%, 44% 100%, 30% 94%, 16% 100%, 0 94%) }
+.mab .chit b { font-weight: 700; font-size: 22px; border-bottom: 1px solid oklch(80% .03 260); margin-bottom: 4px }
+.mab .chit s { text-decoration-thickness: 2px; text-decoration-color: oklch(45% .15 25) }
+.mab .chit.c1 { left: 6%; top: 18px; rotate: -7deg }
+.mab .chit.c2 { left: 40%; top: 40px; rotate: 6deg }
+.mab .chit.c3 { right: -24px; top: 120px; rotate: -16deg; opacity: .55; filter: blur(.4px) }
+.mab .chit .stain { position: absolute; right: 10px; bottom: 12px; width: 46px; height: 46px; border-radius: 50%; border: 4px solid oklch(62% .07 60 / .35); filter: blur(.5px) }
+.mab .tag { position: absolute; font: 700 12px var(--sans); padding: 5px 10px; border-radius: var(--r-pill); background: var(--r-500); color: #fff; box-shadow: 0 8px 18px -8px oklch(40% .17 var(--r-h) / .8); z-index: 3 }
+.mab .tag.t1 { right: 10px; top: 92px; rotate: 8deg }
+.mab .tag.t2 { left: 44%; top: 14px; rotate: -5deg }
+.mab .tag.t3 { right: 14px; top: 14px; rotate: 6deg }
+.mab .reprint { background: oklch(95% .015 var(--h)) }
+.mab .pm { position: absolute; left: 50%; top: 22px; width: min(230px, 80%); translate: -50% 0; rotate: -3deg; background: #fffef8; padding: 14px 16px 16px; box-shadow: 0 12px 28px -12px oklch(30% .04 70 / .5); font-size: 13px; border-top: 6px solid var(--g-800); z-index: 2 }
+.mab .pm.back { height: 190px; padding: 0; z-index: 1; border-top-color: oklch(70% .03 var(--h)) }
+.mab .pm.back.b1 { rotate: 5deg; translate: -44% 6px; opacity: .8 }
+.mab .pm.back.b2 { rotate: -9deg; translate: -58% 12px; opacity: .6 }
+.mab .pmh { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px dashed oklch(80% .02 var(--h)); padding-bottom: 6px; margin-bottom: 6px }
+.mab .pmh b { font: 700 15px var(--sans); letter-spacing: .2em }
+.mab .pmh small { color: var(--mute); font-size: 11px }
+.mab .pmr { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0 }
+.mab .pmr s { color: var(--mute); text-decoration-thickness: 2px; text-decoration-color: oklch(50% .17 25) }
+.mab .pmr em { font: 700 18px/1 "Caveat", cursive; color: oklch(48% .19 25) }
+.mab .pmr.off span { text-decoration: line-through; color: var(--mute) }
+
+/* features: taller panel and real-looking visuals */
+.mab .panel { min-height: 560px; align-items: center }
+.mab .mv, .mab .tv, .mab .bv { background: var(--g-50); border-radius: var(--r-md); padding: 18px; min-height: 480px }
+.mab .mvh { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 12px }
+.mab .mvh b { font-size: 18px }
+.mab .mvh span { color: var(--mute); font-size: 13px }
+.mab .mi { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--card); border-radius: 16px; padding: 10px; margin-top: 10px; box-shadow: 0 1px 2px oklch(30% .04 var(--h) / .08) }
+.mab .mi img { width: 92px; height: 92px; border-radius: 12px; object-fit: cover }
+.mab .mt { display: grid; gap: 2px }
+.mab .mt b { display: flex; align-items: center; gap: 8px; font-size: 16px }
+.mab .mt small { color: var(--mute); font-size: 13px; line-height: 1.35 }
+.mab .mt .pr { font-weight: 700; color: var(--g-800); margin-top: 2px }
+.mab .mt i { flex: none; width: 14px; height: 14px; border: 2px solid; border-radius: 3px; display: grid; place-items: center }
+.mab .mt i:after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.mab .mt i.veg { color: #138a36 }
+.mab .mt i.nv { color: #b3261e }
+.mab .mi .add { font-weight: 800; font-size: 13px; color: var(--g-800); border: 1.5px solid var(--g-300); background: var(--g-50); padding: 8px 14px; border-radius: 10px; white-space: nowrap }
+.mab .mi .so { font-weight: 700; font-size: 12px; color: var(--r-700); background: var(--r-100); padding: 6px 10px; border-radius: var(--r-pill); white-space: nowrap }
+.mab .mi.out img { filter: grayscale(1); opacity: .6 }
+.mab .mi.out .mt { opacity: .6 }
+
+.mab .tv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start }
+.mab .tk { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; font-family: "Inter", system-ui, sans-serif; box-shadow: 0 1px 3px oklch(30% .03 var(--h) / .08) }
+.mab .tkh { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: oklch(97% .005 70); border-bottom: 1px solid var(--line) }
+.mab .tkh b { font-size: 15px }
+.mab .tkh span { font-size: 12px; color: var(--mute) }
+.mab .tkb { padding: 14px; flex: 1 }
+.mab .tkt { display: flex; justify-content: space-between; align-items: baseline }
+.mab .tkt b { font-size: 24px; font-weight: 900; letter-spacing: .08em }
+.mab .tkt span { font-size: 12px; color: var(--mute) }
+.mab .tk hr { border: 0; border-top: 1px dashed var(--line); margin: 12px 0 }
+.mab .tki { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 6px }
+.mab .tkr { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0 }
+.mab .tkr span:last-child { font: 12px var(--mono); color: var(--mute) }
+.mab .tkf { display: flex; justify-content: space-between; align-items: center }
+.mab .tkf small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute) }
+.mab .tkf b { font-size: 19px; font-weight: 800; color: var(--g-800) }
+.mab .tkf .pd { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: var(--r-pill); background: oklch(95% .05 150); color: oklch(42% .12 150); border: 1px solid oklch(88% .07 150) }
+.mab .tkf .up { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: var(--r-pill); color: oklch(55% .14 70); border: 1px solid oklch(82% .1 70); background: oklch(98% .03 80) }
+.mab .tka { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: oklch(98.5% .003 70) }
+.mab .tka .cc { flex: 1; text-align: center; font-size: 12px; font-weight: 600; background: var(--g-800); color: #fff; border-radius: 8px; padding: 8px }
+.mab .tka .ib { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; margin-left: auto }
+
+.mab .bv { display: flex; justify-content: center; align-items: flex-start; gap: 18px; padding: 26px 18px; background: linear-gradient(180deg, var(--g-50), oklch(95% .01 var(--h))) }
+.mab .rc { width: 250px; flex: none; background: #fff; padding: 16px 12px 22px; font: 12px/1.45 "Courier New", ui-monospace, monospace; color: #000; box-shadow: 0 16px 30px -16px oklch(25% .04 var(--h) / .45); clip-path: polygon(0 0, 100% 0, 100% 97%, 95% 100%, 90% 97%, 85% 100%, 80% 97%, 75% 100%, 70% 97%, 65% 100%, 60% 97%, 55% 100%, 50% 97%, 45% 100%, 40% 97%, 35% 100%, 30% 97%, 25% 100%, 20% 97%, 15% 100%, 10% 97%, 5% 100%, 0 97%) }
+.mab .rc.r0 { rotate: -2deg }
+.mab .rc.r1 { rotate: 2.5deg; margin-top: 30px }
+.mab .rc .c { text-align: center }
+.mab .rc .hd { font-size: 16px; display: block }
+.mab .rc .ln { border-top: 1px dashed #000; margin: 8px 0 }
+.mab .rc .rw { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0 }
+.mab .rc .tot { font-size: 14px; font-weight: 700 }
+.mab .rc .ty { font-size: 10px; margin-top: 6px }
+
+@media (max-width: 820px) {
+  .mab .panel { min-height: 0 }
+  .mab .mv, .mab .tv, .mab .bv { min-height: 0 }
+}
+@media (max-width: 600px) {
+  .mab .tv { grid-template-columns: minmax(0, 1fr) }
+  .mab .bv { flex-direction: column; align-items: center }
+  .mab .rc.r1 { margin-top: 0 }
+  .mab .mi { grid-template-columns: 64px minmax(0, 1fr); }
+  .mab .mi img { width: 64px; height: 64px }
+  .mab .mi .add, .mab .mi .so { grid-column: 2; justify-self: start }
+  .mab .al { grid-template-columns: 28px minmax(0, 1fr) }
+  .mab .al em { display: none }
+}

@@ -35,6 +35,7 @@ export const PLAN_CARDS: Record<PlanKey, { tagline: string; heading?: string; in
       "Order management dashboard with live alerts",
       "Order tickets with a unique token per order",
       "WhatsApp order updates to guests",
+      "Online payment options for guests",
       "Analytics dashboard",
     ],
     missing: ["Inventory management", "Staff accounts", "Priority support", "AI assistant"],
@@ -52,7 +53,7 @@ export const PLAN_CARDS: Record<PlanKey, { tagline: string; heading?: string; in
       "Discounts and offer codes",
       "Guest feedback and ratings",
     ],
-    missing: ["AI assistant", "AI inventory alerts", "AI-made custom theme", "Online payment options"],
+    missing: ["AI assistant", "AI inventory alerts", "AI-made custom theme"],
   },
   ultra: {
     tagline: "Your business, run with AI",
@@ -63,7 +64,6 @@ export const PLAN_CARDS: Record<PlanKey, { tagline: string; heading?: string; in
       "AI inventory: real-time alerts on every item's availability",
       "AI menu insights: what to promote, re-price or remove",
       "Custom theme designed around your restaurant's look",
-      "Online payment options for guests",
       "AI menu descriptions in English, Hindi or Bengali",
       "Ask AI anything about your sales",
       "Fair-use monthly AI limit",
@@ -95,7 +95,7 @@ export const COMPARE: { group: string; rows: { label: string; cells: Record<Plan
       { label: "Order tickets and tokens", cells: { starter: false, growth: true, scale: true, ultra: true } },
       { label: "WhatsApp order updates", cells: { starter: false, growth: true, scale: true, ultra: true } },
       { label: "Kitchen display screen", cells: { starter: false, growth: false, scale: true, ultra: true } },
-      { label: "Online payment options", cells: { starter: false, growth: false, scale: false, ultra: true } },
+      { label: "Online payment options", cells: { starter: false, growth: true, scale: true, ultra: true } },
     ],
   },
   {

@@ -30,7 +30,7 @@ const img = (name: string) => `${import.meta.env.BASE_URL}landing/${name}.webp`;
 /* ------------------------------------------------------------------ */
 
 type Row = [string, string, "" | "r" | "y"];
-type Feature = { t: string; tag?: "Growth" | "Ultra Pro"; h: string; p: string; l: string[]; cap: string; m: Row[] };
+type Feature = { t: string; tag?: "Growth" | "Ultra Pro"; h: string; p: string; l: string[]; cap: string; m: Row[]; view?: "menu" | "tickets" | "bills" };
 
 const FEATURES: Feature[] = [
   {
@@ -39,6 +39,7 @@ const FEATURES: Feature[] = [
     p: "Each table gets its own QR code. Guests see photos, prices and veg / non-veg marks, with nothing to download.",
     l: ["Works with any phone camera", "Mark a dish sold out in one tap", "Download all your table QR codes at once"],
     cap: "Your menu",
+    view: "menu",
     m: [
       ["Pesto pasta · ₹240", "Available", ""],
       ["Cold coffee · ₹90", "Available", ""],
@@ -52,6 +53,7 @@ const FEATURES: Feature[] = [
     p: "Table and takeaway orders arrive in real time with a sound alert, on your phone, a tablet or a laptop.",
     l: ["Table number and a unique token on every order", "Move orders from confirmed to preparing to done", "Mark each order paid when the guest settles up"],
     cap: "Live orders",
+    view: "tickets",
     m: [
       ["T-04 · 3 items", "Preparing", "y"],
       ["#027 · takeaway", "Done", ""],
@@ -65,6 +67,7 @@ const FEATURES: Feature[] = [
     p: "Add a counter order yourself, mark it paid and print a simple receipt straight from your browser.",
     l: ["No POS machine to buy", "Print a receipt only when you need one", "See paid and unpaid orders at a glance"],
     cap: "Counter",
+    view: "bills",
     m: [
       ["Quick bill · ₹420", "Paid", ""],
       ["Takeaway · ₹180", "Paid", ""],
@@ -330,24 +333,25 @@ function Why() {
       <div className="wrap">
         <p className="eyb">Why Make a Brand</p>
         <p className="state">
-          The simplest way for cafes to take orders{" "}
-          <span className="ic" style={{ background: "var(--g-200)" }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <rect x="4" y="4" width="6" height="6" />
-              <rect x="14" y="4" width="6" height="6" />
-              <rect x="4" y="14" width="6" height="6" />
-              <path d="M14 14h2v2h-2zM18 18h2v2h-2z" />
-            </svg>
-          </span>{" "}
-          by QR,{" "}
-          <span className="m">
-            send every guest their token on WhatsApp{" "}
+          <span className="l1">
+            The simplest way to take orders by QR{" "}
+            <span className="ic" style={{ background: "var(--g-200)" }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <rect x="4" y="4" width="6" height="6" />
+                <rect x="14" y="4" width="6" height="6" />
+                <rect x="4" y="14" width="6" height="6" />
+                <path d="M14 14h2v2h-2zM18 18h2v2h-2z" />
+              </svg>
+            </span>
+          </span>
+          <span className="l2 m">
+            keep guests updated{" "}
             <span className="ic" style={{ background: "var(--g-300)" }}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                 <path d="M5 12l4 4 10-10" />
               </svg>
             </span>{" "}
-            and change the menu without reprinting it.
+            and change the menu without reprinting.
           </span>
         </p>
 
@@ -372,13 +376,33 @@ function Why() {
           <div className="tile ai">
             <div>
               <span className="tagp u">✦ Ultra Pro</span>
-              <h3>A daily brief, written for you.</h3>
-              <p>Yesterday's and today's orders, revenue and three things to do today. Ask it about your sales in plain words.</p>
+              <h3>Real-time inventory, with alerts before you run out.</h3>
+              <p>Stock goes down as orders come in. When an item runs low, you get an alert telling you what to reorder, before guests hear “sorry, it's finished”.</p>
             </div>
-            <div className="brief" aria-hidden="true">
-              <div className="bq">What sold most this week?</div>
-              <div className="ba">
-                <b>AI assistant</b>Cold coffee led your orders. Try it as a combo with the brownie.
+            <div className="alerts" aria-hidden="true">
+              <div className="al warn">
+                <i>!</i>
+                <div>
+                  <b>Mushrooms running low</b>
+                  <span>Only 2 portions left (about 400 g). Reorder 2 kg today.</span>
+                </div>
+                <em>Now</em>
+              </div>
+              <div className="al">
+                <i>↓</i>
+                <div>
+                  <b>Cold coffee mix</b>
+                  <span>At today's pace this runs out tomorrow evening.</span>
+                </div>
+                <em>2 min ago</em>
+              </div>
+              <div className="al ok">
+                <i>✓</i>
+                <div>
+                  <b>Paneer · 18 portions</b>
+                  <span>Stock is fine for the weekend.</span>
+                </div>
+                <em>Today</em>
               </div>
             </div>
           </div>
@@ -405,9 +429,26 @@ function Problems() {
           <div className="pc">
             <h3>Lost chits, wrong tables</h3>
             <p>A slip falls behind the counter and a guest waits twenty minutes.</p>
-            <div className="mini">
-              <div><span className="code">T-03</span><span className="st r">Missing</span></div>
-              <div><span className="code">T-05</span><span className="st r">Wrong item</span></div>
+            <div className="chits" role="img" aria-label="Messy handwritten order slips: a crossed-out order, an unclear table number and a missing slip">
+              <div className="chit c1">
+                <b>T-3</b>
+                <span>2 masala chai</span>
+                <span><s>1 veg sandwich</s> grilled?</span>
+                <span>1 samosa</span>
+              </div>
+              <div className="chit c2">
+                <b>T-5 or T-6 ??</b>
+                <span>cold coffee x2</span>
+                <span>no sugar (1)</span>
+                <span className="stain" />
+              </div>
+              <div className="chit c3 gone">
+                <b>T-8</b>
+                <span>paneer wrap</span>
+                <span>…</span>
+              </div>
+              <span className="tag t1">Missing</span>
+              <span className="tag t2">Wrong table</span>
             </div>
           </div>
           <div className="pc hl">
@@ -422,9 +463,21 @@ function Problems() {
           <div className="pc">
             <h3>Menu reprints, counter crowds</h3>
             <p>Prices change, menus get reprinted, and guests queue at the counter just to order.</p>
-            <div className="mini">
-              <div><span>Menu reprint</span><span className="st r">Again</span></div>
-              <div><span>Counter queue</span><span className="st r">Growing</span></div>
+            <div className="reprint" role="img" aria-label="A printed menu with old prices crossed out and new ones scribbled in, on top of a stack of older menus">
+              <div className="pm back b2" />
+              <div className="pm back b1" />
+              <div className="pm">
+                <div className="pmh">
+                  <b>MENU</b>
+                  <small>v4 · reprinted</small>
+                </div>
+                <div className="pmr"><span>Masala chai</span><span><s>₹20</s> <em>₹25</em></span></div>
+                <div className="pmr"><span>Cold coffee</span><span><s>₹80</s> <em>₹90</em></span></div>
+                <div className="pmr"><span>Veg sandwich</span><span><s>₹60</s> <em>₹70</em></span></div>
+                <div className="pmr off"><span>Brownie</span><em>not today</em></div>
+                <div className="pmr"><span>Paneer wrap</span><span><s>₹110</s> <em>₹120</em></span></div>
+              </div>
+              <span className="tag t3">Reprint #4</span>
             </div>
           </div>
         </div>
@@ -436,6 +489,126 @@ function Problems() {
 /* ------------------------------------------------------------------ */
 /* Features (tabs)                                                    */
 /* ------------------------------------------------------------------ */
+
+const MENU_DEMO = [
+  { src: "pesto", name: "Pesto pasta", desc: "Basil pesto, parmesan, cherry tomatoes", price: 240, veg: true },
+  { src: "food2", name: "Cappuccino", desc: "Double shot, steamed milk, latte art", price: 140, veg: true },
+  { src: "food8", name: "Double cheeseburger", desc: "Two patties, cheddar, house sauce", price: 260, veg: false },
+  { src: "food6", name: "Raspberry cream cake", desc: "Fresh cream, raspberry compote", price: 180, veg: true, out: true },
+];
+
+function MenuView() {
+  return (
+    <div className="mv" aria-hidden="true">
+      <div className="mvh">
+        <b>Brew &amp; Bloom</b>
+        <span>Table 4 · Mains &amp; drinks</span>
+      </div>
+      {MENU_DEMO.map((d) => (
+        <div className={`mi${d.out ? " out" : ""}`} key={d.name}>
+          <img src={img(d.src)} alt="" loading="lazy" />
+          <div className="mt">
+            <b>
+              <i className={d.veg ? "veg" : "nv"} />
+              {d.name}
+            </b>
+            <small>{d.desc}</small>
+            <span className="pr">{inr(d.price)}</span>
+          </div>
+          {d.out ? <span className="so">Sold out</span> : <span className="add">+ ADD</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const TICKETS = [
+  { head: "Table #4", time: "7:42 pm", token: "K9W2", phone: "98•••••210", items: [["2x Masala chai", 50], ["1x Paneer wrap", 120], ["1x Samosa", 40]], total: 210, paid: false },
+  { head: "Takeaway", time: "7:38 pm", token: "B7XQ", phone: "70•••••392", items: [["1x Cold coffee", 90], ["1x Brownie", 120]], total: 230, paid: true },
+] as const;
+
+function TicketsView() {
+  return (
+    <div className="tv" aria-hidden="true">
+      {TICKETS.map((t) => (
+        <div className="tk" key={t.token}>
+          <div className="tkh">
+            <b>{t.head}</b>
+            <span>◷ {t.time}</span>
+          </div>
+          <div className="tkb">
+            <div className="tkt">
+              <b>{t.token}</b>
+              <span>☏ {t.phone}</span>
+            </div>
+            <hr />
+            <p className="tki">Items</p>
+            {t.items.map(([n, a]) => (
+              <div className="tkr" key={n}>
+                <span>{n}</span>
+                <span>₹{a}</span>
+              </div>
+            ))}
+            <hr />
+            <div className="tkf">
+              <div>
+                <small>Total</small>
+                <b>₹{t.total}</b>
+              </div>
+              {t.paid ? <span className="pd">Paid</span> : <span className="up">Unpaid</span>}
+            </div>
+          </div>
+          <div className="tka">
+            {!t.paid && <span className="cc">✓ Collect Cash</span>}
+            <span className="ib">⎙</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const BILLS = [
+  { token: "K9W2", table: "#4", phone: "9800000210", items: [["2x Masala chai", 50], ["1x Paneer wrap", 120], ["1x Samosa", 40]], pack: false, total: 210, paid: "PAID" },
+  { token: "B7XQ", table: "Counter", phone: "-", items: [["1x Cold coffee", 90], ["1x Brownie", 120]], pack: true, total: 230, paid: "PAID" },
+] as const;
+
+function BillsView() {
+  return (
+    <div className="bv" aria-hidden="true">
+      {BILLS.map((b, i) => (
+        <div className={`rc r${i}`} key={b.token}>
+          <div className="c">
+            <b className="hd">Brew &amp; Bloom</b>
+            <div>Order Receipt</div>
+          </div>
+          <div className="ln" />
+          <div className="rw"><span>Token:</span><b>{b.token}</b></div>
+          <div className="rw"><span>Table:</span><span>{b.table}</span></div>
+          <div className="rw"><span>Date:</span><span>24 Dec 2026</span></div>
+          <div className="rw"><span>Time:</span><span>{i ? "07:38 pm" : "07:42 pm"}</span></div>
+          <div className="rw"><span>Phone:</span><span>{b.phone}</span></div>
+          <div className="ln" />
+          <div className="rw"><b>Item</b><b>Amt</b></div>
+          {b.items.map(([n, a]) => (
+            <div className="rw" key={n}><span>{n}</span><span>₹{a}</span></div>
+          ))}
+          <div className="ln" />
+          {b.pack && (
+            <>
+              <div className="rw"><span>Packaging Fee</span><span>₹20</span></div>
+              <div className="ln" />
+            </>
+          )}
+          <div className="rw tot"><span>TOTAL</span><span>₹{b.total + (b.pack ? 20 : 0)}</span></div>
+          <div className="rw"><span>Payment:</span><span>{b.paid}</span></div>
+          <div className="ln" />
+          <div className="c ty">Thank you for your visit!</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function Features() {
   const [active, setActive] = useState(0);
@@ -487,15 +660,23 @@ function Features() {
                 ))}
               </ul>
             </div>
-            <div className="screen" aria-hidden="true">
-              <div className="cap">{f.cap}</div>
-              {f.m.map((r) => (
-                <div className="row" key={r[0]}>
-                  <span>{codeify(r[0])}</span>
-                  <span className={`st ${r[2]}`}>{r[1]}</span>
-                </div>
-              ))}
-            </div>
+            {f.view === "menu" ? (
+              <MenuView />
+            ) : f.view === "tickets" ? (
+              <TicketsView />
+            ) : f.view === "bills" ? (
+              <BillsView />
+            ) : (
+              <div className="screen" aria-hidden="true">
+                <div className="cap">{f.cap}</div>
+                {f.m.map((r) => (
+                  <div className="row" key={r[0]}>
+                    <span>{codeify(r[0])}</span>
+                    <span className={`st ${r[2]}`}>{r[1]}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -510,18 +691,18 @@ function Features() {
 const PHOTOS: { src: string; alt: string; cls?: string; lab?: string }[] = [
   { src: "pesto", alt: "Pesto pasta", cls: "b", lab: "Pesto pasta · ₹240" },
   { src: "food2", alt: "Latte art coffee", lab: "Cappuccino · ₹140" },
-  { src: "food1", alt: "Pav bhaji with buttered buns", cls: "t" },
+  { src: "food1", alt: "Pav bhaji with buttered buns", cls: "t", lab: "Pav bhaji · ₹120" },
   { src: "food5", alt: "Samosas with green chutney", lab: "Samosa · ₹40" },
-  { src: "food3", alt: "Curry with rice in steel bowls", cls: "w" },
+  { src: "food3", alt: "Curry with rice in steel bowls", cls: "w", lab: "Veg thali · ₹180" },
   { src: "food6", alt: "Raspberry cream cake slice", cls: "t", lab: "Cake · ₹180" },
-  { src: "food7", alt: "Idli on a banana leaf" },
-  { src: "food4", alt: "French toast with berries and banana" },
+  { src: "food7", alt: "Idli on a banana leaf", lab: "Idli sambar · ₹60" },
+  { src: "food4", alt: "French toast with berries and banana", lab: "French toast · ₹150" },
   { src: "food8", alt: "Double cheeseburger", cls: "w", lab: "Burger · ₹260" },
-  { src: "fork", alt: "Spaghetti in tomato sauce on a fork", cls: "t" },
-  { src: "food9", alt: "Fresh salad bowl" },
-  { src: "food10", alt: "Pancake stack with syrup" },
+  { src: "fork", alt: "Spaghetti in tomato sauce on a fork", cls: "t", lab: "Spaghetti · ₹220" },
+  { src: "food9", alt: "Fresh salad bowl", lab: "Garden salad · ₹160" },
+  { src: "food10", alt: "Pancake stack with syrup", lab: "Pancakes · ₹170" },
   { src: "food11", alt: "Pizza on a wooden board", cls: "w", lab: "Pizza · ₹320" },
-  { src: "food12", alt: "Sprinkle donuts", cls: "w" },
+  { src: "food12", alt: "Sprinkle donuts", cls: "w", lab: "Donuts · ₹70" },
 ];
 
 function Collage() {
@@ -774,8 +955,8 @@ function Closing() {
             <Link href={SIGN_UP} className="btn p">
               Start free<span className="long">, first month on us</span>
             </Link>
-            <Link href="/demo" className="btn o">
-              See a live demo
+            <Link href="/contact?call=1" className="btn o">
+              Book a call with our team
             </Link>
           </div>
           <p className="micro">No card to start · Cancel anytime</p>

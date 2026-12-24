@@ -1,6 +1,6 @@
 import { SitePage, PageHead, SIGN_UP } from "@/components/site";
 import { Link } from "wouter";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Phone, Clock, MessageSquare, Headphones, Sparkles, Send } from "lucide-react";
 
@@ -13,20 +13,38 @@ const REASONS = [
 
 export default function ContactPage() {
   const { toast } = useToast();
-  const [form, setForm] = useState({ name: "", email: "", business: "", inquiryType: "general", message: "" });
+  const wantsCall = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("call") === "1";
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    when: "",
+    business: "",
+    inquiryType: wantsCall ? "call" : "general",
+    message: "",
+  });
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (wantsCall) setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+  }, [wantsCall]);
+  const isCall = form.inquiryType === "call";
   const [sending, setSending] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.email || !form.message) {
+    if (!form.name || !form.email || (isCall ? !form.phone : !form.message)) {
       toast({ title: "Missing fields", description: "Please fill in all required fields.", variant: "destructive" });
       return;
     }
     setSending(true);
-    const subject = encodeURIComponent(`[${form.inquiryType.toUpperCase()}] Inquiry from ${form.name}`);
+    const subject = encodeURIComponent(
+      isCall ? `[CALL REQUEST] ${form.name} – ${form.business || "cafe"}` : `[${form.inquiryType.toUpperCase()}] Inquiry from ${form.name}`,
+    );
     const body = encodeURIComponent(
-      `Name: ${form.name}\nEmail: ${form.email}\nBusiness: ${form.business}\nType: ${form.inquiryType}\n\nMessage:\n${form.message}`,
+      `Name: ${form.name}\nEmail: ${form.email}\nPhone: ${form.phone || "-"}\nBusiness: ${form.business}\nType: ${form.inquiryType}` +
+        (isCall ? `\nPreferred time for the call: ${form.when || "Any time"}` : "") +
+        `\n\nMessage:\n${form.message || "-"}`,
     );
     window.open(`mailto:contact@makeabrand.in?subject=${subject}&body=${body}`);
     setTimeout(() => {
@@ -59,6 +77,9 @@ export default function ContactPage() {
                 </a>
                 <a href="tel:+917029715392">
                   <Phone /> +91 7029715392
+                </a>
+                <a href="/contact?call=1" onClick={(e) => { e.preventDefault(); setForm((f) => ({ ...f, inquiryType: "call" })); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                  <Clock /> Book a call
                 </a>
               </div>
             </div>
@@ -109,10 +130,14 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <form className="form" onSubmit={handleSubmit}>
+          <form className="form" onSubmit={handleSubmit} ref={formRef} id="book" style={{ scrollMarginTop: 110 }}>
             <div>
-              <h2>Send us a message</h2>
-              <p style={{ color: "var(--mute)", marginTop: 6 }}>We'll get back to you shortly.</p>
+              <h2>{isCall ? "Book a call with our team" : "Send us a message"}</h2>
+              <p style={{ color: "var(--mute)", marginTop: 6 }}>
+                {isCall
+                  ? "Tell us when suits you. Someone from our team will call you, walk you through the app and help you set up your menu."
+                  : "We'll get back to you shortly."}
+              </p>
             </div>
             <div className="row2">
               <label>
@@ -124,6 +149,23 @@ export default function ContactPage() {
                 <input type="email" value={form.email} onChange={set("email")} placeholder="you@restaurant.com" autoComplete="email" />
               </label>
             </div>
+            {isCall && (
+              <div className="row2">
+                <label>
+                  Phone number *
+                  <input type="tel" value={form.phone} onChange={set("phone")} placeholder="+91" autoComplete="tel" />
+                </label>
+                <label>
+                  Best time to call
+                  <select value={form.when} onChange={set("when")}>
+                    <option value="">Any time</option>
+                    <option>Morning (10 am – 1 pm)</option>
+                    <option>Afternoon (1 pm – 5 pm)</option>
+                    <option>Evening (5 pm – 8 pm)</option>
+                  </select>
+                </label>
+              </div>
+            )}
             <label>
               Business / restaurant name
               <input value={form.business} onChange={set("business")} placeholder="Your cafe or restaurant" autoComplete="organization" />
@@ -131,18 +173,19 @@ export default function ContactPage() {
             <label>
               Type of enquiry
               <select value={form.inquiryType} onChange={set("inquiryType")}>
+                <option value="call">Book a call with our team</option>
                 <option value="general">General enquiry</option>
                 <option value="sales">Sales &amp; demo</option>
                 <option value="support">Technical support</option>
               </select>
             </label>
             <label>
-              Message *
+              {isCall ? "Anything we should know? (optional)" : "Message *"}
               <textarea value={form.message} onChange={set("message")} placeholder="How can we help you?" />
             </label>
             <button type="submit" className="btn p" disabled={sending}>
               <Send style={{ width: 18, height: 18 }} />
-              {sending ? "Opening…" : "Send message"}
+              {sending ? "Opening…" : isCall ? "Request a call" : "Send message"}
             </button>
           </form>
         </div>
