@@ -2,6 +2,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import "./landing.css";
+import { assets } from "@/assets/assets";
 import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
 
 /* ------------------------------------------------------------------ */
@@ -574,7 +575,9 @@ function WorksWith() {
         <div className="orb" role="img" aria-label={`Works with ${SATS.join(", ")}`}>
           <div className="orb-ring" />
           <div className="orb-ring in" />
-          <div className="core">m</div>
+          <div className="core">
+            <img src={assets.logoMark} alt="Make a Brand" />
+          </div>
           <div className="spin" aria-hidden="true">
             {SATS.map((s, i) => (
               <div className="sat" key={s} style={v({ "--a": `${i * 60}deg` })}>

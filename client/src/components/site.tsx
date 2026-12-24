@@ -2,6 +2,9 @@
 import { Link, useLocation } from "wouter";
 import { useEffect, type MouseEvent, type ReactNode } from "react";
 import "@/pages/landing.css";
+import { assets } from "@/assets/assets";
+
+const Mark = () => <img className="mark" src={assets.logoMark} alt="" aria-hidden="true" />;
 
 export const SIGN_UP = "/auth?mode=register";
 
@@ -27,11 +30,11 @@ export function Jump({ to, className, children }: { to: string; className?: stri
 function Logo({ home }: { home?: boolean }) {
   return home ? (
     <Jump to="top" className="logo">
-      <i>m</i>Make a Brand
+      <Mark />Make a Brand
     </Jump>
   ) : (
     <Link href="/" className="logo">
-      <i>m</i>Make a Brand
+      <Mark />Make a Brand
     </Link>
   );
 }
