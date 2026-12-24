@@ -142,7 +142,7 @@ export default function TermsPage() {
                   <strong>Free Trial:</strong> New users receive a complimentary one-month free trial with full access to Growth plan features. No payment information is required to start the trial.
                 </li>
                 <li>
-                  <strong>Subscription Plans:</strong> After the trial period, continued access requires a paid subscription. Plans are available on monthly or yearly billing cycles, with a 20% discount for yearly subscriptions.
+                  <strong>Subscription Plans:</strong> After the trial period, continued access requires a paid subscription. Plans are available on monthly or yearly billing cycles, with a 10% discount for yearly subscriptions.
                 </li>
                 <li>
                   <strong>Pricing:</strong> Current pricing is displayed on the Platform. We reserve the right to change prices with a minimum of 30 days written notice.

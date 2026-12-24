@@ -292,7 +292,6 @@
 .mab .tog button[aria-pressed="true"] { background: var(--g-900); color: #fff }
 .mab .tog button[aria-pressed="true"] em { color: var(--y-400) }
 .mab .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 56px; align-items: stretch }
-@media (max-width: 1180px) { .mab .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 820px; margin-inline: auto; gap: 24px } }
 .mab .plan { position: relative; display: flex; flex-direction: column; gap: 18px; padding: 32px 28px 28px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1) }
 .mab .plan .for { color: var(--mute); font-size: 15px; margin-top: 4px }
 .mab .plan h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
@@ -323,8 +322,6 @@
 .mab .g b { display: block; font-size: 16px }
 .mab .g p { color: var(--mute); font-size: 15px; margin-top: 2px }
 @media (max-width: 900px) {
-  .mab .plans { grid-template-columns: minmax(0, 1fr); max-width: 520px; margin-inline: auto; gap: 28px }
-  .mab .plan.hl { transform: none }
   .mab .gs { grid-template-columns: minmax(0, 1fr) }
 }
 
@@ -464,3 +461,37 @@
 /* brand mark (cloche + QR) */
 .mab .logo .mark { flex: none; width: 32px; height: 32px; object-fit: contain }
 .mab .core img { width: 62%; height: 62%; object-fit: contain; filter: invert(1); rotate: 6deg }
+
+/* pricing cards: 4 across on wide screens, sideways scroll otherwise */
+.mab .plans { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 32px; padding-top: 24px; padding-bottom: 8px }
+.mab .plan { gap: 16px; padding: 30px 24px 24px }
+.mab .plan .inc { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--g-700); margin-bottom: -6px }
+.mab .plan .inc.no { color: var(--r-700); margin-top: 4px }
+.mab .plan.hl .inc { color: var(--g-300) }
+.mab .plan.hl .inc.no { color: oklch(78% .1 var(--r-h)) }
+.mab .plan.hl .chk li.no { color: var(--g-300) }
+.mab .plan .chk { font-size: 15px; line-height: 1.45 }
+.mab .plans-swipe { display: none; margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--g-700); text-align: right }
+@media (max-width: 1239px) {
+  .mab .plans { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(340px, 84vw); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 4px; margin-inline: calc(-1 * clamp(20px, 4vw, 48px)); padding-inline: clamp(20px, 4vw, 48px); padding-bottom: 20px; scrollbar-width: thin; -webkit-overflow-scrolling: touch }
+  .mab .plan { scroll-snap-align: start }
+  .mab .plans-swipe { display: block }
+}
+
+/* comparison table */
+.mab .cmpw { margin-top: 40px; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); box-shadow: var(--sh-1); -webkit-overflow-scrolling: touch }
+.mab .cmp { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 0; font-size: 15px }
+.mab .cmp th, .mab .cmp td { padding: 14px 18px; text-align: center; border-bottom: 1px solid var(--line) }
+.mab .cmp th:first-child, .mab .cmp td:first-child, .mab .cmp tbody th { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; min-width: 220px }
+.mab .cmp thead th { position: sticky; top: 0; background: var(--g-50); font-size: 16px; font-weight: 700; z-index: 2 }
+.mab .cmp thead th small { display: block; font-size: 13px; font-weight: 500; color: var(--mute) }
+.mab .cmp thead th.hl { background: var(--g-900); color: #fff }
+.mab .cmp thead th.hl small { color: var(--g-300) }
+.mab .cmp td.hl { background: var(--g-50) }
+.mab .cmp tr.grp td, .mab .cmp tr.grp td:first-child { background: var(--g-100); font-weight: 700; color: var(--g-900); text-align: left; font-size: 14px; letter-spacing: .04em; text-transform: uppercase }
+.mab .cmp .yes, .mab .cmp .nope { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50% }
+.mab .cmp .yes { background: var(--g-100); color: var(--g-800) }
+.mab .cmp .nope { background: var(--r-100); color: var(--r-700) }
+.mab .cmp .yes svg, .mab .cmp .nope svg { width: 14px; height: 14px }
+.mab .cmp .val { font-weight: 600; color: var(--g-800); font-size: 14px }
+.mab .cmp tbody tr:last-child td { border-bottom: 0 }

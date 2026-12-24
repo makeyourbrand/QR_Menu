@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import "./landing.css";
 import { assets } from "@/assets/assets";
+import { PLAN_CARDS, PLAN_LABELS, type PlanKey } from "@/lib/plan-features";
 import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
 
 /* ------------------------------------------------------------------ */
@@ -13,7 +14,7 @@ const MONTHLY_PRICE = 199;
 const GROWTH_MONTHLY_PRICE = 499;
 const SCALE_MONTHLY_PRICE = 2899;
 const ULTRA_PRO_MONTHLY_PRICE = 10000; // monthly billing only
-const YEARLY_DISCOUNT = 20;
+const YEARLY_DISCOUNT = 10;
 const YEARLY_PRICE = Math.round(MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
 const GROWTH_YEARLY_PRICE = Math.round(GROWTH_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
 const SCALE_YEARLY_PRICE = Math.round(SCALE_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
@@ -601,50 +602,21 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
   const Heading = asPage ? "h1" : "h2";
   const [yearly, setYearly] = useState(false);
 
-  const plans = [
-    {
-      name: "Starter",
-      for: "Your digital QR menu",
-      price: yearly ? YEARLY_PRICE : MONTHLY_PRICE,
-      was: yearly ? MONTHLY_PRICE * 12 : undefined,
-      period: yearly ? "/year" : "/month",
-      day: yearly ? perDayYearly(YEARLY_PRICE) : perDay(MONTHLY_PRICE),
-      features: ["1 QR code menu", "Edit items anytime", "Add food photos", "Availability toggles", "Unlimited products", "First month free"],
-      missing: ["Multiple QR codes", "Custom themes", "Table ordering", "Takeout options"],
-      cta: "Start free month",
-    },
-    {
-      name: "Growth",
-      for: "Menu plus table ordering",
-      price: yearly ? GROWTH_YEARLY_PRICE : GROWTH_MONTHLY_PRICE,
-      was: yearly ? GROWTH_MONTHLY_PRICE * 12 : undefined,
-      period: yearly ? "/year" : "/month",
-      day: yearly ? perDayYearly(GROWTH_YEARLY_PRICE) : perDay(GROWTH_MONTHLY_PRICE),
-      features: [
-        "Everything in Starter",
-        "Order management dashboard",
-        "Real-time order notifications",
-        "Table number support",
-        "Unique order tokens",
-        "WhatsApp notifications",
-        "Custom themes",
-        "Analytics dashboard",
-      ],
-      missing: [] as string[],
-      cta: "Start free month",
-      hl: true,
-    },
-    {
-      name: "Scale",
-      for: "For busier cafes and restaurants",
-      price: yearly ? SCALE_YEARLY_PRICE : SCALE_MONTHLY_PRICE,
-      was: yearly ? SCALE_MONTHLY_PRICE * 12 : undefined,
-      period: yearly ? "/year" : "/month",
-      day: yearly ? perDayYearly(SCALE_YEARLY_PRICE) : perDay(SCALE_MONTHLY_PRICE),
-      features: ["Everything in Growth", "Priority support"],
-      missing: [] as string[],
-      cta: "Get started",
-    },
+  type Card = { key: PlanKey; price: number; was?: number; period: string; day: string; cta: string; cls?: string; badge?: string };
+  const paid = (key: PlanKey, monthly: number, year: number, cta: string, extra: Partial<Card> = {}): Card => ({
+    key,
+    price: yearly ? year : monthly,
+    was: yearly ? monthly * 12 : undefined,
+    period: yearly ? "/year" : "/month",
+    day: `About ₹${yearly ? perDayYearly(year) : perDay(monthly)} a day`,
+    cta,
+    ...extra,
+  });
+  const cards: Card[] = [
+    paid("starter", MONTHLY_PRICE, YEARLY_PRICE, "Start free month"),
+    paid("growth", GROWTH_MONTHLY_PRICE, GROWTH_YEARLY_PRICE, "Start free month", { cls: "hl", badge: "Most popular" }),
+    paid("scale", SCALE_MONTHLY_PRICE, SCALE_YEARLY_PRICE, "Get started"),
+    { key: "ultra", price: ULTRA_PRO_MONTHLY_PRICE, period: "/month", day: "Monthly billing only", cta: "Get started", cls: "up" },
   ];
 
   return (
@@ -668,64 +640,55 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
           </div>
         </div>
 
-        <div className="plans">
-          {plans.map((p) => (
-            <div className={`plan${p.hl ? " hl" : ""}`} key={p.name}>
-              {p.hl && <span className="badge">Most popular</span>}
-              <div>
-                <h3>{p.name}</h3>
-                <p className="for">{p.for}</p>
+        <div className="plans" role="list">
+          {cards.map((c) => {
+            const info = PLAN_CARDS[c.key];
+            return (
+              <div className={`plan${c.cls ? " " + c.cls : ""}`} key={c.key} role="listitem">
+                {c.badge && <span className="badge">{c.badge}</span>}
+                <div>
+                  <h3>
+                    {PLAN_LABELS[c.key]} {c.key === "ultra" && <span className="tagp u">✦ AI</span>}
+                  </h3>
+                  <p className="for">{info.tagline}</p>
+                </div>
+                <div className="price" aria-live="polite">
+                  {inr(c.price)}
+                  <small>{c.period}</small>
+                  {c.was && <s>{inr(c.was)}</s>}
+                </div>
+                <div className="day">{c.day}</div>
+                {info.heading && <p className="inc">{info.heading}</p>}
+                <ul className="chk">
+                  {info.includes.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+                {info.missing.length > 0 && (
+                  <>
+                    <p className="inc no">Not included</p>
+                    <ul className="chk">
+                      {info.missing.map((x) => (
+                        <li key={x} className="no">
+                          {x}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <Link href={SIGN_UP} className={`btn ${c.cls === "hl" ? "p" : "o"}`}>
+                  {c.cta}
+                </Link>
               </div>
-              <div className="price" aria-live="polite">
-                {inr(p.price)}
-                <small>{p.period}</small>
-                {p.was && <s>{inr(p.was)}</s>}
-              </div>
-              <div className="day">About ₹{p.day} a day</div>
-              <ul className="chk">
-                {p.features.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-                {p.missing.map((x) => (
-                  <li key={x} className="no">
-                    {x}
-                  </li>
-                ))}
-              </ul>
-              <Link href={SIGN_UP} className={`btn ${p.hl ? "p" : "o"}`}>
-                {p.cta}
-              </Link>
-            </div>
-          ))}
-
-          <div className="plan up">
-            <div>
-              <h3>
-                Ultra Pro <span className="tagp u">✦ AI</span>
-              </h3>
-              <p className="for">Scale plus an AI assistant</p>
-            </div>
-            <div className="price">
-              {inr(ULTRA_PRO_MONTHLY_PRICE)}
-              <small>/month</small>
-            </div>
-            <div className="day">Monthly billing only</div>
-            <ul className="chk">
-              <li>Everything in Scale</li>
-              <li>AI Daily Brief: yesterday &amp; today's orders, revenue and 3 things to do today</li>
-              <li>AI Menu Insights: what to promote, re-price or remove</li>
-              <li>AI menu descriptions in English, Hindi or Bengali</li>
-              <li>Ask AI questions about your sales</li>
-              <li>Fair-use monthly AI limit</li>
-            </ul>
-            <Link href={SIGN_UP} className="btn o">
-              Get started
-            </Link>
-          </div>
+            );
+          })}
         </div>
+        <p className="plans-swipe" aria-hidden="true">
+          Swipe to see all plans →
+        </p>
 
         <p className="plans-note">
-          Prices in Indian rupees. <Link href="/pricing">Compare plans in detail</Link>
+          Prices in Indian rupees. {asPage ? <Jump to="compare">Compare every feature below</Jump> : <Link href="/pricing">Compare plans in detail</Link>}
         </p>
 
         <div className="gs">

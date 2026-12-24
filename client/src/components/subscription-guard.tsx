@@ -13,12 +13,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
+import { PLAN_CARDS } from "@/lib/plan-features";
 import { planName } from "@/lib/plans";
 import { ScalePlanCard } from "@/components/scale-plan-card";
 
 const STARTER_PLAN_MONTHLY_PRICE = 199;
 const GROWTH_PLAN_MONTHLY_PRICE = 499;
-const YEARLY_DISCOUNT_PERCENT = 20;
+const YEARLY_DISCOUNT_PERCENT = 10;
 const STARTER_PLAN_YEARLY_PRICE = Math.round(
   STARTER_PLAN_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT_PERCENT / 100)
 );
@@ -146,7 +147,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                           : "bg-green-100 text-green-700"
                       }`}
                     >
-                      -20%
+                      -10%
                     </span>
                   </button>
                 </div>
@@ -179,14 +180,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
               </CardHeader>
               <CardContent className="space-y-3 pt-0">
                 <ul className="space-y-1.5">
-                  {[
-                    "1 QR Code Menu",
-                    "Unlimited menu items",
-                    "Add food photos",
-                    "Restaurant branding",
-                    "Veg/Non-veg indicators",
-                    "Edit anytime",
-                  ].map((feature, i) => (
+                  {PLAN_CARDS.starter.includes.map((feature, i) => (
                     <li key={i} className="flex items-center gap-2 text-sm">
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span>{feature}</span>
@@ -250,7 +244,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                           : "bg-primary/10 text-primary"
                       }`}
                     >
-                      -20%
+                      -10%
                     </span>
                   </button>
                 </div>
@@ -283,14 +277,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
               </CardHeader>
               <CardContent className="space-y-3 pt-0">
                 <ul className="space-y-1.5">
-                  {[
-                    "All Starter features",
-                    "Order management dashboard",
-                    "Real-time order notifications",
-                    "Table-wise ordering",
-                    "WhatsApp notifications",
-                    "Payment tracking",
-                  ].map((feature, i) => (
+                  {PLAN_CARDS.growth.includes.map((feature, i) => (
                     <li key={i} className="flex items-center gap-2 text-sm">
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span>{feature}</span>

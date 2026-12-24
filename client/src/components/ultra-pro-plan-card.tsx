@@ -12,17 +12,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth-context";
 import { useSubscription } from "@/hooks/use-subscription";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
+import { PLAN_CARDS } from "@/lib/plan-features";
 
 export const ULTRA_PRO_MONTHLY_PRICE = 10000;
 
-export const ULTRA_PRO_FEATURES = [
-  "Everything in Scale",
-  "AI Daily Brief – yesterday & today's orders, revenue and 3 things to do today",
-  "AI Menu Insights – what to promote, re-price or remove, from your last 30 days",
-  "AI menu descriptions in English, Hindi or Bengali",
-  "Ask AI questions about your sales in plain English",
-  "Fair-use monthly AI limit (shown in your dashboard)",
-];
+export const ULTRA_PRO_FEATURES = ["Everything in Scale", ...PLAN_CARDS.ultra.includes];
 
 const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 

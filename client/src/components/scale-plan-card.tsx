@@ -10,8 +10,9 @@ import { useAuth } from "@/lib/auth-context";
 import { useSubscription } from "@/hooks/use-subscription";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
 import { PLAN_PRICES } from "@/lib/plans";
+import { PLAN_CARDS } from "@/lib/plan-features";
 
-export const SCALE_FEATURES = ["Everything in Growth", "Priority support"];
+export const SCALE_FEATURES = ["Everything in Growth", ...PLAN_CARDS.scale.includes];
 
 const formatInr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -81,7 +82,7 @@ export function ScalePlanCard() {
                 onClick={() => setCycle(c)}
                 className={`px-3 py-1.5 rounded-md ${cycle === c ? "bg-teal-600 text-white" : "text-muted-foreground"}`}
               >
-                {c === "monthly" ? "Monthly" : "Yearly · save 20%"}
+                {c === "monthly" ? "Monthly" : "Yearly · save 10%"}
               </button>
             ))}
           </div>

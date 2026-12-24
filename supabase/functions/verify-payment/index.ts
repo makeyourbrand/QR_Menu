@@ -32,13 +32,13 @@ type Billing = "monthly" | "yearly";
 // server will charge; the browser never sends an amount. They must match what
 // the UI shows (client/src/pages/pricing.tsx, subscription.tsx,
 // components/subscription-guard.tsx, components/ultra-pro-plan-card.tsx):
-//   Starter  ₹199/mo, yearly = round(199 × 12 × 0.8) = ₹1,910
-//   Growth   ₹499/mo, yearly = round(499 × 12 × 0.8) = ₹4,790
+//   Starter  ₹199/mo, yearly = round(199 × 12 × 0.9) = ₹2,149
+//   Growth   ₹499/mo, yearly = round(499 × 12 × 0.9) = ₹5,389
 //   Ultra Pro ₹10,000/mo (monthly only for now)
 const PRICES_PAISE: Record<PlanType, Partial<Record<Billing, number>>> = {
-  basic: { monthly: 19_900, yearly: 191_000 },
-  standard: { monthly: 49_900, yearly: 479_000 },
-  scale: { monthly: 289_900, yearly: 2_783_000 },
+  basic: { monthly: 19_900, yearly: 214_900 },
+  standard: { monthly: 49_900, yearly: 538_900 },
+  scale: { monthly: 289_900, yearly: 3_130_900 },
   pro: { monthly: 1_000_000 },
 };
 const PLAN_LABEL: Record<PlanType, string> = { basic: "Starter", standard: "Growth", scale: "Scale", pro: "Ultra Pro" };

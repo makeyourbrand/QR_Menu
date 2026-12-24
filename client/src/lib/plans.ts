@@ -9,11 +9,11 @@ export const PLAN_NAMES: Record<PlanType, string> = {
   pro: "Ultra Pro",
 };
 
-// Monthly and yearly prices in ₹ (yearly = 20% off; Ultra Pro is monthly only).
+// Monthly and yearly prices in ₹ (yearly = 10% off; Ultra Pro is monthly only).
 export const PLAN_PRICES: Record<PlanType, { monthly: number; yearly?: number }> = {
-  basic: { monthly: 199, yearly: 1910 },
-  standard: { monthly: 499, yearly: 4790 },
-  scale: { monthly: 2899, yearly: 27830 },
+  basic: { monthly: 199, yearly: 2149 },
+  standard: { monthly: 499, yearly: 5389 },
+  scale: { monthly: 2899, yearly: 31309 },
   pro: { monthly: 10000 },
 };
 
