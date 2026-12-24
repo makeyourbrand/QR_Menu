@@ -495,3 +495,4 @@
 .mab .cmp .yes svg, .mab .cmp .nope svg { width: 14px; height: 14px }
 .mab .cmp .val { font-weight: 600; color: var(--g-800); font-size: 14px }
 .mab .cmp tbody tr:last-child td { border-bottom: 0 }
+.mab .plan.hl .chk li.no:before { background-color: var(--r-100) }
