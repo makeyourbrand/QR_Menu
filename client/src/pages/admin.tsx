@@ -52,6 +52,7 @@ import {
   Megaphone,
   TrendingUp,
 } from "lucide-react";
+import { hasOrdering, planName } from "@/lib/plans";
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -521,18 +522,14 @@ export default function AdminPage() {
                           <Badge
                             className={
                               isAc
-                                ? rest?.plan_type === "standard" || rest?.plan_type === "pro"
+                                ? hasOrdering(rest?.plan_type)
                                   ? "bg-purple-50 hover:bg-purple-50 text-purple-700 border-purple-200"
                                   : "bg-green-50 hover:bg-green-50 text-green-700 border-green-200"
                                 : "bg-stone-100 hover:bg-stone-100 text-stone-600 border-stone-200"
                             }
                           >
                             {isAc
-                              ? rest?.plan_type === "standard"
-                                ? "Growth"
-                                : rest?.plan_type === "pro"
-                                ? "Ultra Pro"
-                                : "Starter"
+                              ? planName(rest?.plan_type)
                               : "Expired"}
                           </Badge>
                         </div>
@@ -617,6 +614,7 @@ export default function AdminPage() {
                   <SelectItem value="all">All Subscriptions</SelectItem>
                   <SelectItem value="basic">Starter (Basic)</SelectItem>
                   <SelectItem value="standard">Growth (Standard)</SelectItem>
+                  <SelectItem value="scale">Scale</SelectItem>
                   <SelectItem value="pro">Ultra Pro</SelectItem>
                   <SelectItem value="free">Free / Expired</SelectItem>
                 </SelectContent>
@@ -671,18 +669,14 @@ export default function AdminPage() {
                                 variant="outline"
                                 className={
                                   active
-                                    ? restaurant.plan_type === "standard" || restaurant.plan_type === "pro"
+                                    ? hasOrdering(restaurant.plan_type)
                                       ? "bg-purple-50 text-purple-700 border-purple-200 font-semibold"
                                       : "bg-green-50 text-green-700 border-green-200 font-semibold"
                                     : "bg-stone-100 text-stone-600 border-stone-200"
                                 }
                               >
                                 {active
-                                  ? restaurant.plan_type === "standard"
-                                    ? "Growth (Standard)"
-                                    : restaurant.plan_type === "pro"
-                                    ? "Ultra Pro"
-                                    : "Starter (Basic)"
+                                  ? planName(restaurant.plan_type)
                                   : "Expired / Free"}
                               </Badge>
                             ) : (
@@ -820,6 +814,7 @@ export default function AdminPage() {
                   <SelectItem value="free">Free / Expired</SelectItem>
                   <SelectItem value="basic">Starter (Basic)</SelectItem>
                   <SelectItem value="standard">Growth (Standard)</SelectItem>
+                  <SelectItem value="scale">Scale</SelectItem>
                   <SelectItem value="pro">Ultra Pro</SelectItem>
                 </SelectContent>
               </Select>

@@ -9,6 +9,7 @@ import {
   Crown,
   Zap,
   Star,
+  TrendingUp,
 } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -28,6 +29,7 @@ const fadeInUp = {
 
 const MONTHLY_PRICE = 199;
 const GROWTH_MONTHLY_PRICE = 499;
+const SCALE_MONTHLY_PRICE = 2899;
 const ULTRA_PRO_MONTHLY_PRICE = 10000; // monthly billing only
 const YEARLY_DISCOUNT = 20;
 const YEARLY_PRICE = Math.round(
@@ -35,6 +37,9 @@ const YEARLY_PRICE = Math.round(
 );
 const GROWTH_YEARLY_PRICE = Math.round(
   GROWTH_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
+);
+const SCALE_YEARLY_PRICE = Math.round(
+  SCALE_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100)
 );
 
 export default function PricingPage() {
@@ -94,7 +99,7 @@ export default function PricingPage() {
           </motion.div>
 
           {/* Pricing Cards */}
-          <div className="grid md:grid-cols-3 gap-4 lg:gap-5 mb-20 md:mb-28">
+          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-5 mb-20 md:mb-28">
             {/* Starter Plan */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
@@ -176,7 +181,35 @@ export default function PricingPage() {
               />
             </motion.div>
 
-            {/* Ultra Pro Plan (replaces Scale; stored as plan_type 'pro') */}
+            {/* Scale Plan (plan_type 'scale') */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.25 }}
+            >
+              <PricingCard
+                title="Scale"
+                icon={<TrendingUp className="h-5 w-5" />}
+                price={
+                  billingCycle === "yearly"
+                    ? `₹${SCALE_YEARLY_PRICE.toLocaleString("en-IN")}`
+                    : `₹${SCALE_MONTHLY_PRICE.toLocaleString("en-IN")}`
+                }
+                originalPrice={
+                  billingCycle === "yearly" ? `₹${(SCALE_MONTHLY_PRICE * 12).toLocaleString("en-IN")}` : undefined
+                }
+                period={billingCycle === "yearly" ? "/year" : "/month"}
+                description="For busier cafes and restaurants."
+                buttonText="Get Started"
+                highlighted={false}
+                comingSoon={false}
+                billingCycle={billingCycle}
+                features={["Everything in Growth", "Priority support"]}
+                missingFeatures={[]}
+              />
+            </motion.div>
+
+            {/* Ultra Pro Plan (plan_type 'pro') */}
             <motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
@@ -187,13 +220,13 @@ export default function PricingPage() {
                 icon={<Crown className="h-5 w-5" />}
                 price={`₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}`}
                 period="/month (monthly billing)"
-                description="Everything in Growth, plus an AI assistant that helps you make daily decisions from your own sales data."
+                description="Everything in Scale, plus an AI assistant that helps you make daily decisions from your own sales data."
                 buttonText="Get Started"
                 highlighted={false}
                 comingSoon={false}
                 billingCycle="monthly"
                 features={[
-                  "Everything in Growth",
+                  "Everything in Scale",
                   "AI Daily Brief: yesterday & today's orders, revenue and 3 things to do today",
                   "AI Menu Insights: what to promote, re-price or remove",
                   "AI menu descriptions in English, Hindi or Bengali",

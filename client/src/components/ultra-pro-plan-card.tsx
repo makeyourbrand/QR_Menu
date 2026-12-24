@@ -16,7 +16,7 @@ import { startVerifiedCheckout } from "@/lib/verified-checkout";
 export const ULTRA_PRO_MONTHLY_PRICE = 10000;
 
 export const ULTRA_PRO_FEATURES = [
-  "Everything in Growth",
+  "Everything in Scale",
   "AI Daily Brief – yesterday & today's orders, revenue and 3 things to do today",
   "AI Menu Insights – what to promote, re-price or remove, from your last 30 days",
   "AI menu descriptions in English, Hindi or Bengali",
@@ -78,7 +78,7 @@ export function UltraProPlanCard() {
               <Crown className="h-5 w-5 text-amber-600" />
               Ultra Pro Plan
             </CardTitle>
-            <CardDescription>Everything in Growth + an AI helper for daily decisions</CardDescription>
+            <CardDescription>Everything in Scale + an AI helper for daily decisions</CardDescription>
           </div>
           {isUltraPro && (
             <Badge className="bg-amber-600 hover:bg-amber-700 w-fit">

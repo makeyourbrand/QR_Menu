@@ -1,7 +1,7 @@
 // Server-verified Razorpay plan payments — Supabase Edge Function (Deno).
 //
 // Two actions (POST JSON, caller must be signed in):
-//   { action: "create_order", plan_type: "basic" | "standard" | "pro", billing_cycle?: "monthly" | "yearly" }
+//   { action: "create_order", plan_type: "basic" | "standard" | "scale" | "pro", billing_cycle?: "monthly" | "yearly" }
 //      -> server decides the amount, creates a Razorpay order, stores it in plan_payments.
 //      <- { order_id, amount, currency, key_id, plan_type, billing_cycle }
 //   { action: "verify", razorpay_order_id, razorpay_payment_id, razorpay_signature }
@@ -11,7 +11,7 @@
 //         paid exactly once and activates/extends the plan in one transaction.
 //      <- { plan_type, plan_start_date, plan_end_date, already_applied }
 //
-// Used for every paid plan: Starter ('basic'), Growth ('standard'), Ultra Pro ('pro').
+// Used for every paid plan: Starter ('basic'), Growth ('standard'), Scale ('scale'), Ultra Pro ('pro').
 // The DB trigger restaurants_guard_plan stops owners writing plan fields themselves
 // (migration 20261222000200_verified_payments_all_plans.sql).
 //
@@ -25,7 +25,7 @@ import {
   json,
 } from "../_shared/auth.ts";
 
-type PlanType = "basic" | "standard" | "pro";
+type PlanType = "basic" | "standard" | "scale" | "pro";
 type Billing = "monthly" | "yearly";
 
 // Server-side prices in PAISE (₹1 = 100 paise). These are the only amounts the
@@ -38,12 +38,13 @@ type Billing = "monthly" | "yearly";
 const PRICES_PAISE: Record<PlanType, Partial<Record<Billing, number>>> = {
   basic: { monthly: 19_900, yearly: 191_000 },
   standard: { monthly: 49_900, yearly: 479_000 },
+  scale: { monthly: 289_900, yearly: 2_783_000 },
   pro: { monthly: 1_000_000 },
 };
-const PLAN_LABEL: Record<PlanType, string> = { basic: "Starter", standard: "Growth", pro: "Ultra Pro" };
+const PLAN_LABEL: Record<PlanType, string> = { basic: "Starter", standard: "Growth", scale: "Scale", pro: "Ultra Pro" };
 
 function priceInPaise(plan: unknown, billing: Billing): number | null {
-  if (plan !== "basic" && plan !== "standard" && plan !== "pro") return null;
+  if (plan !== "basic" && plan !== "standard" && plan !== "scale" && plan !== "pro") return null;
   const paise = PRICES_PAISE[plan][billing];
   return typeof paise === "number" && Number.isInteger(paise) && paise > 0 ? paise : null;
 }

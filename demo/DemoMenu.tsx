@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useFollowActiveTab, useBottomIsLastCategory } from "@/hooks/use-follow-active-tab";
-import { Search, Instagram, Facebook, Plus, ChevronDown, ChevronUp, QrCode, Heart, Star, Flame, ArrowRight } from "lucide-react";
+import { Search, Instagram, Facebook, Plus, ChevronDown, ChevronUp, QrCode, Heart, Star, Flame, ArrowRight, ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { motion, AnimatePresence } from "framer-motion";
@@ -476,8 +477,16 @@ function DemoMenuContent() {
       } as React.CSSProperties}
     >
       {/* Demo Banner */}
-      <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-center py-2 text-xs font-medium shadow-sm flex items-center justify-center gap-3">
-        <span>🎯 Demo Mode - Sample menu for demonstration</span>
+      <div className="relative bg-gradient-to-r from-blue-500 to-blue-600 text-white text-center py-2 text-xs font-medium shadow-sm flex items-center justify-center gap-3">
+        <Link
+          href="/"
+          aria-label="Back to Make a Brand"
+          className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center gap-1 bg-white/20 hover:bg-white/30 rounded-full pl-1.5 pr-2.5 py-1 font-semibold transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back
+        </Link>
+        <span className="pl-16">🎯 Demo Mode - Sample menu</span>
       </div>
 
       {/* ===== HERO BANNER + CATEGORY TABS ===== */}

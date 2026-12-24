@@ -6,7 +6,7 @@
 // The browser never writes plan_type / plan_end_date in this flow.
 import { supabase } from "@/lib/supabase";
 
-export type VerifiedPlanType = "basic" | "standard" | "pro";
+export type VerifiedPlanType = "basic" | "standard" | "scale" | "pro";
 export type VerifiedBillingCycle = "monthly" | "yearly";
 
 interface CreateOrderResponse {
@@ -55,7 +55,7 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
-const PLAN_NAMES: Record<VerifiedPlanType, string> = { basic: "Starter", standard: "Growth", pro: "Ultra Pro" };
+const PLAN_NAMES: Record<VerifiedPlanType, string> = { basic: "Starter", standard: "Growth", scale: "Scale", pro: "Ultra Pro" };
 
 /** 'test' until Razorpay is connected (system_settings.payments_mode), then 'live'. */
 export async function getPaymentsMode(): Promise<"test" | "live"> {

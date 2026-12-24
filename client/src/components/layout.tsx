@@ -48,6 +48,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { hasOrdering } from "@/lib/plans";
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState(() => {
@@ -116,7 +117,7 @@ export function Sidebar() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const isStandardOrHigher = restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro';
+  const isStandardOrHigher = hasOrdering(restaurant?.plan_type);
   const isActive = (restaurant?.plan_type === "basic" || isStandardOrHigher) && daysRemaining > 0;
   const needsAttention = !isActive || daysRemaining <= 7;
 

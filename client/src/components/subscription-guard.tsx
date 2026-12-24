@@ -13,6 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
+import { planName } from "@/lib/plans";
+import { ScalePlanCard } from "@/components/scale-plan-card";
 
 const STARTER_PLAN_MONTHLY_PRICE = 199;
 const GROWTH_PLAN_MONTHLY_PRICE = 499;
@@ -84,11 +86,11 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
 
   // Show plan selection if expired
   if (isExpired) {
-    const previousPlan = restaurant.plan_type === "pro" ? "Ultra Pro" : restaurant.plan_type === "standard" ? "Growth" : "Starter";
+    const previousPlan = planName(restaurant.plan_type);
 
     return (
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-secondary/30 via-background to-secondary/20 p-4">
-        <div className="max-w-3xl w-full space-y-6">
+        <div className="max-w-5xl w-full space-y-6">
           {/* Expired Header */}
           <div className="text-center space-y-3">
             <div className="w-16 h-16 mx-auto bg-gradient-to-br from-amber-100 to-orange-100 rounded-full flex items-center justify-center">
@@ -103,7 +105,7 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
           </div>
 
           {/* Plan Cards */}
-          <div className="grid md:grid-cols-2 gap-4">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* Starter Plan */}
             <Card className="border-primary/30 overflow-hidden">
               <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-2 border-b border-primary/20">
@@ -311,6 +313,9 @@ export function SubscriptionGuard({ children }: SubscriptionGuardProps) {
                 </Button>
               </CardContent>
             </Card>
+
+            {/* Scale Plan */}
+            <ScalePlanCard />
           </div>
         </div>
       </div>

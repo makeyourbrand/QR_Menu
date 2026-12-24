@@ -221,7 +221,7 @@ BEGIN
     );
   END IF;
 
-  IF v_pay.plan_type NOT IN ('basic', 'standard', 'pro')
+  IF v_pay.plan_type NOT IN ('basic', 'standard', 'scale', 'pro')
      OR v_pay.billing_cycle NOT IN ('monthly', 'yearly') THEN
     RAISE EXCEPTION 'bad_plan';
   END IF;

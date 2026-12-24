@@ -22,6 +22,7 @@ import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
 import { ProductCard, CompactProductCard, VegIndicator, type MenuTag } from "@/components/menu";
 import { decryptTableNumber } from "@/lib/table-cipher";
+import { hasOrdering } from "@/lib/plans";
 
 type SortKey = "default" | "recommended" | "popular" | "new" | "price_low" | "price_high" | "name";
 
@@ -70,7 +71,7 @@ export default function PublicMenu() {
   const isScrollingRef = useRef(false);
 
   // Check if restaurant has Standard+ plan (can use ordering feature)
-  const canOrder = data?.restaurant?.plan_type === 'standard' || data?.restaurant?.plan_type === 'pro';
+  const canOrder = hasOrdering(data?.restaurant?.plan_type);
 
   useEffect(() => {
     if (!restaurantId) return;

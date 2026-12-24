@@ -544,7 +544,7 @@ BEGIN
     );
   END IF;
 
-  IF v_pay.plan_type NOT IN ('basic', 'standard', 'pro')
+  IF v_pay.plan_type NOT IN ('basic', 'standard', 'scale', 'pro')
      OR v_pay.billing_cycle NOT IN ('monthly', 'yearly') THEN
     RAISE EXCEPTION 'bad_plan';
   END IF;
@@ -683,6 +683,8 @@ BEGIN
     WHEN p_plan_type = 'basic' AND p_billing_cycle = 'yearly' THEN 1910
     WHEN p_plan_type = 'standard' AND p_billing_cycle = 'monthly' THEN 499
     WHEN p_plan_type = 'standard' AND p_billing_cycle = 'yearly' THEN 4790
+    WHEN p_plan_type = 'scale' AND p_billing_cycle = 'monthly' THEN 2899
+    WHEN p_plan_type = 'scale' AND p_billing_cycle = 'yearly' THEN 27830
     WHEN p_plan_type = 'pro' AND p_billing_cycle = 'monthly' THEN 10000
   END;
   IF v_amount IS NULL THEN

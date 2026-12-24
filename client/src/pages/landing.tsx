@@ -9,10 +9,12 @@ import "./landing.css";
 
 const MONTHLY_PRICE = 199;
 const GROWTH_MONTHLY_PRICE = 499;
+const SCALE_MONTHLY_PRICE = 2899;
 const ULTRA_PRO_MONTHLY_PRICE = 10000; // monthly billing only
 const YEARLY_DISCOUNT = 20;
 const YEARLY_PRICE = Math.round(MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
 const GROWTH_YEARLY_PRICE = Math.round(GROWTH_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
+const SCALE_YEARLY_PRICE = Math.round(SCALE_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const perDay = (monthly: number) => Math.round(monthly / 30);
@@ -105,7 +107,7 @@ const FAQS: [string, string][] = [
   ["Do I need a computer or a printer?", "No. You can set up your menu, download QR codes and manage orders from your smartphone. A tablet, laptop or printer is optional."],
   ["If I change a price, do I need new QR codes?", "No. Your QR codes keep working. Change a price, add a dish or mark something sold out, and guests see it right away."],
   ["Can I use the menu I already have?", "Yes. Type it in, or fill in our Excel template and import every dish at once. You can add photos to each dish later."],
-  ["Which plan do I need for table ordering?", "Table ordering, the live order board, quick bills and WhatsApp updates are part of the Growth plan. Starter gives you the digital QR menu."],
+  ["Which plan do I need for table ordering?", "Table ordering, the live order board, quick bills and WhatsApp updates come with Growth, Scale and Ultra Pro. Starter gives you the digital QR menu."],
   ["How do guests pay?", "Guests order from the table and pay at the counter. You mark each order as paid from your order screen."],
   ["What does the AI assistant do?", "It is part of Ultra Pro. It writes a daily brief from your orders, suggests what to promote, re-price or remove, writes menu descriptions in English, Hindi or Bengali, and answers questions about your sales. A fair-use monthly limit applies."],
   ["What happens after the free month?", "Your first month is free and you don't need a card to start. To keep going, pick a plan from your dashboard. You can cancel anytime."],
@@ -685,6 +687,17 @@ function Pricing() {
       cta: "Start free month",
       hl: true,
     },
+    {
+      name: "Scale",
+      for: "For busier cafes and restaurants",
+      price: yearly ? SCALE_YEARLY_PRICE : SCALE_MONTHLY_PRICE,
+      was: yearly ? SCALE_MONTHLY_PRICE * 12 : undefined,
+      period: yearly ? "/year" : "/month",
+      day: yearly ? perDayYearly(SCALE_YEARLY_PRICE) : perDay(SCALE_MONTHLY_PRICE),
+      features: ["Everything in Growth", "Priority support"],
+      missing: [] as string[],
+      cta: "Get started",
+    },
   ];
 
   return (
@@ -696,7 +709,7 @@ function Pricing() {
             <h2>
               Simple plans. <em className="s">No surprises.</em>
             </h2>
-            <p className="lead">Your first month is free. Pay monthly, or save {YEARLY_DISCOUNT}% on Starter and Growth with a yearly plan.</p>
+            <p className="lead">Your first month is free. Pay monthly, or save {YEARLY_DISCOUNT}% on Starter, Growth and Scale with a yearly plan.</p>
           </div>
           <div className="tog" role="group" aria-label="Billing period">
             <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>
@@ -743,7 +756,7 @@ function Pricing() {
               <h3>
                 Ultra Pro <span className="tagp u">✦ AI</span>
               </h3>
-              <p className="for">Growth plus an AI assistant</p>
+              <p className="for">Scale plus an AI assistant</p>
             </div>
             <div className="price">
               {inr(ULTRA_PRO_MONTHLY_PRICE)}
@@ -751,7 +764,7 @@ function Pricing() {
             </div>
             <div className="day">Monthly billing only</div>
             <ul className="chk">
-              <li>Everything in Growth</li>
+              <li>Everything in Scale</li>
               <li>AI Daily Brief: yesterday &amp; today's orders, revenue and 3 things to do today</li>
               <li>AI Menu Insights: what to promote, re-price or remove</li>
               <li>AI menu descriptions in English, Hindi or Bengali</li>

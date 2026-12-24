@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
+import { hasOrdering, isPaidPlan } from "@/lib/plans";
 
 export function useSubscription() {
   const { user } = useAuth();
@@ -23,7 +24,7 @@ export function useSubscription() {
   };
 
   const daysRemaining = getDaysRemaining();
-  const hasPlan = restaurant?.plan_type === "basic" || restaurant?.plan_type === "standard" || restaurant?.plan_type === "pro";
+  const hasPlan = isPaidPlan(restaurant?.plan_type);
   const isActive = hasPlan && daysRemaining > 0;
   const isExpired = hasPlan && daysRemaining <= 0;
   const isFreeTrial =
@@ -31,7 +32,7 @@ export function useSubscription() {
     restaurant?.plan_type === "basic" &&
     (restaurant?.last_payment_amount === 0 ||
       restaurant?.last_payment_amount === null);
-  const isStandardOrHigher = (restaurant?.plan_type === 'standard' || restaurant?.plan_type === 'pro') && daysRemaining > 0;
+  const isStandardOrHigher = hasOrdering(restaurant?.plan_type) && daysRemaining > 0;
   // Ultra Pro (top tier, includes the AI assistant) is stored as plan_type 'pro'.
   const isUltraPro = restaurant?.plan_type === 'pro' && daysRemaining > 0;
 

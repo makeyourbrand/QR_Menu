@@ -24,6 +24,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { UltraProPlanCard, ULTRA_PRO_MONTHLY_PRICE } from "@/components/ultra-pro-plan-card";
+import { ScalePlanCard } from "@/components/scale-plan-card";
+import { PLAN_PRICES, planName } from "@/lib/plans";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
 
 const STARTER_PLAN_MONTHLY_PRICE = 199;
@@ -67,8 +69,9 @@ export default function SubscriptionPage() {
   const isGrowthPlan = restaurant?.plan_type === "standard";
   const isStarterPlan = restaurant?.plan_type === "basic";
   const isUltraProPlan = restaurant?.plan_type === "pro"; // Ultra Pro
-  const isActive = (isStarterPlan || isGrowthPlan || isUltraProPlan) && daysRemaining > 0;
-  const isExpired = (isStarterPlan || isGrowthPlan || isUltraProPlan) && daysRemaining <= 0;
+  const isScalePlan = restaurant?.plan_type === "scale";
+  const isActive = (isStarterPlan || isGrowthPlan || isScalePlan || isUltraProPlan) && daysRemaining > 0;
+  const isExpired = (isStarterPlan || isGrowthPlan || isScalePlan || isUltraProPlan) && daysRemaining <= 0;
   const isFreeTrial =
     isActive &&
     isStarterPlan &&
@@ -78,9 +81,11 @@ export default function SubscriptionPage() {
     !!restaurant?.razorpay_payment_id && (restaurant?.last_payment_amount ?? 0) > 0;
   
   // Get current plan display info
-  const currentPlanName = isUltraProPlan ? "Ultra Pro Plan" : isGrowthPlan ? "Growth Plan" : "Starter Plan";
+  const currentPlanName = `${planName(restaurant?.plan_type)} Plan`;
   const currentPlanPrice = isUltraProPlan
     ? `₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}/month`
+    : isScalePlan
+    ? `₹${PLAN_PRICES.scale.monthly.toLocaleString("en-IN")}/month`
     : isGrowthPlan ? `₹${GROWTH_PLAN_MONTHLY_PRICE}/month` : `₹${STARTER_PLAN_MONTHLY_PRICE}/month`;
 
   // Server-verified checkout: the verify-payment edge function sets the price,
@@ -388,7 +393,7 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {isGrowthPlan || (isUltraProPlan && isActive) ? (
+            {isGrowthPlan || ((isUltraProPlan || isScalePlan) && isActive) ? (
               // User has Growth / Ultra Pro plan - Starter is included
               <Button
                 className="w-full h-12 bg-stone-100 text-stone-500"
@@ -396,7 +401,7 @@ export default function SubscriptionPage() {
                 disabled
               >
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Included in {isUltraProPlan ? "Ultra Pro" : "Growth"} Plan
+                Included in {isUltraProPlan ? "Ultra Pro" : isScalePlan ? "Scale" : "Growth"} Plan
               </Button>
             ) : isActive && !isFreeTrial ? (
               <Button
@@ -554,10 +559,10 @@ export default function SubscriptionPage() {
                 </li>
               ))}
             </ul>
-            {isUltraProPlan && isActive ? (
+            {(isUltraProPlan || isScalePlan) && isActive ? (
               <Button className="w-full h-12 bg-stone-100 text-stone-500" size="lg" disabled>
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Included in Ultra Pro Plan
+                Included in {isUltraProPlan ? "Ultra Pro" : "Scale"} Plan
               </Button>
             ) : restaurant?.plan_type === 'standard' ? (
               <Button
@@ -594,6 +599,9 @@ export default function SubscriptionPage() {
           </CardContent>
         </Card>
 
+        {/* Scale Plan Card (server-verified checkout) */}
+        <ScalePlanCard />
+
         {/* Ultra Pro Plan Card (server-verified checkout) */}
         <UltraProPlanCard />
 
@@ -606,7 +614,7 @@ export default function SubscriptionPage() {
               <div className="flex items-center justify-between p-3 md:p-4 bg-secondary/50 rounded-xl">
                 <div>
                   <p className="font-medium text-sm md:text-base">
-                    {restaurant.plan_type === "pro" ? "Ultra Pro Plan" : restaurant.plan_type === "standard" ? "Growth Plan" : "Starter Plan"}
+                    {planName(restaurant.plan_type)} Plan
                   </p>
                   <p className="text-xs md:text-sm text-muted-foreground">
                     {formatDate(restaurant.plan_start_date)}
