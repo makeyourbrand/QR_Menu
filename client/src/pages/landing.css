@@ -58,7 +58,7 @@
 .mab img { display: block; max-width: 100% }
 .mab a { color: inherit }
 .mab section[id] { scroll-margin-top: 88px }
-.mab .wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(5vw, 20px) }
+.mab .wrap { max-width: 1400px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 56px) }
 .mab .band { padding: clamp(72px, 10vw, 128px) 0 }
 .mab .band.white { background: var(--card); border-block: 1px solid var(--line) }
 .mab .band.tint { background: var(--g-50); border-block: 1px solid var(--line) }
