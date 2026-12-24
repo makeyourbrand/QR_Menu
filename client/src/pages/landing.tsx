@@ -1,7 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import "./landing.css";
+import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
 
 /* ------------------------------------------------------------------ */
 /* Prices: the same constants and formula as pages/pricing.tsx         */
@@ -20,7 +21,6 @@ const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const perDay = (monthly: number) => Math.round(monthly / 30);
 const perDayYearly = (yearly: number) => Math.round(yearly / 365);
 
-const SIGN_UP = "/auth?mode=register";
 const img = (name: string) => `${import.meta.env.BASE_URL}landing/${name}.webp`;
 
 /* ------------------------------------------------------------------ */
@@ -117,25 +117,6 @@ const FAQS: [string, string][] = [
 /* Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-}
-
-/** In-page link that scrolls without touching the URL hash (safe with hash routing). */
-function Jump({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
-  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const el = document.getElementById(to);
-    if (!el) return;
-    e.preventDefault();
-    el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-  };
-  return (
-    <a href={`#${to}`} className={className} onClick={onClick}>
-      {children}
-    </a>
-  );
-}
-
 const codeify = (s: string) =>
   s.split(/(T-\d+|#\d+|K9W2|B7XQ|M3TZ)/g).map((part, i) =>
     /^(T-\d+|#\d+|K9W2|B7XQ|M3TZ)$/.test(part) ? (
@@ -173,7 +154,7 @@ export default function LandingPage() {
 
   return (
     <div className="mab">
-      <Nav />
+      <SiteNav home />
       <main>
         <Hero />
         <Marquee />
@@ -186,14 +167,8 @@ export default function LandingPage() {
         <Faq />
         <Closing />
       </main>
-      <Foot />
-      <Link href="/contact" className="wa" aria-label="Talk to us">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 12a8.5 8.5 0 0 1-12.4 7.6L3 21l1.4-5.3A8.5 8.5 0 1 1 21 12z" />
-          <path d="M8.5 10.5h7M8.5 14h4.5" />
-        </svg>
-        <span>Talk to us</span>
-      </Link>
+      <SiteFooter home />
+      <TalkButton />
     </div>
   );
 }
@@ -201,38 +176,6 @@ export default function LandingPage() {
 /* ------------------------------------------------------------------ */
 /* Nav                                                                */
 /* ------------------------------------------------------------------ */
-
-function Logo({ to = "top" }: { to?: string }) {
-  return (
-    <Jump to={to} className="logo">
-      <i>m</i>Make a Brand
-    </Jump>
-  );
-}
-
-function Nav() {
-  return (
-    <header className="nav">
-      <div className="wrap">
-        <div className="bar">
-          <Logo />
-          <nav className="links" aria-label="Main">
-            <Jump to="features">Features</Jump>
-            <Jump to="pricing">Pricing</Jump>
-            <Jump to="faq">FAQ</Jump>
-            <Link href="/demo">Live demo</Link>
-          </nav>
-          <Link href="/auth" className="signin">
-            Sign in
-          </Link>
-          <Link href={SIGN_UP} className="btn p">
-            Start free
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Hero                                                               */
@@ -651,7 +594,8 @@ function WorksWith() {
 /* Pricing                                                            */
 /* ------------------------------------------------------------------ */
 
-function Pricing() {
+export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
+  const Heading = asPage ? "h1" : "h2";
   const [yearly, setYearly] = useState(false);
 
   const plans = [
@@ -701,14 +645,14 @@ function Pricing() {
   ];
 
   return (
-    <section className="band tint" id="pricing">
+    <section className={asPage ? "band tint pg-top" : "band tint"} id="pricing">
       <div className="wrap">
         <div className="ph">
           <div>
             <p className="eyb">Pricing</p>
-            <h2>
+            <Heading>
               Simple plans. <em className="s">No surprises.</em>
-            </h2>
+            </Heading>
             <p className="lead">Your first month is free. Pay monthly, or save {YEARLY_DISCOUNT}% on Starter, Growth and Scale with a yearly plan.</p>
           </div>
           <div className="tog" role="group" aria-label="Billing period">
@@ -878,34 +822,3 @@ function Closing() {
 /* ------------------------------------------------------------------ */
 /* Footer                                                             */
 /* ------------------------------------------------------------------ */
-
-function Foot() {
-  return (
-    <footer>
-      <div className="wrap">
-        <div>
-          <Logo />
-          <p style={{ marginTop: 12, maxWidth: "32ch" }}>QR menus and table ordering for local cafes and restaurants across India.</p>
-        </div>
-        <div>
-          <h4>Product</h4>
-          <Link href="/features">Features</Link>
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/demo">Live demo</Link>
-        </div>
-        <div>
-          <h4>Company</h4>
-          <Link href="/about">About</Link>
-          <Link href="/contact">Contact</Link>
-        </div>
-        <div>
-          <h4>Legal</h4>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/refund">Refunds</Link>
-        </div>
-        <p className="copy">© {new Date().getFullYear()} Make a Brand. All rights reserved.</p>
-      </div>
-    </footer>
-  );
-}
