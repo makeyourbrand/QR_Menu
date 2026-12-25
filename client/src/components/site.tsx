@@ -64,6 +64,7 @@ export function SiteNav({ home }: { home?: boolean }) {
             )}
             <Link href="/demo">Live demo</Link>
             <Link href="/contact" {...cur("/contact")}>Contact</Link>
+            <Link href="/download" {...cur("/download")}>Get the app</Link>
           </nav>
           <Link href="/auth" className="signin">
             Sign in
@@ -90,6 +91,7 @@ export function SiteFooter({ home }: { home?: boolean }) {
           <Link href="/features">Features</Link>
           <Link href="/pricing">Pricing</Link>
           <Link href="/demo">Live demo</Link>
+          <Link href="/download">Get the app</Link>
         </div>
         <div>
           <h4>Company</h4>

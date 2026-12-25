@@ -32,6 +32,7 @@ import PrivacyPage from "@/pages/privacy";
 import FeaturesPage from "./pages/features";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
+import DownloadPage from "@/pages/download";
 import AdminRouteGuard from "@/components/admin-route-guard";
 import AdminPage from "@/pages/admin";
 import AuthCallbackPage from "@/pages/auth-callback";
@@ -118,6 +119,7 @@ function RouterContent() {
       <Route path="/demo" component={DemoMenu} />
       <Route path="/about" component={AboutPage} />
       <Route path="/contact" component={ContactPage} />
+      <Route path="/download" component={DownloadPage} />
       <Route path="/blog" component={ComingSoon} />
 
       {/* Protected Dashboard Routes */}

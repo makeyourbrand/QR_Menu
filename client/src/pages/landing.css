@@ -618,3 +618,22 @@
   .mab .al { grid-template-columns: 28px minmax(0, 1fr) }
   .mab .al em { display: none }
 }
+
+/* ---------- Get the app (/download) ---------- */
+.mab .dl-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(32px, 6vw, 80px); align-items: center }
+.mab .dl-hero .micro { margin-top: 14px; font-size: 14px; color: var(--mute) }
+.mab .dl-hero button.btn { cursor: pointer; border: 0; font: inherit }
+.mab .dl-card { justify-self: center; width: min(100%, 340px); background: var(--white, #fff); border-radius: 28px; padding: 32px 28px 24px; text-align: center; display: grid; justify-items: center; gap: 4px; box-shadow: 0 30px 60px -30px oklch(30% .06 140 / .45), 0 0 0 1px oklch(30% .03 140 / .06); rotate: 2deg }
+.mab .dl-card img { width: 112px; height: 112px; border-radius: 26px; margin-bottom: 12px; box-shadow: 0 14px 28px -14px oklch(30% .1 140 / .7) }
+.mab .dl-card > b { font-size: 22px; color: var(--g-950) }
+.mab .dl-card > span { font-size: 14px; color: var(--mute) }
+.mab .dl-meta { margin-top: 18px; padding-top: 16px; border-top: 1px solid oklch(30% .03 140 / .1); width: 100%; display: grid; grid-template-columns: repeat(3, 1fr) }
+.mab .dl-meta div { display: grid; gap: 2px }
+.mab .dl-meta b { font-size: 16px; color: var(--g-900) }
+.mab .dl-meta small { font-size: 12px; color: var(--mute) }
+.mab .dl-steps { position: relative }
+.mab .dl-steps.mine { box-shadow: 0 0 0 2px var(--g-700) }
+.mab .dl-steps .dl-br { font-size: 14px; font-weight: 600; color: var(--g-800); margin: -2px 0 4px }
+.mab .dl-steps ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; color: var(--ink) }
+.mab .dl-steps .ii { display: inline; width: 16px; height: 16px; vertical-align: -3px }
+@media (max-width: 820px) { .mab .dl-hero { grid-template-columns: minmax(0, 1fr) } .mab .dl-card { rotate: 0deg } }
