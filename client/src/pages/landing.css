@@ -320,7 +320,7 @@
 .mab .price s { font-size: 18px; font-weight: 500; letter-spacing: 0; color: var(--mute) }
 .mab .day { margin-top: -8px; font-size: 14px; font-weight: 600; color: var(--g-700); display: inline-flex; align-self: flex-start; background: var(--g-50); padding: 4px 12px; border-radius: var(--r-pill) }
 .mab .plan .chk { margin: 4px 0 0; font-size: 16px; gap: 9px }
-.mab .plan .btn { margin-top: auto; width: 100% }
+.mab .plan .btn { margin-top: auto; width: 100%; flex: none }
 .mab .plan .chk + .btn { margin-top: auto }
 .mab .plan .foot { margin-top: auto; display: grid; gap: 0 }
 .mab .plan.hl { background: var(--g-900); color: var(--g-50); border-color: transparent; box-shadow: 0 34px 64px -28px oklch(25% .09 var(--h) / .75); transform: translateY(-14px) }
