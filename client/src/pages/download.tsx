@@ -1,3 +1,4 @@
+import { scrollToEl } from "@/lib/smooth-scroll";
 import { Link } from "wouter";
 import { useState } from "react";
 import { SitePage, SIGN_UP } from "@/components/site";
@@ -69,7 +70,7 @@ export default function DownloadPage() {
   const { platform, canPrompt, installed, install } = usePwaInstall();
   const [msg, setMsg] = useState<string | null>(null);
 
-  const scrollToSteps = () => document.getElementById(`steps-${platform}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const scrollToSteps = () => { const el = document.getElementById(`steps-${platform}`); if (el) scrollToEl(el); };
 
   const onInstall = async () => {
     const r = await install();

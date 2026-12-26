@@ -1,3 +1,4 @@
+import { scrollToEl } from "@/lib/smooth-scroll";
 import { SitePage, PageHead, SIGN_UP } from "@/components/site";
 import { Link } from "wouter";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -25,7 +26,7 @@ export default function ContactPage() {
   });
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (wantsCall) setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    if (wantsCall) setTimeout(() => formRef.current && scrollToEl(formRef.current), 150);
   }, [wantsCall]);
   const isCall = form.inquiryType === "call";
   const [sending, setSending] = useState(false);
@@ -78,7 +79,7 @@ export default function ContactPage() {
                 <a href="tel:+917029715392">
                   <Phone /> +91 7029715392
                 </a>
-                <a href="/contact?call=1" onClick={(e) => { e.preventDefault(); setForm((f) => ({ ...f, inquiryType: "call" })); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                <a href="/contact?call=1" onClick={(e) => { e.preventDefault(); setForm((f) => ({ ...f, inquiryType: "call" })); if (formRef.current) scrollToEl(formRef.current); }}>
                   <Clock /> Book a call
                 </a>
               </div>

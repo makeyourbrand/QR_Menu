@@ -3,6 +3,9 @@ import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@/pages/landing.css";
 import { assets } from "@/assets/assets";
+import { scrollToEl, scrollToTop, useSmoothScroll } from "@/lib/smooth-scroll";
+
+export { useSmoothScroll };
 
 const Mark = () => <img className="mark" src={assets.logoMark} alt="" aria-hidden="true" />;
 
@@ -18,7 +21,7 @@ export function Jump({ to, className, children }: { to: string; className?: stri
     const el = document.getElementById(to);
     if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+    scrollToEl(el);
   };
   return (
     <a href={`#${to}`} className={className} onClick={onClick}>
@@ -42,12 +45,12 @@ function Logo({ home }: { home?: boolean }) {
 /** Top navigation.
  * Desktop: links + Sign in + Start free.
  * Mobile (≤820px): one "Get the app" button and a ⋮ menu holding everything else.
- * Home page: hidden while the hero is on screen, fades in once you scroll past it. */
+ * Home page: over the hero only the links show (no pill background); the bar fades in after the hero. */
 export function SiteNav({ home }: { home?: boolean }) {
   const [path] = useLocation();
   const cur = (p: string) => (path === p ? ({ "aria-current": "page" } as const) : {});
   const [open, setOpen] = useState(false);
-  const [hidden, setHidden] = useState(!!home);
+  const [clear, setClear] = useState(!!home);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Fade in after the hero (home page only).
@@ -55,11 +58,11 @@ export function SiteNav({ home }: { home?: boolean }) {
     if (!home) return;
     const hero = document.getElementById("top");
     if (!hero || typeof IntersectionObserver === "undefined") {
-      setHidden(false);
+      setClear(false);
       return;
     }
     const io = new IntersectionObserver(
-      ([e]) => setHidden(e.isIntersecting),
+      ([e]) => setClear(e.isIntersecting),
       { rootMargin: "-88px 0px 0px 0px", threshold: 0 },
     );
     io.observe(hero);
@@ -81,9 +84,6 @@ export function SiteNav({ home }: { home?: boolean }) {
     };
   }, [open]);
   useEffect(() => setOpen(false), [path]);
-  useEffect(() => {
-    if (hidden) setOpen(false);
-  }, [hidden]);
 
   const close = () => setOpen(false);
   const sectionLinks = home ? (
@@ -101,7 +101,7 @@ export function SiteNav({ home }: { home?: boolean }) {
   );
 
   return (
-    <header className={`nav${hidden ? " is-hidden" : ""}`} aria-hidden={hidden || undefined}>
+    <header className={`nav${clear ? " is-clear" : ""}`}>
       <div className="wrap">
         <div className="bar">
           <Logo home={home} />
@@ -203,8 +203,9 @@ export function TalkButton() {
 
 /** Whole page wrapper for inner pages (About, Contact, legal…). */
 export function SitePage({ children, talk = true }: { children: ReactNode; talk?: boolean }) {
+  useSmoothScroll();
   useEffect(() => {
-    window.scrollTo(0, 0);
+    scrollToTop(true);
   }, []);
   return (
     <div className="mab" id="top">

@@ -1,10 +1,11 @@
+import { scrollToEl } from "@/lib/smooth-scroll";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import "./landing.css";
 import { assets } from "@/assets/assets";
 import { PLAN_CARDS, PLAN_LABELS, type PlanKey } from "@/lib/plan-features";
-import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
+import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion, useSmoothScroll } from "@/components/site";
 
 /* ------------------------------------------------------------------ */
 /* Prices: the same constants and formula as pages/pricing.tsx         */
@@ -138,6 +139,7 @@ const codeify = (s: string) =>
 /* ------------------------------------------------------------------ */
 
 export default function LandingPage() {
+  useSmoothScroll();
   const [, setLocation] = useLocation();
   const { user } = useAuth();
 
@@ -153,7 +155,7 @@ export default function LandingPage() {
     const id = window.location.hash.replace("#", "");
     if (id && /^[a-z-]+$/.test(id)) {
       const el = document.getElementById(id);
-      if (el) setTimeout(() => el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" }), 50);
+      if (el) setTimeout(() => scrollToEl(el), 50);
     }
   }, []);
 
