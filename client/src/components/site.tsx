@@ -1,6 +1,6 @@
 // Shared shell for the public marketing site (landing look): nav, footer, page header.
 import { Link, useLocation } from "wouter";
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@/pages/landing.css";
 import { assets } from "@/assets/assets";
 
@@ -39,29 +39,74 @@ function Logo({ home }: { home?: boolean }) {
   );
 }
 
-/** Top navigation. On the home page, Features / Pricing / FAQ scroll in-page. */
+/** Top navigation.
+ * Desktop: links + Sign in + Start free.
+ * Mobile (≤820px): one "Get the app" button and a ⋮ menu holding everything else.
+ * Home page: hidden while the hero is on screen, fades in once you scroll past it. */
 export function SiteNav({ home }: { home?: boolean }) {
   const [path] = useLocation();
   const cur = (p: string) => (path === p ? ({ "aria-current": "page" } as const) : {});
+  const [open, setOpen] = useState(false);
+  const [hidden, setHidden] = useState(!!home);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  // Fade in after the hero (home page only).
+  useEffect(() => {
+    if (!home) return;
+    const hero = document.getElementById("top");
+    if (!hero || typeof IntersectionObserver === "undefined") {
+      setHidden(false);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([e]) => setHidden(e.isIntersecting),
+      { rootMargin: "-88px 0px 0px 0px", threshold: 0 },
+    );
+    io.observe(hero);
+    return () => io.disconnect();
+  }, [home]);
+
+  // Close the ⋮ menu on outside tap, Escape, or navigation.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (hidden) setOpen(false);
+  }, [hidden]);
+
+  const close = () => setOpen(false);
+  const sectionLinks = home ? (
+    <>
+      <Jump to="features">Features</Jump>
+      <Jump to="pricing">Pricing</Jump>
+      <Jump to="faq">FAQ</Jump>
+    </>
+  ) : (
+    <>
+      <Link href="/features" {...cur("/features")}>Features</Link>
+      <Link href="/pricing" {...cur("/pricing")}>Pricing</Link>
+      <Link href="/about" {...cur("/about")}>About</Link>
+    </>
+  );
+
   return (
-    <header className="nav">
+    <header className={`nav${hidden ? " is-hidden" : ""}`} aria-hidden={hidden || undefined}>
       <div className="wrap">
         <div className="bar">
           <Logo home={home} />
           <nav className="links" aria-label="Main">
-            {home ? (
-              <>
-                <Jump to="features">Features</Jump>
-                <Jump to="pricing">Pricing</Jump>
-                <Jump to="faq">FAQ</Jump>
-              </>
-            ) : (
-              <>
-                <Link href="/features" {...cur("/features")}>Features</Link>
-                <Link href="/pricing" {...cur("/pricing")}>Pricing</Link>
-                <Link href="/about" {...cur("/about")}>About</Link>
-              </>
-            )}
+            {sectionLinks}
             <Link href="/demo">Live demo</Link>
             <Link href="/contact" {...cur("/contact")}>Contact</Link>
             <Link href="/download" {...cur("/download")}>Get the app</Link>
@@ -69,9 +114,43 @@ export function SiteNav({ home }: { home?: boolean }) {
           <Link href="/auth" className="signin">
             Sign in
           </Link>
-          <Link href={SIGN_UP} className="btn p">
+          <Link href={SIGN_UP} className="btn p desk-only">
             Start free
           </Link>
+
+          {/* Mobile */}
+          <Link href="/download" className="btn p mob-only">
+            Get the app
+          </Link>
+          <div className="more mob-only" ref={menuRef}>
+            <button
+              type="button"
+              className="dots"
+              aria-label="More options"
+              aria-haspopup="menu"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="5" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="12" cy="19" r="2" />
+              </svg>
+            </button>
+            {open && (
+              <div className="menu" role="menu" onClick={(e) => (e.target as HTMLElement).closest("a") && close()}>
+                {sectionLinks}
+                {home && <Link href="/about">About</Link>}
+                <Link href="/demo">Live demo</Link>
+                <Link href="/contact" {...cur("/contact")}>Contact</Link>
+                <hr />
+                <Link href="/auth">Sign in</Link>
+                <Link href={SIGN_UP} className="strong">
+                  Start free
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>

@@ -31,9 +31,47 @@ export function isRunningAsApp(): boolean {
   );
 }
 
+/** A phone whose browser is in "Desktop site" mode lays the page out ~980px wide and shrinks it,
+ *  and an app installed from that browser inherits it. Try to force the phone width; if the browser
+ *  still ignores it, show a one-line fix for that phone. */
+function guardDesktopMode() {
+  const isPhone = (navigator.maxTouchPoints || 0) > 0 && Math.min(screen.width, screen.height) < 600;
+  const tooWide = () => window.innerWidth > Math.min(screen.width, screen.height) * 1.6 && window.innerWidth >= 900;
+  if (!isPhone || !tooWide()) return;
+
+  const meta = document.querySelector('meta[name="viewport"]');
+  meta?.setAttribute("content", `width=${screen.width}, initial-scale=1, maximum-scale=1`);
+
+  setTimeout(() => {
+    if (!tooWide()) return;
+    try {
+      if (sessionStorage.getItem("mab_dm_hide")) return;
+    } catch {}
+    const ios = detectPlatform() === "ios";
+    const fix = ios
+      ? "In Safari, tap <b>aA</b> in the address bar, then <b>Request Mobile Website</b>. Then reopen the app."
+      : "Open <b>Chrome</b>, tap <b>⋮</b> and untick <b>Desktop site</b> (or Settings → Site settings → Desktop site → off). Then reopen the app.";
+    const bar = document.createElement("div");
+    bar.setAttribute("role", "alert");
+    bar.style.cssText =
+      "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#2C4A1E;color:#fff;font:600 34px/1.4 system-ui,sans-serif;padding:28px 36px;display:flex;gap:24px;align-items:center;box-shadow:0 -10px 30px rgba(0,0,0,.25)";
+    bar.innerHTML = `<div style="flex:1">This screen is showing the desktop version, so everything looks tiny.<br><span style="font-weight:400">${fix}</span></div><button type="button" aria-label="Dismiss" style="flex:none;background:#fff;color:#2C4A1E;border:0;border-radius:999px;font:700 32px system-ui;padding:16px 30px">OK</button>`;
+    bar.querySelector("button")!.addEventListener("click", () => {
+      bar.remove();
+      try {
+        sessionStorage.setItem("mab_dm_hide", "1");
+      } catch {}
+    });
+    document.body.appendChild(bar);
+  }, 400);
+}
+
 /** Call once at startup. */
 export function initPwa() {
   if (typeof window === "undefined") return;
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", guardDesktopMode, { once: true });
+  else guardDesktopMode();
 
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault(); // we show our own "Install the app" button
