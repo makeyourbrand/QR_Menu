@@ -3,9 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import "@/pages/landing.css";
 import { assets } from "@/assets/assets";
-import { scrollToEl, scrollToTop, useSmoothScroll } from "@/lib/smooth-scroll";
-
-export { useSmoothScroll };
+import { scrollToEl, scrollToTop } from "@/lib/smooth-scroll";
 
 const Mark = () => <img className="mark" src={assets.logoMark} alt="" aria-hidden="true" />;
 
@@ -203,9 +201,8 @@ export function TalkButton() {
 
 /** Whole page wrapper for inner pages (About, Contact, legal…). */
 export function SitePage({ children, talk = true }: { children: ReactNode; talk?: boolean }) {
-  useSmoothScroll();
   useEffect(() => {
-    scrollToTop(true);
+    scrollToTop();
   }, []);
   return (
     <div className="mab" id="top">

@@ -4,7 +4,7 @@
  * - Images, fonts and icons: cached and refreshed in the background.
  * - Anything on another domain (Supabase, payments, WhatsApp) and anything that isn't a GET is never touched.
  */
-const VERSION = "mab-v1";
+const VERSION = "mab-v2";
 const SHELL = `${VERSION}-shell`;
 const ASSETS = `${VERSION}-assets`;
 const MEDIA = `${VERSION}-media`;

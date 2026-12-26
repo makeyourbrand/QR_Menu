@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import "./landing.css";
 import { assets } from "@/assets/assets";
 import { PLAN_CARDS, PLAN_LABELS, type PlanKey } from "@/lib/plan-features";
-import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion, useSmoothScroll } from "@/components/site";
+import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
 
 /* ------------------------------------------------------------------ */
 /* Prices: the same constants and formula as pages/pricing.tsx         */
@@ -139,7 +139,6 @@ const codeify = (s: string) =>
 /* ------------------------------------------------------------------ */
 
 export default function LandingPage() {
-  useSmoothScroll();
   const [, setLocation] = useLocation();
   const { user } = useAuth();
 
