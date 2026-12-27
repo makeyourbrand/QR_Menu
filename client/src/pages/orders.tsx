@@ -44,6 +44,9 @@ import {
 } from "@/components/ui/dialog";
 import * as api from "@/lib/api";
 import { onChange } from "@/lib/ultra";
+
+// Tobacco can't be sold to anyone under 18 (COTPA, section 6)
+const TOBACCO = /\b(cig|cigs|cigarette|cigarettes|tobacco|beedi|bidi|hookah|cigar|gutkha|khaini)\b/i;
 import { useToast } from "@/hooks/use-toast";
 import type { Order, Product, Category } from "@/lib/supabase";
 import type { OrderWithItems } from "@/lib/api";
@@ -132,9 +135,11 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
     enabled: open && !!restaurantId,
   });
 
+  const hasCounterItems = products.some(p => (p as any).counter_only && p.is_available);
   const filteredProducts = products.filter(p => {
     if (!p.is_available) return false;
-    if (selectedCategoryId !== "all" && p.category_id !== selectedCategoryId) return false;
+    if (selectedCategoryId === "counter") { if (!(p as any).counter_only) return false; }
+    else if (selectedCategoryId !== "all" && p.category_id !== selectedCategoryId) return false;
     if (itemSearch && !p.name.toLowerCase().includes(itemSearch.toLowerCase())) return false;
     return true;
   });
@@ -260,6 +265,20 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                 >
                   All
                 </Button>
+                {hasCounterItems && (
+                  <Button
+                    key="counter"
+                    variant={selectedCategoryId === "counter" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSelectedCategoryId("counter")}
+                    className={`rounded-full px-4 text-xs font-semibold shrink-0 transition-all ${
+                      selectedCategoryId === "counter" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    title="Items only staff can add: not on the QR menu"
+                  >
+                    Counter
+                  </Button>
+                )}
                 {categories.map(cat => (
                   <Button
                     key={cat.id}
@@ -317,6 +336,7 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                           </div>
                           <span className="text-xs text-muted-foreground font-medium mt-1">
                             ₹{Number(p.price).toFixed(0)}
+                            {(p as any).counter_only && <span className="ml-1.5 rounded bg-slate-100 dark:bg-slate-800 px-1 py-0.5 text-[10px] text-slate-600 dark:text-slate-300">counter</span>}
                           </span>
                         </div>
                         {qty > 0 && (
@@ -417,6 +437,11 @@ function AddOrderDialog({ restaurantId, restaurantName, open, onOpenChange }: {
                 )}
               </div>
 
+              {selectedItems.some(i => TOBACCO.test(i.product.name)) && (
+                <p className="mx-2 mb-2 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+                  Tobacco on this bill: check the buyer is 18 or older.
+                </p>
+              )}
               {selectedItems.length > 0 && (
                 <div className="w-full border-t pt-3 space-y-1.5 px-2 shrink-0">
                   {orderType === 'takeaway' ? (

@@ -35,6 +35,7 @@ function fixtures() {
     { id: "c1", restaurant_id: RID, name: "Mains", order_index: 0 },
     { id: "c2", restaurant_id: RID, name: "Starters", order_index: 1 },
     { id: "c3", restaurant_id: RID, name: "Drinks", order_index: 2 },
+    { id: "c4", restaurant_id: RID, name: "Counter items", order_index: 999 },
   ];
   const P = (id: string, cat: string, name: string, price: number, veg: boolean, img: string | null = null, lib = false) => ({
     id, restaurant_id: RID, category_id: cat, name, description: "", price, image_url: img, image_from_library: lib,
@@ -47,6 +48,10 @@ function fixtures() {
     P("p4", "c2", "Paneer Tikka", 240, true),
     P("p5", "c2", "Dragon Chicken", 280, false),
     P("p6", "c3", "Cold Coffee", 140, true, "/landing/food2.webp", true),
+    { ...P("p7", "c4", "Cigarette (single)", 20, true), counter_only: true },
+    { ...P("p8", "c4", "Chewing gum", 10, true), counter_only: true },
+    { ...P("p9", "c4", "Lighter", 30, true), counter_only: true },
+    { ...P("p10", "c4", "Water bottle", 20, true), counter_only: true },
   ];
   const I = (id: string, name: string, unit: string, par: number, alert: number, stock: number, cost: number | null, sup: string | null) => ({
     id, restaurant_id: RID, name, unit, daily_par: par, alert_at: alert, current_stock: stock, cost_per_unit: cost,
@@ -215,6 +220,7 @@ export function installUltraDemo() {
         owner_reset_staff_password: true,
         receive_purchase_order: true,
         admin_menu_photo_candidates: [],
+        submit_sales_lead: { ok: true },
       };
       return reply(name in rpc ? rpc[name] : null);
     }

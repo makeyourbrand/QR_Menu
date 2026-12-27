@@ -301,6 +301,7 @@ export async function createProduct(restaurantId: string, productData: {
   image_url?: string | null;
   is_veg?: boolean;
   is_recommended?: boolean;
+  counter_only?: boolean;
 }): Promise<Product> {
   if (isOffline()) {
     const newProduct: Product = {
@@ -502,13 +503,13 @@ export async function getPublicMenu(restaurantId: string): Promise<{
     if (!rest || rest.id !== restaurantId) {
       throw new Error("Local menu not loaded. Please connect online to download your menu structure.");
     }
-    return {
+    return hideCounterItems({
       restaurant: rest,
       categories: getLocalCategories(),
       products: getLocalProducts()
         .filter(p => p.is_available && !p.deleted_at)
         .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)),
-    };
+    });
   }
 
   const [restaurantRes, categoriesRes, productsRes] = await Promise.all([
@@ -526,11 +527,25 @@ export async function getPublicMenu(restaurantId: string): Promise<{
   if (categoriesRes.error) throw categoriesRes.error;
   if (productsRes.error) throw productsRes.error;
   
-  return {
+  return hideCounterItems({
     restaurant: restaurantRes.data,
     categories: categoriesRes.data || [],
     products: productsRes.data || [],
-  };
+  });
+}
+
+/** Counter-only items (cigarettes, gum, lighters…) are billed by staff and never shown to guests.
+ *  A category that holds only counter items is hidden too. */
+function hideCounterItems<T extends { categories: Category[]; products: Product[] }>(menu: T): T {
+  const isCounter = (p: Product) => !!(p as any).counter_only;
+  if (!menu.products.some(isCounter)) return menu;
+  const visible = menu.products.filter((p) => !isCounter(p));
+  const onlyCounter = new Set(
+    menu.categories
+      .filter((c) => menu.products.some((p) => p.category_id === c.id) && !visible.some((p) => p.category_id === c.id))
+      .map((c) => c.id),
+  );
+  return { ...menu, products: visible, categories: menu.categories.filter((c) => !onlyCounter.has(c.id)) };
 }
 
 // ============================================

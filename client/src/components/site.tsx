@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import "@/pages/landing.css";
 import { assets } from "@/assets/assets";
 import { scrollToEl, scrollToTop } from "@/lib/smooth-scroll";
+import { LeadPopup } from "@/components/lead-popup";
 
 const Mark = () => <img className="mark" src={assets.logoMark} alt="" aria-hidden="true" />;
 
@@ -210,6 +211,7 @@ export function SitePage({ children, talk = true }: { children: ReactNode; talk?
       <main>{children}</main>
       <SiteFooter />
       {talk && <TalkButton />}
+      <LeadPopup />
     </div>
   );
 }

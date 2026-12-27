@@ -6,6 +6,7 @@ import "./landing.css";
 import { assets } from "@/assets/assets";
 import { PLAN_CARDS, PLAN_LABELS, type PlanKey } from "@/lib/plan-features";
 import { Jump, SiteNav, SiteFooter, TalkButton, SIGN_UP, prefersReducedMotion } from "@/components/site";
+import { LeadPopup } from "@/components/lead-popup";
 
 /* ------------------------------------------------------------------ */
 /* Prices: the same constants and formula as pages/pricing.tsx         */
@@ -175,6 +176,7 @@ export default function LandingPage() {
       </main>
       <SiteFooter home />
       <TalkButton />
+      <LeadPopup />
     </div>
   );
 }

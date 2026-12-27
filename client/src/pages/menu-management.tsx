@@ -21,6 +21,8 @@ import {
   ArrowDown,
   RotateCcw,
   Star,
+  EyeOff,
+  Cigarette,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -47,6 +49,7 @@ import {
 import { SubscriptionGuard } from "@/components/subscription-guard";
 import { ImageCropper } from "@/components/ui/image-cropper";
 import { ExcelImportDialog } from "@/components/menu/excel-import-dialog";
+import { CounterItemsDialog } from "@/components/menu/counter-items-dialog";
 
 const MAX_CATEGORIES = 8;
 
@@ -103,6 +106,8 @@ export default function MenuManagement() {
   const [itemCategory, setItemCategory] = useState("");
   const [itemIsVeg, setItemIsVeg] = useState(true);
   const [itemRecommended, setItemRecommended] = useState(false);
+  const [itemCounterOnly, setItemCounterOnly] = useState(false);
+  const [isCounterPresetsOpen, setIsCounterPresetsOpen] = useState(false);
   const [itemImage, setItemImage] = useState<File | null>(null);
   const [itemImagePreview, setItemImagePreview] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -121,6 +126,7 @@ export default function MenuManagement() {
   const [editCategory, setEditCategory] = useState("");
   const [editIsVeg, setEditIsVeg] = useState(true);
   const [editRecommended, setEditRecommended] = useState(false);
+  const [editCounterOnly, setEditCounterOnly] = useState(false);
   const [editImage, setEditImage] = useState<File | null>(null);
   const [editImagePreview, setEditImagePreview] = useState("");
   const [editUploadingImage, setEditUploadingImage] = useState(false);
@@ -416,6 +422,7 @@ export default function MenuManagement() {
     setItemCategory("");
     setItemIsVeg(true);
     setItemRecommended(false);
+    setItemCounterOnly(false);
     setItemImage(null);
     setItemImagePreview("");
   };
@@ -438,6 +445,7 @@ export default function MenuManagement() {
     setEditCategory(product.category_id);
     setEditIsVeg(product.is_veg);
     setEditRecommended(!!product.is_recommended);
+    setEditCounterOnly(!!product.counter_only);
     setEditImagePreview(product.image_url || "");
     setIsEditItemOpen(true);
   };
@@ -512,7 +520,9 @@ export default function MenuManagement() {
         is_veg: editIsVeg,
         is_recommended: editRecommended,
         image_url: imageUrl,
-      },
+        // only sent when it changes, so the save also works before the database update
+        ...(editCounterOnly !== !!editingProduct.counter_only ? { counter_only: editCounterOnly } : {}),
+      } as any,
     });
     setEditUploadingImage(false);
   };
@@ -588,6 +598,7 @@ export default function MenuManagement() {
       image_url: imageUrl,
       is_veg: itemIsVeg,
       is_recommended: itemRecommended,
+      ...(itemCounterOnly ? { counter_only: true } : {}),
     });
     setUploadingImage(false);
   };
@@ -1081,6 +1092,19 @@ export default function MenuManagement() {
                 </div>
                 <Switch checked={itemRecommended} onCheckedChange={setItemRecommended} />
               </div>
+              {/* Counter-only: billed from the orders panel, hidden from the QR menu */}
+              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${itemCounterOnly ? "bg-slate-200 text-slate-700" : "bg-muted text-muted-foreground"}`}>
+                    <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm sm:text-base">Counter only</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Hidden from the QR menu. Staff add it to the bill from Orders (cigarettes, gum, lighters, packaged drinks)</p>
+                  </div>
+                </div>
+                <Switch checked={itemCounterOnly} onCheckedChange={setItemCounterOnly} />
+              </div>
             </div>
             <DialogFooter>
               <Button
@@ -1107,6 +1131,23 @@ export default function MenuManagement() {
           <Upload className="h-4 w-4 text-primary" />
           Import Menu (Excel)
         </Button>
+
+        {/* Counter-only items (hidden from the QR menu) */}
+        <Button variant="outline" className="w-full sm:w-auto gap-2" onClick={() => setIsCounterPresetsOpen(true)}>
+          <Cigarette className="h-4 w-4 text-primary" />
+          Add counter items
+        </Button>
+        <CounterItemsDialog
+          restaurantId={restaurantId!}
+          categories={categories as any}
+          existingNames={(products as any[]).map((p) => p.name)}
+          open={isCounterPresetsOpen}
+          onOpenChange={setIsCounterPresetsOpen}
+          onDone={() => {
+            queryClient.invalidateQueries({ queryKey: ["categories", restaurantId] });
+            queryClient.invalidateQueries({ queryKey: ["products", restaurantId] });
+          }}
+        />
 
         {/* Excel Import Dialog */}
         <ExcelImportDialog
@@ -1242,7 +1283,7 @@ export default function MenuManagement() {
                         return (
                           <div
                             key={product.id}
-                            className="flex items-center justify-between p-3 md:p-4 rounded-lg border border-border/70 bg-background/50 hover:border-border hover:bg-card transition-colors"
+                            className="flex items-center justify-between gap-2 min-w-0 p-3 md:p-4 rounded-lg border border-border/70 bg-background/50 hover:border-border hover:bg-card transition-colors"
                           >
                             <div className="flex items-center gap-2 md:gap-4 min-w-0 flex-1">
                               {/* Veg/Non-Veg Indicator */}
@@ -1291,8 +1332,13 @@ export default function MenuManagement() {
 
                               {/* Details */}
                               <div className="min-w-0 flex-1">
-                                <div className="font-semibold text-sm md:text-base truncate">
-                                  {product.name}
+                                <div className="font-semibold text-sm md:text-base flex items-center gap-1.5 min-w-0">
+                                  <span className="truncate min-w-0">{product.name}</span>
+                                  {(product as any).counter_only && (
+                                    <span className="shrink-0 inline-flex items-center gap-1 rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300" title="Not on the QR menu. Add it to bills from Orders.">
+                                      <EyeOff className="h-3 w-3" /> Counter only
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="font-medium text-primary text-sm">
                                   ₹{Number(product.price).toFixed(0)}
@@ -1563,6 +1609,19 @@ export default function MenuManagement() {
                   </div>
                 </div>
                 <Switch checked={editRecommended} onCheckedChange={setEditRecommended} />
+              </div>
+              {/* Counter-only: billed from the orders panel, hidden from the QR menu */}
+              <div className="flex items-center justify-between p-3 sm:p-4 border rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`p-1.5 sm:p-2 rounded-full flex items-center justify-center ${editCounterOnly ? "bg-slate-200 text-slate-700" : "bg-muted text-muted-foreground"}`}>
+                    <EyeOff className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm sm:text-base">Counter only</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">Hidden from the QR menu. Staff add it to the bill from Orders (cigarettes, gum, lighters, packaged drinks)</p>
+                  </div>
+                </div>
+                <Switch checked={editCounterOnly} onCheckedChange={setEditCounterOnly} />
               </div>
           </div>
           <DialogFooter>

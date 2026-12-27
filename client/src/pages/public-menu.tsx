@@ -642,7 +642,7 @@ export default function PublicMenu() {
         <div className={`px-4 ${isHeaderSticky ? 'py-3 bg-white' : 'pt-4 pb-3'}`}>
           <div className="flex items-center gap-2">
             {/* Search Input */}
-            <div className="relative flex-1 transition-all duration-300">
+            <div className="relative flex-1 min-w-0 transition-all duration-300">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
                 ref={searchInputRef}
@@ -682,7 +682,7 @@ export default function PublicMenu() {
                   {/* Veg Toggle Pill */}
                   <button
                     onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
+                    className={`flex items-center gap-1.5 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
                         ? "bg-green-50 border-green-600 text-green-700"
                         : "bg-white border-gray-200 text-gray-600"
                       }`}
@@ -699,7 +699,7 @@ export default function PublicMenu() {
                   {/* Non-Veg Toggle Pill */}
                   <button
                     onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
+                    className={`flex items-center gap-1.5 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
                         ? "bg-red-50 border-red-500 text-red-700"
                         : "bg-white border-gray-200 text-gray-600"
                       }`}
@@ -717,7 +717,7 @@ export default function PublicMenu() {
                   <div className="relative">
                     <button
                       onClick={() => setShowSortDropdown(!showSortDropdown)}
-                      className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
+                      className={`flex items-center gap-1 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
                           ? "bg-orange-50 border-orange-400 text-orange-700"
                           : "bg-white border-gray-200 text-gray-600"
                         }`}

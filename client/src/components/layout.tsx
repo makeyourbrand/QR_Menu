@@ -31,6 +31,7 @@ import {
   MessageCircle,
   ImageIcon,
   Crown,
+  PhoneCall,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
@@ -182,6 +183,7 @@ export function Sidebar() {
   const allNavItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Overview", roles: ["owner", "manager"] },
     ...(isAdmin ? [{ href: "/dashboard/admin", icon: Lock, label: "Admin Panel" }] : []),
+    ...(isAdmin ? [{ href: "/dashboard/admin/leads", icon: PhoneCall, label: "Sales Leads" }] : []),
     ...(isAdmin ? [{ href: "/dashboard/admin/photos", icon: ImageIcon, label: "Photo Library" }] : []),
     ...(isLocalMode ? [{ href: "/dashboard/signin", icon: Cloud, label: "Connect Cloud / Sign In" }] : []),
     { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin, roles: ["owner", "manager"] },

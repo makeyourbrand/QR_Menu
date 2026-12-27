@@ -728,6 +728,55 @@ REVOKE ALL ON FUNCTION public.admin_menu_photo_candidates(TEXT, INT) FROM PUBLIC
 GRANT EXECUTE ON FUNCTION public.admin_menu_photo_candidates(TEXT, INT) TO authenticated;
 
 -- -------------------------------------------------------------------------------------
+-- 8. Counter-only items (cigarettes, chewing gum, lighters, packaged drinks…)
+--    Billed from the orders panel, never shown on the guests' QR menu.
+-- -------------------------------------------------------------------------------------
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS counter_only BOOLEAN NOT NULL DEFAULT false;
+
+-- -------------------------------------------------------------------------------------
+-- 9. Sales leads from the makeabrand.in pop-up ("our team will call you")
+-- -------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.sales_leads (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name          TEXT NOT NULL,
+  business_name TEXT NOT NULL,
+  phone         TEXT NOT NULL,
+  page          TEXT,
+  status        TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'called', 'interested', 'signed_up', 'not_interested')),
+  note          TEXT,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_sales_leads_created ON public.sales_leads(created_at DESC);
+ALTER TABLE public.sales_leads ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins manage leads" ON public.sales_leads;
+CREATE POLICY "Admins manage leads" ON public.sales_leads FOR ALL USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+-- Visitors submit through this function only (they can't read anyone's leads).
+CREATE OR REPLACE FUNCTION public.submit_sales_lead(p_name TEXT, p_business TEXT, p_phone TEXT, p_page TEXT DEFAULT NULL)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  ph TEXT := public.clean_in_phone(p_phone);
+  n TEXT := left(trim(coalesce(p_name, '')), 80);
+  b TEXT := left(trim(coalesce(p_business, '')), 120);
+BEGIN
+  IF n = '' OR b = '' THEN RETURN jsonb_build_object('ok', false, 'error', 'missing'); END IF;
+  IF ph IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', 'bad_phone'); END IF;
+  -- same number again within a day: update instead of adding a duplicate
+  UPDATE public.sales_leads SET name = n, business_name = b, page = left(p_page, 200), updated_at = now()
+   WHERE phone = ph AND created_at > now() - interval '1 day';
+  IF NOT FOUND THEN
+    IF (SELECT count(*) FROM public.sales_leads WHERE created_at > now() - interval '1 minute') > 30 THEN
+      RETURN jsonb_build_object('ok', false, 'error', 'busy');
+    END IF;
+    INSERT INTO public.sales_leads (name, business_name, phone, page) VALUES (n, b, ph, left(p_page, 200));
+  END IF;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.submit_sales_lead(TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
+
+-- -------------------------------------------------------------------------------------
 -- 7. Live updates for the kitchen screen and alerts
 -- -------------------------------------------------------------------------------------
 -- Orders change on one screen (orders panel) and show at once on the other (kitchen), and stock
