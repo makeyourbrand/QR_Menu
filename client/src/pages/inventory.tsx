@@ -2,6 +2,7 @@
 // Stock with daily needs, voice dictation, order slips, recipes (ingredients per dish, so stock
 // goes down by itself), suppliers + purchase orders, alerts and a stock history.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isUltraDemo } from "@/lib/ultra-demo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -63,6 +64,10 @@ import {
   saveSupplier,
   sendRestockToSupplier,
   waLink,
+  onChange,
+  orderTokens,
+  subscribeStock,
+  type Movement,
   type InventoryItem,
   type PurchaseOrder,
   type Supplier,
@@ -77,6 +82,64 @@ const keys = {
   moves: (r?: string) => ["inv-moves", r],
   alerts: (r?: string) => ["alerts", r],
 };
+
+/** Keep stock live: database changes from any device, plus orders on this device. */
+function useLiveStock(restaurantId?: string) {
+  const qc = useQueryClient();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (!restaurantId) return;
+    const refresh = () => {
+      qc.invalidateQueries({ queryKey: keys.items(restaurantId) });
+      qc.invalidateQueries({ queryKey: keys.moves(restaurantId) });
+      qc.invalidateQueries({ queryKey: keys.alerts(restaurantId) });
+    };
+    const offDb = isUltraDemo() ? () => {} : subscribeStock(restaurantId, refresh);
+    const offLocal = onChange("stock", restaurantId, refresh);
+    setLive(true);
+    return () => {
+      offDb();
+      offLocal();
+      setLive(false);
+    };
+  }, [restaurantId, qc]);
+  return live;
+}
+
+const startOfToday = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+/** Used today per item (orders minus cancellations) and when it runs out at today's pace. */
+function todayUsage(moves: Movement[], items: InventoryItem[]) {
+  const since = startOfToday();
+  const used = new Map<string, { qty: number; first: number }>();
+  for (const m of moves) {
+    const t = new Date(m.created_at).getTime();
+    if (t < since || (m.reason !== "used" && m.reason !== "returned")) continue;
+    const u = used.get(m.item_id) ?? { qty: 0, first: t };
+    u.qty += -m.change;
+    u.first = Math.min(u.first, t);
+    used.set(m.item_id, u);
+  }
+  const out = new Map<string, { used: number; runsOut: string | null }>();
+  for (const it of items) {
+    const u = used.get(it.id);
+    if (!u || u.qty <= 0) continue;
+    const hours = Math.max(1, (Date.now() - u.first) / 3_600_000);
+    const perHour = u.qty / hours;
+    let runsOut: string | null = null;
+    if (it.current_stock > 0 && perHour > 0) {
+      const at = new Date(Date.now() + (it.current_stock / perHour) * 3_600_000);
+      const close = new Date();
+      close.setHours(23, 0, 0, 0);
+      if (at < close) runsOut = at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+    }
+    out.set(it.id, { used: u.qty, runsOut });
+  }
+  return out;
+}
 
 function useInv() {
   const { restaurantId, restaurant, role } = useOutlet();
@@ -477,7 +540,9 @@ function OrderSlipDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
 // =========================================================== Tabs
 function StockTab() {
-  const { items, itemsLoading, role } = useInv();
+  const { items, itemsLoading, role, restaurantId } = useInv();
+  const { data: moves = [] } = useQuery({ queryKey: keys.moves(restaurantId), queryFn: () => listMovements(restaurantId, 300), enabled: !!restaurantId });
+  const usage = useMemo(() => todayUsage(moves, items), [moves, items]);
   const canManage = role === "owner" || role === "manager";
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<InventoryItem | null>(null);
@@ -526,7 +591,13 @@ function StockTab() {
                     <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden max-w-xs">
                       <div className={`h-full ${pct <= 30 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">Daily need {fmtQty(it.daily_par)} {it.unit}{it.alert_at ? ` · alert at ${fmtQty(it.alert_at)}` : ""}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Daily need {fmtQty(it.daily_par)} {it.unit}{it.alert_at ? ` · alert at ${fmtQty(it.alert_at)}` : ""}
+                      {usage.get(it.id) && <span className="text-foreground"> · used today {fmtQty(usage.get(it.id)!.used)} {it.unit}</span>}
+                    </p>
+                    {usage.get(it.id)?.runsOut && (
+                      <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mt-0.5">At today's pace this runs out around {usage.get(it.id)!.runsOut}</p>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="text-lg font-semibold tabular-nums">{fmtQty(it.current_stock)}</p>
@@ -598,6 +669,13 @@ function RecipesTab() {
                   <p className="text-xs text-muted-foreground truncate">
                     {r.length ? r.map((l) => `${itemById.get(l.item_id)?.name ?? "?"} ${fmtQty(l.qty)} ${itemById.get(l.item_id)?.unit ?? ""}`).join(" · ") : "No ingredients yet"}
                   </p>
+                  {(() => {
+                    const priced = r.filter((l) => itemById.get(l.item_id)?.cost_per_unit);
+                    if (!r.length || priced.length !== r.length) return null;
+                    const cost = r.reduce((sum, l) => sum + l.qty * (itemById.get(l.item_id)!.cost_per_unit as number), 0);
+                    const pct = p.price ? Math.round((cost / Number(p.price)) * 100) : 0;
+                    return <p className={`text-xs mt-0.5 ${pct > 40 ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>Ingredient cost ₹{cost.toFixed(0)} per plate · {pct}% of the ₹{Number(p.price).toFixed(0)} price</p>;
+                  })()}
                 </div>
                 {canManage && (
                   <Button size="sm" variant={r.length ? "outline" : "default"} disabled={!items.length} onClick={() => { setOpen(p); setLines(r.length ? r.map((l) => ({ item_id: l.item_id, qty: String(l.qty) })) : [{ item_id: "", qty: "" }]); }}>
@@ -827,8 +905,26 @@ function AlertsTab() {
 const REASON_LABEL: Record<string, string> = { opening: "Opening stock", received: "Received", used: "Used in orders", returned: "Order cancelled", wastage: "Wasted", count: "Stock count", adjust: "Correction" };
 function HistoryTab() {
   const { restaurantId, items } = useInv();
-  const { data: moves = [], isLoading } = useQuery({ queryKey: keys.moves(restaurantId), queryFn: () => listMovements(restaurantId, 200), enabled: !!restaurantId });
+  const { data: moves = [], isLoading } = useQuery({ queryKey: keys.moves(restaurantId), queryFn: () => listMovements(restaurantId, 300), enabled: !!restaurantId });
   const itemById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  // Per order: what each order took out of stock (and put back if cancelled)
+  const perOrder = useMemo(() => {
+    const m = new Map<string, { at: string; lines: Map<string, number>; cancelled: boolean }>();
+    for (const mv of moves) {
+      if (!mv.order_id || (mv.reason !== "used" && mv.reason !== "returned")) continue;
+      const o = m.get(mv.order_id) ?? { at: mv.created_at, lines: new Map(), cancelled: false };
+      o.lines.set(mv.item_id, (o.lines.get(mv.item_id) ?? 0) - mv.change);
+      if (mv.reason === "returned") o.cancelled = true;
+      if (mv.created_at > o.at) o.at = mv.created_at;
+      m.set(mv.order_id, o);
+    }
+    return Array.from(m.entries()).sort((a, b) => b[1].at.localeCompare(a[1].at)).slice(0, 30);
+  }, [moves]);
+  const { data: tokens = {} } = useQuery({
+    queryKey: ["order-tokens", perOrder.map(([id]) => id).join(",")],
+    queryFn: () => orderTokens(perOrder.map(([id]) => id)),
+    enabled: perOrder.length > 0,
+  });
   // Usage per item over the last 7 days (from orders)
   const usage = useMemo(() => {
     const since = Date.now() - 7 * 86400_000;
@@ -843,6 +939,24 @@ function HistoryTab() {
           <CardHeader className="pb-2"><CardTitle className="text-base">Used in orders, last 7 days</CardTitle><CardDescription>Estimated from recipes</CardDescription></CardHeader>
           <CardContent className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
             {usage.map(([id, q]) => <div key={id} className="flex justify-between"><span>{itemById.get(id)?.name ?? "Removed item"}</span><span className="tabular-nums">{fmtQty(q)} {itemById.get(id)?.unit}</span></div>)}
+          </CardContent>
+        </Card>
+      )}
+      {!!perOrder.length && (
+        <Card>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Stock used per order</CardTitle><CardDescription>Taken out of stock as each order came in, from your recipes</CardDescription></CardHeader>
+          <CardContent className="divide-y text-sm p-0">
+            {perOrder.map(([id, o]) => (
+              <div key={id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 py-2.5">
+                <span className="font-medium w-36">{tokens[id] ?? "Order"}</span>
+                <span className="text-xs text-muted-foreground w-24">{new Date(o.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+                <span className="flex-1 min-w-[200px] text-muted-foreground">
+                  {o.cancelled && Array.from(o.lines.values()).every((q) => Math.abs(q) < 1e-9)
+                    ? "Cancelled · stock put back"
+                    : Array.from(o.lines.entries()).filter(([, q]) => Math.abs(q) > 1e-9).map(([iid, q]) => `${itemById.get(iid)?.name ?? "Removed item"} ${fmtQty(q)} ${itemById.get(iid)?.unit ?? ""}`).join(" · ")}
+                </span>
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}
@@ -865,10 +979,23 @@ function HistoryTab() {
   );
 }
 
+function LiveBadge() {
+  const { restaurantId } = useOutlet();
+  const live = useLiveStock(restaurantId);
+  if (!live) return null;
+  return (
+    <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>
+      Live: stock updates as orders come in
+    </p>
+  );
+}
+
 export default function InventoryPage() {
   return (
     <DashboardLayout title="Inventory" description="Stock, recipes, suppliers and low-stock alerts">
       <UltraGate feature="Inventory" roles={["owner", "manager", "kitchen"]}>
+        <LiveBadge />
         <Tabs defaultValue="stock">
           <TabsList className="w-full justify-start overflow-x-auto h-auto flex-nowrap">
             <TabsTrigger value="stock" className="gap-1.5"><Package className="h-4 w-4" /> Stock</TabsTrigger>

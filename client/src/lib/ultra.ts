@@ -555,6 +555,54 @@ export async function menuPhotoCandidates(search?: string) {
   }[];
 }
 
+// ---------------------------------------------------------------- same-device sync
+// The orders panel and the kitchen screen are often open side by side on one device.
+// A change in one tells the other at once (live database updates cover other devices).
+type SyncMsg = { kind: "orders" | "stock"; restaurantId: string };
+let bc: BroadcastChannel | null = null;
+const channel = () => {
+  if (!bc && typeof BroadcastChannel !== "undefined") bc = new BroadcastChannel("mab-live");
+  return bc;
+};
+export function notifyChange(kind: SyncMsg["kind"], restaurantId: string) {
+  try {
+    channel()?.postMessage({ kind, restaurantId } satisfies SyncMsg);
+  } catch {}
+  window.dispatchEvent(new CustomEvent("mab-live", { detail: { kind, restaurantId } }));
+}
+export function onChange(kind: SyncMsg["kind"], restaurantId: string | undefined, fn: () => void) {
+  if (!restaurantId) return () => {};
+  const ok = (m: SyncMsg) => m?.kind === kind && m.restaurantId === restaurantId && fn();
+  const onMsg = (e: MessageEvent) => ok(e.data);
+  const onLocal = (e: Event) => ok((e as CustomEvent).detail);
+  channel()?.addEventListener("message", onMsg);
+  window.addEventListener("mab-live", onLocal);
+  return () => {
+    channel()?.removeEventListener("message", onMsg);
+    window.removeEventListener("mab-live", onLocal);
+  };
+}
+
+/** Live stock: refresh when an item or movement changes in the database (any device). */
+export function subscribeStock(restaurantId: string, onAny: () => void) {
+  const ch = supabase
+    .channel(`stock-${restaurantId}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "inventory_items", filter: `restaurant_id=eq.${restaurantId}` }, onAny)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "inventory_movements", filter: `restaurant_id=eq.${restaurantId}` }, onAny)
+    .subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
+/** Order tokens for a set of order ids (to show which order used what). */
+export async function orderTokens(ids: string[]): Promise<Record<string, string>> {
+  const uniq = Array.from(new Set(ids)).filter(Boolean);
+  if (!uniq.length) return {};
+  const rows = check(await db.from("orders").select("id, order_token, table_number").in("id", uniq.slice(0, 300))) as any[];
+  return Object.fromEntries(rows.map((r) => [r.id, `#${r.order_token}${r.table_number ? ` · T${r.table_number}` : " · Takeaway"}`]));
+}
+
 // ---------------------------------------------------------------- helpers
 /** 10-digit Indian mobile, or "" */
 export function cleanPhone(p: string) {

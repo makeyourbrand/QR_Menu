@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import * as api from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { UltraGate, useOutlet } from "@/components/ultra/ultra-gate";
+import { onChange } from "@/lib/ultra";
 
 type Ticket = {
   id: string;
@@ -143,7 +144,8 @@ function KitchenBoard() {
   const ticketsQ = useQuery({
     queryKey: ["kitchen", restaurantId],
     enabled: !!restaurantId,
-    refetchInterval: 60_000,
+    refetchInterval: 10_000, // safety net if a live update is missed
+    refetchOnWindowFocus: true,
     queryFn: async (): Promise<Ticket[]> => {
       const since = new Date(Date.now() - 12 * 3600_000).toISOString();
       const { data, error } = await (supabase as any)
@@ -217,14 +219,27 @@ function KitchenBoard() {
     }
   }, [tickets, ticketsQ.data, announce]);
 
-  // Live: refetch when orders change (items land a moment after the order row).
+  // Live: any change in the orders panel (this device or another) shows here at once.
   useEffect(() => {
     if (!restaurantId) return;
-    const refresh = () => setTimeout(() => qc.invalidateQueries({ queryKey: ["kitchen", restaurantId] }), 1200);
-    const ch = api.subscribeToOrders(restaurantId, refresh, refresh);
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const refresh = (delay = 0) => {
+      clearTimeout(t);
+      t = setTimeout(() => qc.invalidateQueries({ queryKey: ["kitchen", restaurantId] }), delay);
+    };
+    // items land a moment after the order row
+    const ch = api.subscribeToOrders(restaurantId, () => refresh(900), () => refresh(300));
+    const items = supabase
+      .channel(`kitchen-items-${restaurantId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => refresh(300))
+      .subscribe();
+    const off = onChange("orders", restaurantId, () => refresh(0));
     return () => {
+      clearTimeout(t);
+      off();
       try {
         supabase.removeChannel(ch as any);
+        supabase.removeChannel(items);
       } catch {}
     };
   }, [restaurantId, qc]);
@@ -234,6 +249,7 @@ function KitchenBoard() {
     try {
       await api.updateOrderStatus(t.id, status);
       qc.invalidateQueries({ queryKey: ["orders", restaurantId] });
+      qc.invalidateQueries({ queryKey: ["inv-items", restaurantId] });
     } catch (e: any) {
       toast({ title: "Couldn't update the ticket", description: e.message, variant: "destructive" });
       qc.invalidateQueries({ queryKey: ["kitchen", restaurantId] });

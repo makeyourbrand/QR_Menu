@@ -14,7 +14,7 @@ import {
 
 // Export supabase client for direct access when needed
 export { supabase };
-import { fillFromLibrary, guestApplyOffer, isUltraRestaurant, loadMyOutlets } from './ultra';
+import { fillFromLibrary, guestApplyOffer, isUltraRestaurant, loadMyOutlets, notifyChange } from './ultra';
 
 // Auth helpers
 export async function getCurrentUser() {
@@ -722,6 +722,8 @@ export async function createOrder(
     const cached = getLocalOrders();
     cached.unshift(fullOrder);
     saveLocalOrders(cached);
+    notifyChange('orders', restaurantId);
+    notifyChange('stock', restaurantId);
 
     return constructedOrder;
   }
@@ -796,6 +798,7 @@ export async function updateOrderStatus(
     list[index] = updated;
     saveLocalOrders(list);
     addToSyncQueue('update_order_status', { id: orderId, status });
+    notifyChange('orders', updated.restaurant_id);
     return updated;
   }
 
@@ -811,6 +814,8 @@ export async function updateOrderStatus(
   // Update local cache
   const list = getLocalOrders().map(o => o.id === orderId ? { ...o, status } : o);
   saveLocalOrders(list);
+  notifyChange('orders', data.restaurant_id);
+  notifyChange('stock', data.restaurant_id);
 
   return data;
 }
@@ -851,6 +856,7 @@ export async function addItemsToOrder(
     // Queue sync actions
     addToSyncQueue('create_order', { order: updatedOrder, items: newItems }); // Or upsert logic inside sync handler
 
+    notifyChange('orders', (updatedOrder as any).restaurant_id);
     return updatedOrder;
   }
 
@@ -901,6 +907,8 @@ export async function addItemsToOrder(
   const list = getLocalOrders().map(o => o.id === orderId ? (updatedOrder as OrderWithItems) : o);
   saveLocalOrders(list);
 
+  notifyChange('orders', (updatedOrder as any).restaurant_id);
+  notifyChange('stock', (updatedOrder as any).restaurant_id);
   return updatedOrder as OrderWithItems;
 }
 

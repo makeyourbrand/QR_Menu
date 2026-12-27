@@ -43,6 +43,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import * as api from "@/lib/api";
+import { onChange } from "@/lib/ultra";
 import { useToast } from "@/hooks/use-toast";
 import type { Order, Product, Category } from "@/lib/supabase";
 import type { OrderWithItems } from "@/lib/api";
@@ -926,7 +927,11 @@ export default function OrdersPage() {
       }
     );
 
+    // Kitchen screen on this device moved a ticket: show it here at once.
+    const off = onChange("orders", restaurantId, () => queryClient.invalidateQueries({ queryKey: ["orders", restaurantId] }));
+
     return () => {
+      off();
       channel.unsubscribe();
     };
   }, [restaurantId, soundEnabled, queryClient, toast]);

@@ -730,10 +730,15 @@ GRANT EXECUTE ON FUNCTION public.admin_menu_photo_candidates(TEXT, INT) TO authe
 -- -------------------------------------------------------------------------------------
 -- 7. Live updates for the kitchen screen and alerts
 -- -------------------------------------------------------------------------------------
+-- Orders change on one screen (orders panel) and show at once on the other (kitchen), and stock
+-- updates live after every order. Each table is added only if it isn't published already.
 DO $$
+DECLARE t TEXT;
 BEGIN
-  BEGIN
-    ALTER PUBLICATION supabase_realtime ADD TABLE public.alerts;
-  EXCEPTION WHEN duplicate_object THEN NULL; WHEN undefined_object THEN NULL;
-  END;
+  FOREACH t IN ARRAY ARRAY['alerts', 'orders', 'order_items', 'inventory_items', 'inventory_movements'] LOOP
+    BEGIN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+    EXCEPTION WHEN duplicate_object THEN NULL; WHEN undefined_object THEN NULL;
+    END;
+  END LOOP;
 END $$;

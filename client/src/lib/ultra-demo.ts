@@ -1,3 +1,5 @@
+import { notifyChange } from "./ultra";
+
 // Demo of the Ultra Pro screens with sample data — ONLY on preview links (*.pages.dev) and localhost.
 // Open any page with ?demo=ultra. Nothing is read from or written to the real database:
 // every Supabase request is answered here from the sample data below.
@@ -263,13 +265,47 @@ export function installUltraDemo() {
     return reply(single ? (Array.isArray(echo) ? echo[0] : echo) : Array.isArray(echo) ? echo : [echo], method === "POST" ? 201 : 200);
   };
 
+  // "+ Test order": a guest order comes in; stock goes down by the dish recipes, live everywhere.
+  const simulateOrder = () => {
+    const menu = fx.products.filter((p: any) => fx.recipe_lines.some((r: any) => r.product_id === p.id));
+    const picks = menu.sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(Math.random() * 2));
+    const id = crypto.randomUUID();
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const token = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    const lines = picks.map((p: any, n: number) => ({ id: `${id}-${n}`, order_id: id, product_id: p.id, product_name: p.name, product_price: p.price, quantity: 1 + Math.floor(Math.random() * 2), subtotal: 0 }));
+    const total = lines.reduce((sum: number, l: any) => sum + l.product_price * l.quantity, 0);
+    const order = {
+      id, restaurant_id: RID, order_token: token, table_number: 1 + Math.floor(Math.random() * 12), order_type: "dine_in", status: "confirmed",
+      customer_phone: "", customer_notes: null, payment_mode: "cash", payment_status: "pending", total_amount: total,
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(), order_items: lines,
+    };
+    const stored = JSON.parse(localStorage.getItem("offline_orders") || "[]");
+    localStorage.setItem("offline_orders", JSON.stringify([order, ...stored]));
+    for (const l of lines) {
+      for (const r of fx.recipe_lines.filter((x: any) => x.product_id === l.product_id)) {
+        const it = fx.inventory_items.find((x: any) => x.id === r.item_id);
+        if (!it) continue;
+        const change = -Math.round(r.qty * l.quantity * 1000) / 1000;
+        const before = Number(it.current_stock);
+        it.current_stock = Math.round((before + change) * 1000) / 1000;
+        fx.inventory_movements.unshift({ id: crypto.randomUUID(), restaurant_id: RID, item_id: it.id, change, reason: "used", order_id: id, note: null, created_at: new Date().toISOString() });
+        if (it.alert_at > 0 && before > it.alert_at && it.current_stock <= it.alert_at) {
+          fx.alerts.unshift({ id: crypto.randomUUID(), restaurant_id: RID, kind: it.current_stock <= 0 ? "out_of_stock" : "low_stock", title: `${it.name} is running low`, body: `About ${Math.max(0, it.current_stock)} ${it.unit} left. Daily need is ${it.daily_par} ${it.unit}.`, item_id: it.id, created_at: new Date().toISOString(), read_at: null });
+        }
+      }
+    }
+    notifyChange("orders", RID);
+    notifyChange("stock", RID);
+  };
+
   // a small banner so nobody mistakes this for real data
   const show = () => {
     if (document.getElementById("mab-demo-bar")) return;
     const bar = document.createElement("div");
     bar.id = "mab-demo-bar";
-    bar.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483646;background:#1f2937;color:#fff;font:600 12px system-ui;padding:8px 12px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:.92";
-    bar.innerHTML = 'Ultra demo · sample data · <a href="?demo=off" style="color:#93c5fd">exit</a>';
+    bar.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483646;display:flex;align-items:center;gap:8px;background:#1f2937;color:#fff;font:600 12px system-ui;padding:6px 6px 6px 12px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.25)";
+    bar.innerHTML = '<span>Ultra demo · sample data · <a href="?demo=off" style="color:#93c5fd">exit</a></span><button type="button" style="background:#10b981;color:#fff;border:0;border-radius:999px;padding:6px 10px;font:700 12px system-ui;cursor:pointer">+ Test order</button>';
+    bar.querySelector("button")!.addEventListener("click", simulateOrder);
     document.body.appendChild(bar);
   };
   if (document.body) show();
