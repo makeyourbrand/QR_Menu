@@ -697,7 +697,7 @@ export default function MenuManagement() {
           </div>
         )}
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-6">
+      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-6">
         {/* Trash Bin Dialog */}
         <Dialog open={isTrashBinOpen} onOpenChange={setIsTrashBinOpen}>
           <DialogTrigger asChild>
