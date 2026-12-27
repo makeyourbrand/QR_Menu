@@ -27,7 +27,9 @@ function BotChat() {
   ]);
   const [text, setText] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest" }), [msgs]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [msgs]);
   const ask = useMutation({
     mutationFn: (t: string) => askOwnerBot(restaurantId!, t),
     onSuccess: (r) => setMsgs((m) => [...m, { from: "bot", text: r.reply }]),

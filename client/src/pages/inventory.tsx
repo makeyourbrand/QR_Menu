@@ -218,7 +218,9 @@ function ItemDialog({ item, onClose }: { item: InventoryItem | null; onClose: ()
   const qc = useQueryClient();
   const { toast } = useToast();
   const [f, setF] = useState<any>(item);
-  useEffect(() => setF(item), [item]);
+  useEffect(() => {
+    setF(item);
+  }, [item]);
   const save = useMutation({
     mutationFn: () => saveItem(restaurantId, f),
     onSuccess: () => {
