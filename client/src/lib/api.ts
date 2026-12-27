@@ -14,6 +14,7 @@ import {
 
 // Export supabase client for direct access when needed
 export { supabase };
+import { fillFromLibrary, guestApplyOffer, isUltraRestaurant, loadMyOutlets } from './ultra';
 
 // Auth helpers
 export async function getCurrentUser() {
@@ -68,14 +69,10 @@ export async function getMyRestaurants(): Promise<Restaurant[]> {
 
   const user = await getCurrentUser();
   if (!user) throw new Error('Not authenticated');
-  
-  const { data, error } = await supabase
-    .from('restaurants')
-    .select('*')
-    .eq('owner_id', user.id)
-    .order('created_at', { ascending: false });
-  
-  if (error) throw error;
+
+  // Owned outlets + outlets where this user is staff; the active outlet comes first,
+  // so every page that reads restaurants[0] works on the outlet picked in the switcher.
+  const data = await loadMyOutlets(user.id);
 
   if (data && data.length > 0) {
     saveLocalRestaurant(data[0]);
@@ -328,9 +325,12 @@ export async function createProduct(restaurantId: string, productData: {
     return newProduct;
   }
 
+  // No photo? Start with a sample from the shared photo library (owner can replace it).
+  const [withPhoto] = await fillFromLibrary([{ ...productData }]);
+
   const { data, error } = await supabase
     .from('products')
-    .insert({ ...productData, restaurant_id: restaurantId })
+    .insert({ ...withPhoto, restaurant_id: restaurantId } as any)
     .select()
     .single();
   
@@ -356,20 +356,30 @@ export async function updateProduct(id: string, updates: Partial<Product>): Prom
     return updated;
   }
 
-  const { data, error } = await supabase
+  // A photo the owner picks replaces the library sample.
+  if ('image_url' in updates && !('image_from_library' in (updates as any))) {
+    (updates as any).image_from_library = false;
+  }
+
+  let { data, error } = await supabase
     .from('products')
     .update(updates)
     .eq('id', id)
     .select()
     .single();
-  
+  // Database without the photo-library column yet: save without it.
+  if (error && /image_from_library/.test(error.message || '')) {
+    delete (updates as any).image_from_library;
+    ({ data, error } = await supabase.from('products').update(updates).eq('id', id).select().single());
+  }
+
   if (error) throw error;
 
   // Update local cache
-  const list = getLocalProducts().map(p => p.id === id ? data : p);
+  const list = getLocalProducts().map(p => p.id === id ? data! : p);
   saveLocalProducts(list);
 
-  return data;
+  return data!;
 }
 
 export async function toggleProductAvailability(id: string): Promise<Product> {
@@ -660,6 +670,18 @@ export async function createOrder(
 
     if (itemsError) throw itemsError;
 
+    // Ultra Pro: apply the guest's offer (welcome / birthday / campaign) and alert the owner.
+    let discount: { pct?: number; discount?: number; total?: number; kind?: string } = {};
+    if (await isUltraRestaurant(restaurantId)) {
+      if (orderData.customer_phone) {
+        discount = await guestApplyOffer(orderId);
+        if (discount.total !== undefined) total_amount = Number(discount.total);
+      }
+      supabase.functions
+        .invoke('owner-whatsapp', { body: { action: 'order', order_id: orderId } })
+        .catch((err) => console.error('Owner alert failed:', err));
+    }
+
     // Send WhatsApp notification if a valid phone number is provided
     const cleanPhone = orderData.customer_phone.replace(/\D/g, "");
     if (cleanPhone.length === 10 || (cleanPhone.startsWith("91") && cleanPhone.length === 12)) {
@@ -689,7 +711,8 @@ export async function createOrder(
       order_type: orderData.order_type || 'dine_in',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    };
+      ...(discount.pct ? { discount_pct: discount.pct, discount_amount: discount.discount } : {}),
+    } as Order;
 
     // Cache the newly created order
     const fullOrder: OrderWithItems = {

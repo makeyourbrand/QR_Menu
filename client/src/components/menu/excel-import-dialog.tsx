@@ -34,6 +34,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import * as api from "@/lib/api";
+import { fillFromLibrary } from "@/lib/ultra";
 import { supabase } from "@/lib/api";
 import { uploadProductImage } from "@/lib/cloudinary";
 
@@ -338,6 +339,11 @@ export function ExcelImportDialog({
           is_available: true,
         });
       }
+
+      // Dishes without a photo get a sample from the shared photo library.
+      setCurrentAction("Finding sample photos for dishes without one...");
+      const withPhotos = await fillFromLibrary(preparedProducts);
+      preparedProducts.splice(0, preparedProducts.length, ...withPhotos);
 
       setImportProgress(85);
       setCurrentAction("Saving products to menu...");

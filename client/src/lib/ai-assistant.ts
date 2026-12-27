@@ -2,6 +2,7 @@
 // All AI calls go through the `ai-assistant` Supabase Edge Function; the
 // Anthropic API key never reaches the browser.
 import { supabase } from "@/lib/supabase";
+import { getActiveOutletId } from "@/lib/ultra";
 
 export type AiAction = "daily_brief" | "menu_insights" | "write_description" | "ask";
 export type DescriptionLanguage = "en" | "hi" | "bn";
@@ -80,7 +81,9 @@ async function demo<T>(body: Record<string, unknown>): Promise<T> {
 }
 
 async function invoke<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("ai-assistant", { body });
+  // With several outlets, ask about the outlet picked in the switcher.
+  const outlet = getActiveOutletId();
+  const { data, error } = await supabase.functions.invoke("ai-assistant", { body: outlet ? { ...body, restaurant_id: outlet } : body });
   if (error) {
     // FunctionsHttpError carries the Response in `context`; read our JSON error from it.
     const ctx = (error as { context?: unknown }).context;

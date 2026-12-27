@@ -33,6 +33,13 @@ import FeaturesPage from "./pages/features";
 import AboutPage from "@/pages/about";
 import ContactPage from "@/pages/contact";
 import DownloadPage from "@/pages/download";
+import KitchenPage from "@/pages/kitchen";
+import InventoryPage from "@/pages/inventory";
+import GuestsPage from "@/pages/guests";
+import StaffPage from "@/pages/staff";
+import OutletsPage from "@/pages/outlets";
+import OwnerWhatsappPage from "@/pages/owner-whatsapp";
+import AdminPhotosPage from "@/pages/admin-photos";
 import AdminRouteGuard from "@/components/admin-route-guard";
 import AdminPage from "@/pages/admin";
 import AuthCallbackPage from "@/pages/auth-callback";
@@ -152,6 +159,27 @@ function RouterContent() {
       </Route>
       <Route path="/dashboard/subscription">
         <ProtectedRoute component={SubscriptionPage} />
+      </Route>
+      <Route path="/dashboard/kitchen">
+        <ProtectedRoute component={KitchenPage} />
+      </Route>
+      <Route path="/dashboard/inventory">
+        <ProtectedRoute component={InventoryPage} />
+      </Route>
+      <Route path="/dashboard/guests">
+        <ProtectedRoute component={GuestsPage} />
+      </Route>
+      <Route path="/dashboard/staff">
+        <ProtectedRoute component={StaffPage} />
+      </Route>
+      <Route path="/dashboard/outlets">
+        <ProtectedRoute component={OutletsPage} />
+      </Route>
+      <Route path="/dashboard/whatsapp">
+        <ProtectedRoute component={OwnerWhatsappPage} />
+      </Route>
+      <Route path="/dashboard/admin/photos">
+        <AdminRouteGuard component={AdminPhotosPage} />
       </Route>
       <Route path="/dashboard/signin">
         <ProtectedRoute component={DashboardSignInPage} />

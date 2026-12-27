@@ -121,6 +121,13 @@ export default function Dashboard() {
   const restaurant = restaurants[0];
   const restaurantId = restaurant?.id;
 
+  // Kitchen and counter staff go straight to their screen.
+  useEffect(() => {
+    const role = (restaurant as any)?.my_role;
+    if (role === "kitchen") setLocation("/dashboard/kitchen");
+    else if (role === "cashier") setLocation("/dashboard/orders");
+  }, [(restaurant as any)?.my_role]);
+
   // Fetch categories and products for the restaurant
   const { data: categories = [] } = useQuery({
     queryKey: ["categories", restaurantId],

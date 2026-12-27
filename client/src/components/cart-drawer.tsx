@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShoppingCart, Minus, Plus, Trash2, X, Phone, Hash, CreditCard, Banknote, Loader2, Utensils, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/sheet';
 import { useCart } from '@/lib/cart-context';
 import { createOrder } from '@/lib/api';
+import { cleanPhone, guestOffer, isUltraRestaurant } from '@/lib/ultra';
+import { rememberedGuestPhone } from '@/components/ultra/guest-join';
 import { useToast } from '@/hooks/use-toast';
 import { getOptimizedImageUrl } from '@/lib/cloudinary';
 import { decryptTableNumber } from '@/lib/table-cipher';
@@ -36,10 +38,30 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
     const decrypted = decryptTableNumber(rawTable, restaurantId);
     return decrypted ? String(decrypted) : '';
   });
-  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerPhone, setCustomerPhone] = useState(() => rememberedGuestPhone(restaurantId));
+  // A guest who joined on this menu doesn't need to type their number again.
+  useEffect(() => {
+    if (isOpen && !customerPhone) {
+      const saved = rememberedGuestPhone(restaurantId);
+      if (saved) setCustomerPhone(saved);
+    }
+  }, [isOpen]);
+  // Ultra Pro: the guest's saved offer for this number (welcome / birthday / campaign)
+  const [offer, setOffer] = useState<{ pct?: number; kind?: string }>({});
+  useEffect(() => {
+    const phone = cleanPhone(customerPhone);
+    if (!phone) { setOffer({}); return; }
+    let live = true;
+    const t = setTimeout(async () => {
+      if (!(await isUltraRestaurant(restaurantId))) return;
+      const o = await guestOffer(restaurantId, phone);
+      if (live) setOffer(o);
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [customerPhone, restaurantId]);
   const [customerNotes, setCustomerNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderSuccess, setOrderSuccess] = useState<{ token: string } | null>(null);
+  const [orderSuccess, setOrderSuccess] = useState<{ token: string; saved?: number; pct?: number } | null>(null);
 
   const handleSubmitOrder = async () => {
     // Validation
@@ -86,12 +108,13 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
         order_type: orderType,
       }, restaurantName);
 
-      setOrderSuccess({ token: order.order_token });
+      setOrderSuccess({ token: order.order_token, saved: (order as any).discount_amount, pct: (order as any).discount_pct });
       clearCart();
       setOrderType('dine_in');
       setTableNumber('');
-      setCustomerPhone('');
+      setCustomerPhone(rememberedGuestPhone(restaurantId));
       setCustomerNotes('');
+      setOffer({});
 
       toast({
         title: 'Order placed successfully!',
@@ -189,6 +212,11 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                 <p className="text-sm text-muted-foreground mb-1">Your Order Token</p>
                 <p className="text-4xl font-bold tracking-widest text-primary">{orderSuccess.token}</p>
               </div>
+              {!!orderSuccess.saved && (
+                <p className="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-2 text-sm font-medium">
+                  🎁 {orderSuccess.pct}% off applied: you saved ₹{Number(orderSuccess.saved).toFixed(0)}
+                </p>
+              )}
               
               <p className="text-sm text-muted-foreground mb-6">
                 Show this token at the counter when paying. A WhatsApp confirmation will be sent to your phone.
@@ -400,15 +428,29 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                         <span>Packaging Fee</span>
                         <span>₹20.00</span>
                       </div>
+                      {!!offer.pct && (
+                        <div className="flex justify-between text-green-700">
+                          <span>{offer.kind === 'birthday' ? 'Birthday offer' : offer.kind === 'campaign' ? 'Your offer' : 'Welcome offer'} ({offer.pct}% off)</span>
+                          <span>−₹{((totalAmount + 20) * offer.pct / 100).toFixed(2)}</span>
+                        </div>
+                      )}
                       <div className="flex justify-between text-lg font-bold border-t pt-2 mt-1">
                         <span>Grand Total</span>
-                        <span>₹{(totalAmount + 20).toFixed(2)}</span>
+                        <span>₹{((totalAmount + 20) * (1 - (offer.pct ?? 0) / 100)).toFixed(2)}</span>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between text-lg font-bold">
-                      <span>Total</span>
-                      <span>₹{totalAmount.toFixed(2)}</span>
+                    <div className="space-y-1.5 w-full">
+                      {!!offer.pct && (
+                        <div className="flex justify-between text-sm text-green-700">
+                          <span>{offer.kind === 'birthday' ? 'Birthday offer' : offer.kind === 'campaign' ? 'Your offer' : 'Welcome offer'} ({offer.pct}% off)</span>
+                          <span>−₹{(totalAmount * offer.pct / 100).toFixed(2)}</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between text-lg font-bold">
+                        <span>Total</span>
+                        <span>₹{(totalAmount * (1 - (offer.pct ?? 0) / 100)).toFixed(2)}</span>
+                      </div>
                     </div>
                   )}
                   <Button

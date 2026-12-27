@@ -23,11 +23,21 @@ import {
   Cloud,
   ArrowLeft,
   Bot,
+  ChefHat,
+  Boxes,
+  Users,
+  UserCog,
+  Store,
+  MessageCircle,
+  ImageIcon,
+  Crown,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
+import { listAlerts, roleOf, setActiveOutletId, subscribeAlerts, ROLE_LABEL, type MyRole } from "@/lib/ultra";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BrandLogo } from "@/components/brand";
 import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -105,6 +115,34 @@ export function Sidebar() {
   });
 
   const restaurant = restaurants[0];
+  const role: MyRole = roleOf(restaurant);
+  const isOwner = role === "owner";
+  const queryClient = useQueryClient();
+  const isUltraOutlet =
+    restaurant?.plan_type === "pro" && (!restaurant?.plan_end_date || new Date(restaurant.plan_end_date).getTime() > Date.now());
+
+  // Low-stock alerts (Ultra Pro): unread count in the menu + a pop-up when one arrives.
+  const { data: alerts = [] } = useQuery({
+    queryKey: ["alerts", restaurant?.id],
+    queryFn: () => listAlerts(restaurant!.id, 30),
+    enabled: !!restaurant?.id && isUltraOutlet && !isLocalMode,
+    refetchInterval: 120_000,
+    retry: false,
+  });
+  const unreadAlerts = alerts.filter((a) => !a.read_at).length;
+  useEffect(() => {
+    if (!restaurant?.id || !isUltraOutlet || isLocalMode) return;
+    return subscribeAlerts(restaurant.id, (a) => {
+      queryClient.invalidateQueries({ queryKey: ["alerts", restaurant.id] });
+      toast({ title: a.title, description: a.body ?? undefined });
+    });
+  }, [restaurant?.id, isUltraOutlet, isLocalMode]);
+
+  const switchOutlet = (id: string) => {
+    setActiveOutletId(id);
+    queryClient.invalidateQueries();
+    setLocation("/dashboard");
+  };
 
   // Calculate days remaining
   const getDaysRemaining = () => {
@@ -140,16 +178,24 @@ export function Sidebar() {
 
   const isActiveRoute = (path: string) => location === path;
 
-  const navItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: "Overview" },
+  const ultraLocked = !isUltraOutlet && !isAdmin;
+  const allNavItems = [
+    { href: "/dashboard", icon: LayoutDashboard, label: "Overview", roles: ["owner", "manager"] },
     ...(isAdmin ? [{ href: "/dashboard/admin", icon: Lock, label: "Admin Panel" }] : []),
+    ...(isAdmin ? [{ href: "/dashboard/admin/photos", icon: ImageIcon, label: "Photo Library" }] : []),
     ...(isLocalMode ? [{ href: "/dashboard/signin", icon: Cloud, label: "Connect Cloud / Sign In" }] : []),
-    { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin },
-    { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin },
-    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin },
+    { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin, roles: ["owner", "manager"] },
+    { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin, roles: ["owner", "manager", "cashier"] },
+    { href: "/dashboard/kitchen", icon: ChefHat, label: "Kitchen Screen", locked: ultraLocked, ultra: true, roles: ["owner", "manager", "kitchen", "cashier"] },
+    { href: "/dashboard/inventory", icon: Boxes, label: "Inventory", locked: ultraLocked, ultra: true, badge: unreadAlerts, roles: ["owner", "manager", "kitchen"] },
+    { href: "/dashboard/guests", icon: Users, label: "Guests & Offers", locked: ultraLocked, ultra: true, roles: ["owner", "manager"] },
+    { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin, roles: ["owner", "manager"] },
     { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher && !isAdmin },
     { href: "/dashboard/ai", icon: Bot, label: "AI Assistant" }, // Ultra Pro; page shows upgrade prompt otherwise
-    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive && !isAdmin },
+    { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive && !isAdmin, roles: ["owner", "manager"] },
+    { href: "/dashboard/staff", icon: UserCog, label: "Staff", locked: ultraLocked, ultra: true },
+    { href: "/dashboard/outlets", icon: Store, label: "Outlets", locked: ultraLocked, ultra: true },
+    { href: "/dashboard/whatsapp", icon: MessageCircle, label: "Owner WhatsApp", locked: ultraLocked, ultra: true },
     { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive && !isAdmin },
     ...(!isAdmin
       ? [
@@ -161,7 +207,9 @@ export function Sidebar() {
           },
         ]
       : []),
-  ];
+  ] as Array<{ href: string; icon: any; label: string; locked?: boolean; ultra?: boolean; badge?: number; showAlert?: boolean; hidden?: boolean; roles?: MyRole[] }>;
+  // Staff see only what their role needs; owners see everything (no roles list = owner only).
+  const navItems = allNavItems.filter((item) => isOwner || isAdmin || (item.roles ?? []).includes(role));
 
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
@@ -176,11 +224,26 @@ export function Sidebar() {
       {restaurant?.name && (
         <div className="px-5 pt-5 pb-1">
           <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-            Restaurant
+            {restaurants.length > 1 ? "Outlet" : "Restaurant"}
+            {!isOwner && <span className="normal-case tracking-normal"> · {ROLE_LABEL[role]}</span>}
           </p>
-          <p className="mt-1 text-sm font-semibold text-foreground truncate">
-            {restaurant.name}
-          </p>
+          {restaurants.length > 1 ? (
+            <Select value={restaurant.id} onValueChange={(id) => { onNavigate?.(); switchOutlet(id); }}>
+              <SelectTrigger className="mt-1.5 h-9 text-sm font-semibold" aria-label="Switch outlet">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {restaurants.map((r: any) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {r.name}
+                    {roleOf(r) !== "owner" ? ` · ${ROLE_LABEL[roleOf(r)]}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p className="mt-1 text-sm font-semibold text-foreground truncate">{restaurant.name}</p>
+          )}
         </div>
       )}
 
@@ -206,8 +269,15 @@ export function Sidebar() {
                 />
                 <span className="truncate">{item.label}</span>
 
-                {item.locked && (
+                {item.locked && (item.ultra ? (
+                  <Crown className="h-3.5 w-3.5 ml-auto text-amber-500/80" aria-label="Ultra Pro" />
+                ) : (
                   <Lock className="h-3.5 w-3.5 ml-auto text-muted-foreground/70" aria-label="Locked" />
+                ))}
+                {!item.locked && !!item.badge && (
+                  <span className="ml-auto min-w-5 h-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[11px] font-semibold grid place-items-center" aria-label={`${item.badge} unread alerts`}>
+                    {item.badge}
+                  </span>
                 )}
                 {item.showAlert && !item.locked && (
                   <span className="ml-auto h-1.5 w-1.5 rounded-full bg-warning" aria-label="Needs attention" />
@@ -219,7 +289,7 @@ export function Sidebar() {
       </nav>
 
       {/* Subscription Status Card */}
-      {!isAdmin && (
+      {!isAdmin && isOwner && (
         <div className="px-3 pb-3">
           <Link href="/dashboard/subscription">
             <div
@@ -235,7 +305,7 @@ export function Sidebar() {
                   <div className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                     <p className="text-xs font-medium text-muted-foreground">
-                      {isStandardOrHigher ? "Growth plan" : "Starter plan"}
+                      {restaurant?.plan_type === "pro" ? "Ultra Pro plan" : restaurant?.plan_type === "scale" ? "Scale plan" : isStandardOrHigher ? "Growth plan" : "Starter plan"}
                     </p>
                   </div>
                   <p className="mt-1 text-sm font-semibold text-foreground">

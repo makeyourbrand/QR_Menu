@@ -1268,7 +1268,10 @@ export default function MenuManagement() {
                               </div>
 
                               {/* Image */}
-                              <div className="h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0">
+                              <div className="relative h-12 w-12 md:h-14 md:w-14 rounded-lg bg-secondary overflow-hidden shrink-0" title={(product as any).image_from_library ? "Sample photo from our library. Edit the dish to add your own." : undefined}>
+                                {(product as any).image_from_library && product.image_url && (
+                                  <span className="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] leading-tight text-center py-0.5 z-10">Sample</span>
+                                )}
                                 {product.image_url ? (
                                   <img
                                     src={getOptimizedImageUrl(product.image_url, {

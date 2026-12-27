@@ -18,6 +18,7 @@ import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import type { Product, Restaurant, Category } from "@/lib/supabase";
 import { CartProvider, useCart } from "@/lib/cart-context";
 import { CartDrawer } from "@/components/cart-drawer";
+import { GuestJoin } from "@/components/ultra/guest-join";
 import { supabase } from "@/lib/supabase";
 import { getRestaurantTheme } from "@/lib/theme-presets";
 import { ProductCard, CompactProductCard, VegIndicator, type MenuTag } from "@/components/menu";
@@ -1075,6 +1076,9 @@ export default function PublicMenu() {
       {canOrder && (
         <CartDrawer restaurantId={restaurantId} restaurantName={restaurant.name} />
       )}
+
+      {/* Ultra Pro: guest list + welcome offer */}
+      {restaurant.plan_type === "pro" && <GuestJoin restaurantId={restaurantId} restaurantName={restaurant.name} />}
     </div>
   );
 

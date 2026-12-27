@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
     }
 
     const admin = adminClient();
-    const { restaurant } = await getCallerRestaurant(req, admin);
+    const { restaurant } = await getCallerRestaurant(req, admin, (body as any)?.restaurant_id ?? null);
     const now = new Date();
     const month = istMonthKey(now);
     const cap = monthlyCap();

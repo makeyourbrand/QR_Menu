@@ -49,6 +49,7 @@ export interface OwnerRestaurant {
 export async function getCallerRestaurant(
   req: Request,
   admin: SupabaseClient,
+  restaurantId?: string | null,
 ): Promise<{ userId: string; restaurant: OwnerRestaurant }> {
   const authHeader = req.headers.get("Authorization") ?? "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -59,13 +60,26 @@ export async function getCallerRestaurant(
     throw new HttpError(401, "unauthorized", "Invalid or expired session");
   }
 
-  const { data: restaurant, error } = await admin
+  // With several outlets the app sends the one picked in the switcher; it must be the caller's own.
+  let q = admin
     .from("restaurants")
     .select("id, name, plan_type, plan_start_date, plan_end_date")
-    .eq("owner_id", userData.user.id)
+    .eq("owner_id", userData.user.id);
+  if (restaurantId) q = q.eq("id", restaurantId);
+  let { data: restaurant, error } = await q
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // An outlet id that isn't theirs (or no longer exists): fall back to their newest outlet.
+  if (!error && !restaurant && restaurantId) {
+    ({ data: restaurant, error } = await admin
+      .from("restaurants")
+      .select("id, name, plan_type, plan_start_date, plan_end_date")
+      .eq("owner_id", userData.user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle());
+  }
 
   if (error) throw new HttpError(500, "db_error", "Could not load restaurant");
   if (!restaurant) throw new HttpError(404, "no_restaurant", "No restaurant found for this account");
@@ -75,4 +89,41 @@ export async function getCallerRestaurant(
 
 export function isUltraProActive(r: OwnerRestaurant, now = new Date()): boolean {
   return r.plan_type === "pro" && !!r.plan_end_date && new Date(r.plan_end_date) > now;
+}
+
+/** The caller's user id, from their Supabase JWT (verified with Supabase Auth). */
+export async function getCallerId(req: Request, admin: SupabaseClient): Promise<string> {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) throw new HttpError(401, "unauthorized", "Missing access token");
+  const { data, error } = await admin.auth.getUser(token);
+  if (error || !data?.user) throw new HttpError(401, "unauthorized", "Invalid or expired session");
+  return data.user.id;
+}
+
+/** Owner of the outlet, or active staff with one of `roles` (staff need Ultra Pro). */
+export async function assertOutletAccess(
+  admin: SupabaseClient,
+  userId: string,
+  restaurantId: string,
+  roles: string[] = [],
+): Promise<OwnerRestaurant & { owner_id: string }> {
+  const { data: r } = await admin
+    .from("restaurants")
+    .select("id, name, owner_id, plan_type, plan_start_date, plan_end_date")
+    .eq("id", restaurantId)
+    .maybeSingle();
+  if (!r) throw new HttpError(404, "no_restaurant", "Restaurant not found");
+  if (r.owner_id === userId) return r as any;
+  if (roles.length) {
+    const { data: s } = await admin
+      .from("outlet_staff")
+      .select("role")
+      .eq("restaurant_id", restaurantId)
+      .eq("user_id", userId)
+      .eq("active", true)
+      .maybeSingle();
+    if (s && roles.includes(s.role) && isUltraProActive(r as any)) return r as any;
+  }
+  throw new HttpError(403, "forbidden", "You don't have access to this outlet");
 }
