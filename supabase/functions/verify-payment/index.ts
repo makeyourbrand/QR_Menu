@@ -34,12 +34,12 @@ type Billing = "monthly" | "yearly";
 // components/subscription-guard.tsx, components/ultra-pro-plan-card.tsx):
 //   Starter  ₹199/mo, yearly = round(199 × 12 × 0.9) = ₹2,149
 //   Growth   ₹499/mo, yearly = round(499 × 12 × 0.9) = ₹5,389
-//   Ultra Pro ₹10,000/mo (monthly only for now)
+//   Ultra Pro ₹9,999/mo, yearly ₹99,999
 const PRICES_PAISE: Record<PlanType, Partial<Record<Billing, number>>> = {
   basic: { monthly: 19_900, yearly: 214_900 },
   standard: { monthly: 49_900, yearly: 538_900 },
   scale: { monthly: 289_900, yearly: 3_130_900 },
-  pro: { monthly: 1_000_000 },
+  pro: { monthly: 999_900, yearly: 9_999_900 },
 };
 const PLAN_LABEL: Record<PlanType, string> = { basic: "Starter", standard: "Growth", scale: "Scale", pro: "Ultra Pro" };
 

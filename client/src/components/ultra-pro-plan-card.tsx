@@ -15,7 +15,8 @@ import { startVerifiedCheckout } from "@/lib/verified-checkout";
 import { PLAN_CARDS } from "@/lib/plan-features";
 import { SalesContact } from "@/components/sales-contact";
 
-export const ULTRA_PRO_MONTHLY_PRICE = 10000;
+export const ULTRA_PRO_MONTHLY_PRICE = 9999;
+export const ULTRA_PRO_YEARLY_PRICE = 99999;
 
 export const ULTRA_PRO_FEATURES = ["Everything in Scale", ...PLAN_CARDS.ultra.includes];
 
@@ -27,13 +28,15 @@ export function UltraProPlanCard() {
   const queryClient = useQueryClient();
   const { restaurant, isUltraPro } = useSubscription();
   const [processing, setProcessing] = useState(false);
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const price = cycle === "yearly" ? ULTRA_PRO_YEARLY_PRICE : ULTRA_PRO_MONTHLY_PRICE;
 
   const handleCheckout = async () => {
     setProcessing(true);
     try {
       const result = await startVerifiedCheckout({
         planType: "pro",
-        billingCycle: "monthly",
+        billingCycle: cycle,
         prefill: { email: user?.email || "", name: user?.user_metadata?.owner_name || "" },
         themeColor: "#b45309",
       });
@@ -82,9 +85,31 @@ export function UltraProPlanCard() {
             </Badge>
           )}
         </div>
+        <div className="flex justify-center pt-2">
+          <div className="inline-flex rounded-lg border p-1 text-sm">
+            {(["monthly", "yearly"] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCycle(c)}
+                className={`px-3 py-1.5 rounded-md ${cycle === c ? "bg-amber-600 text-white" : "text-muted-foreground"}`}
+              >
+                {c === "monthly" ? "Monthly" : "Yearly · 2 months free"}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="text-center pt-2">
-          <p className="text-3xl md:text-4xl font-bold text-amber-700">{formatInr(ULTRA_PRO_MONTHLY_PRICE)}</p>
-          <p className="text-sm text-muted-foreground mt-1">/month · monthly billing</p>
+          <p className="text-3xl md:text-4xl font-bold text-amber-700">{formatInr(price)}</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {cycle === "yearly" ? (
+              <>
+                /year <s className="ml-1">{formatInr(ULTRA_PRO_MONTHLY_PRICE * 12)}</s>
+              </>
+            ) : (
+              "/month"
+            )}
+          </p>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -110,13 +135,13 @@ export function UltraProPlanCard() {
             "Processing..."
           ) : isUltraPro ? (
             <>
-              Extend Plan (+1 Month)
+              Extend Plan (+{cycle === "yearly" ? "1 Year" : "1 Month"})
               <ArrowRight className="ml-2 h-4 w-4" />
             </>
           ) : (
             <>
               <CreditCard className="mr-2 h-4 w-4" />
-              Upgrade - {formatInr(ULTRA_PRO_MONTHLY_PRICE)}/month
+              Upgrade - {formatInr(price)}/{cycle === "yearly" ? "year" : "month"}
             </>
           )}
         </Button>
@@ -130,7 +155,7 @@ export function UltraProPlanCard() {
         ) : (
           <p className="text-center text-xs text-muted-foreground">
             Your payment is verified on our server before the plan is switched on. Upgrading starts a fresh
-            1-month Ultra Pro period from today.
+            Ultra Pro period from today.
           </p>
         )}
         {!isUltraPro && <SalesContact plan="Ultra Pro" compact />}

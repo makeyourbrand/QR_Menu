@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ShoppingCart, Minus, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ShoppingCart, Minus, Plus, Trash2, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -11,6 +11,10 @@ import {
   SheetFooter,
 } from '@/components/ui/sheet';
 import { useCart } from './cart-context';
+import { OrderPlacedPanel, useSecondsLeft, type PlacedOrder } from '@/components/order-placed-panel';
+
+// Same flow as the real QR menu: 30 seconds to add more to the same ticket, then optional details.
+const WINDOW = 30;
 
 interface DemoCartDrawerProps {
   restaurantId: string;
@@ -19,41 +23,71 @@ interface DemoCartDrawerProps {
 
 export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerProps) {
   const { items, updateQuantity, removeFromCart, clearCart, totalAmount, totalItems, isOpen, setIsOpen } = useCart();
-  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const placedRef = useRef<PlacedOrder | null>(null);
+  placedRef.current = placed;
+  const left = useSecondsLeft(placed?.confirmAt ?? null);
+  const windowOpen = !!placed?.confirmAt && left > 0;
+  const adding = windowOpen && items.length > 0;
+  const tokenNo = useRef(41);
 
   const handlePlaceOrder = () => {
-    // Demo mode - just show success message
-    setOrderPlaced(true);
+    // Demo mode: nothing is sent anywhere
+    if (adding && placed) {
+      setPlaced({ ...placed, total: placed.total + totalAmount });
+      clearCart();
+      return;
+    }
+    tokenNo.current += 1;
+    setPlaced({
+      id: `demo-${Date.now()}`,
+      token: `D${String(tokenNo.current).padStart(3, '0')}`,
+      total: totalAmount,
+      table: 4,
+      confirmAt: new Date(Date.now() + WINDOW * 1000).toISOString(),
+    });
     clearCart();
   };
 
   const resetOrder = () => {
-    setOrderPlaced(false);
+    if (!windowOpen) setPlaced(null);
   };
 
   return (
     <>
       {/* Floating Cart Button -> Replaced with Bottom Sticky Banner */}
-      {items.length > 0 && (
+      {(items.length > 0 || !!placed) && (
         <Sheet open={isOpen} onOpenChange={(open) => {
           setIsOpen(open);
           if (!open) resetOrder();
         }}>
+          {(items.length > 0 || windowOpen) && (
           <SheetTrigger asChild>
             <div className="fixed bottom-0 left-0 right-0 p-4 z-50 bg-gradient-to-t from-background via-background to-transparent pb-6">
               <div 
                 className="max-w-md mx-auto bg-[#2C5F2D] text-white rounded-xl shadow-lg p-3 flex items-center justify-between cursor-pointer active:scale-[0.99] transition-transform"
               >
                 <div className="flex flex-col">
-                  <span className="font-bold text-sm tracking-wide uppercase text-white/90">
-                    {totalItems} ITEM{totalItems !== 1 ? 'S' : ''}
-                  </span>
-                  <span className="font-bold text-lg">
-                    ₹{totalAmount.toFixed(0)} <span className="text-xs font-normal opacity-80 decoration-dotted underline">plus taxes</span>
-                  </span>
+                  {windowOpen ? (
+                    <>
+                      <span className="font-bold text-sm tracking-wide text-white/90">
+                        {totalItems > 0 ? `${totalItems} MORE ITEM${totalItems !== 1 ? 'S' : ''} · ₹${totalAmount.toFixed(0)}` : `ORDER ${placed!.token} PLACED`}
+                      </span>
+                      <span className="text-sm">Add more within 0:{String(left).padStart(2, '0')} · same bill</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold text-sm tracking-wide uppercase text-white/90">
+                        {totalItems} ITEM{totalItems !== 1 ? 'S' : ''}
+                      </span>
+                      <span className="font-bold text-lg">
+                        ₹{totalAmount.toFixed(0)} <span className="text-xs font-normal opacity-80 decoration-dotted underline">plus taxes</span>
+                      </span>
+                    </>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 font-bold text-lg">
-                  View Cart
+                  {windowOpen ? (totalItems > 0 ? 'Add' : 'View') : 'View Cart'}
                   <div className="bg-white/20 p-1 rounded-md">
                     <ShoppingCart className="h-5 w-5 fill-current" />
                   </div>
@@ -61,6 +95,7 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
               </div>
             </div>
           </SheetTrigger>
+          )}
 
 
         <SheetContent className="w-full sm:max-w-md flex flex-col h-full">
@@ -72,33 +107,26 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
             </SheetTitle>
           </SheetHeader>
 
-          {orderPlaced ? (
-            // Order Success View (Demo)
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold mb-2">Demo Order Placed!</h3>
-              <p className="text-muted-foreground mb-4">This is a demo - no real order was created.</p>
-              
-              <div className="bg-primary/10 rounded-lg p-6 mb-4">
-                <p className="text-sm text-muted-foreground mb-1">Demo Order Token</p>
-                <p className="text-4xl font-bold tracking-widest text-primary">DEMO-001</p>
-              </div>
-              
-              <p className="text-sm text-muted-foreground mb-6">
-                In the real app, customers would receive SMS confirmation and could pay at the counter.
-              </p>
-              
-              <Button onClick={() => {
-                resetOrder();
+          {placed && items.length === 0 ? (
+            <OrderPlacedPanel
+              key={placed.id}
+              order={placed}
+              restaurantName={restaurantName}
+              windowSeconds={WINDOW}
+              offersEnabled
+              welcomePct={10}
+              initial={{}}
+              onAddMore={() => setIsOpen(false)}
+              onSendNow={() => setPlaced({ ...placed, confirmAt: new Date().toISOString() })}
+              onSaveDetails={async () => {
+                await new Promise((r) => setTimeout(r, 400));
+                return null;
+              }}
+              onDone={() => {
+                setPlaced(windowOpen ? placedRef.current : null);
                 setIsOpen(false);
-              }} className="w-full">
-                Done
-              </Button>
-            </div>
+              }}
+            />
           ) : items.length === 0 ? (
             // Empty Cart View
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
@@ -112,6 +140,12 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
             // Cart Items View
             <>
               <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                {adding && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
+                    <span>Adding to order <b>{placed!.token}</b>: same ticket, one bill</span>
+                    <span className="flex items-center gap-1 font-mono font-bold tabular-nums"><Clock className="h-3.5 w-3.5" />0:{String(left).padStart(2, '0')}</span>
+                  </div>
+                )}
                 {items.map((item) => (
                   <div
                     key={item.product.id}
@@ -167,7 +201,7 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
                 {/* Demo Notice */}
                 <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                   <p className="text-sm text-yellow-800">
-                    <strong>Demo Mode:</strong> Orders placed here are for demonstration purposes only.
+                    <strong>Demo Mode:</strong> nothing is sent. After you order you get 30 seconds to add more items to the same ticket, then an optional form for your name, WhatsApp number (for the bill) and birthday.
                   </p>
                 </div>
               </div>
@@ -184,7 +218,7 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
                     onClick={handlePlaceOrder}
                     disabled={items.length === 0}
                   >
-                    Place Demo Order
+                    {adding ? `Add to order ${placed!.token}` : 'Place Demo Order'}
                   </Button>
                 </div>
               </SheetFooter>

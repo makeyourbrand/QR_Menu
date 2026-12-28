@@ -82,7 +82,7 @@ const FAQS: [string, string][] = [
   ["Can I change plans later?", "Yes. You can upgrade or switch plans at any time from your dashboard. Changes take effect straight away."],
   [
     "Is the first month really free?",
-    "Yes. Every new cafe gets its first month free, no card needed. After that, pick Starter (₹199/month), Growth (₹499/month), Scale (₹2,899/month) or Ultra Pro (₹10,000/month). Starter, Growth and Scale are 10% cheaper when paid yearly.",
+    "Yes. Every new cafe gets its first month free, no card needed. After that, pick Starter (₹199/month), Growth (₹499/month), Scale (₹2,899/month) or Ultra Pro (₹9,999/month or ₹99,999/year). Starter, Growth and Scale are 10% cheaper when paid yearly.",
   ],
   [
     "What does the AI in Ultra Pro do?",

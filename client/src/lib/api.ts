@@ -578,6 +578,8 @@ export async function createOrder(
     order_type?: string;
     status?: 'pending' | 'confirmed' | 'preparing' | 'completed' | 'cancelled';
     payment_status?: 'pending' | 'paid';
+    /** QR menu: seconds the guest can still add items before the kitchen sees the ticket. */
+    add_window_seconds?: number;
   },
   restaurantName?: string // Optional, for SMS
 ): Promise<Order> {
@@ -644,10 +646,14 @@ export async function createOrder(
     const orderId = self.crypto.randomUUID();
     let order_token = generateOrderToken();
 
+    const confirmAt = orderData.add_window_seconds
+      ? new Date(Date.now() + orderData.add_window_seconds * 1000).toISOString()
+      : null;
     // Try to create the order without calling .select() to bypass RLS SELECT policies
-    const { error: orderError } = await supabase
+    const insertOrder = (withWindow: boolean) => supabase
       .from('orders')
       .insert({
+        ...(withWindow && confirmAt ? { confirm_at: confirmAt } : {}),
         id: orderId,
         restaurant_id: restaurantId,
         order_token,
@@ -660,6 +666,13 @@ export async function createOrder(
         status: orderData.status || 'confirmed',
         payment_status: orderData.payment_status || 'pending',
       });
+    let windowOn = !!confirmAt;
+    let { error: orderError } = await insertOrder(windowOn);
+    // Database not updated yet (no confirm_at column): place the order the old way.
+    if (orderError && windowOn && /confirm_at/.test(orderError.message || '')) {
+      windowOn = false;
+      ({ error: orderError } = await insertOrder(false));
+    }
 
     if (orderError) {
       if (orderError.code === '23505') {
@@ -697,9 +710,10 @@ export async function createOrder(
         .catch((err) => console.error('Owner alert failed:', err));
     }
 
-    // Send WhatsApp notification if a valid phone number is provided
-    const cleanPhone = orderData.customer_phone.replace(/\D/g, "");
-    if (cleanPhone.length === 10 || (cleanPhone.startsWith("91") && cleanPhone.length === 12)) {
+    // Send WhatsApp notification if a valid phone number is provided.
+    // With an add-more window the bill goes out once, after the window closes (sendOrderBill).
+    const cleanPhone = (orderData.customer_phone || '').replace(/\D/g, "");
+    if (!windowOn && cleanPhone.length === 10 || (cleanPhone.startsWith("91") && cleanPhone.length === 12)) {
       sendOrderSMS({
         phone: orderData.customer_phone,
         orderToken: order_token,
@@ -724,6 +738,7 @@ export async function createOrder(
       total_amount,
       customer_notes: orderData.customer_notes || null,
       order_type: orderData.order_type || 'dine_in',
+      confirm_at: windowOn ? confirmAt : null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
       ...(discount.pct ? { discount_pct: discount.pct, discount_amount: discount.discount } : {}),
@@ -744,6 +759,44 @@ export async function createOrder(
   }
 
   throw new Error('Failed to generate unique order token after multiple attempts');
+}
+
+// ---- QR menu: add-more window and after-order details ----
+
+/** Add items to an order while its 30-second window is open. Prices come from the menu on the server. */
+export async function addItemsToGuestOrder(
+  orderId: string,
+  items: Array<{ product_id: string; quantity: number }>,
+): Promise<{ ok: boolean; total?: number; error?: string }> {
+  const { data, error } = await (supabase as any).rpc('guest_order_add_items', { p_order: orderId, p_items: items });
+  if (error) return { ok: false, error: error.message };
+  return data as { ok: boolean; total?: number; error?: string };
+}
+
+/** Guest tapped "Send to kitchen now". */
+export async function confirmGuestOrder(orderId: string): Promise<void> {
+  await (supabase as any).rpc('guest_order_confirm', { p_order: orderId });
+}
+
+/** Name, WhatsApp number and birthday after the order. All optional. */
+export async function saveGuestOrderDetails(
+  orderId: string,
+  d: { name?: string; phone?: string; dob?: string; optIn?: boolean },
+): Promise<{ ok: boolean; total?: number; discount_pct?: number; discount?: number; welcome_pct?: number; valid_from?: string; error?: string }> {
+  const { data, error } = await (supabase as any).rpc('guest_order_details', {
+    p_order: orderId,
+    p_name: d.name || null,
+    p_phone: d.phone || null,
+    p_dob: d.dob || null,
+    p_opt_in: !!d.optIn,
+  });
+  if (error) return { ok: false, error: error.message };
+  return data;
+}
+
+/** The bill on WhatsApp, sent once the order is final. */
+export function sendOrderBill(data: { phone: string; orderToken: string; restaurantName: string; totalAmount: number; tableNumber: number }) {
+  return sendOrderSMS(data);
 }
 
 // Send WhatsApp notification for order (via Supabase Edge Function)

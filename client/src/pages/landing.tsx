@@ -15,7 +15,8 @@ import { LeadPopup } from "@/components/lead-popup";
 const MONTHLY_PRICE = 199;
 const GROWTH_MONTHLY_PRICE = 499;
 const SCALE_MONTHLY_PRICE = 2899;
-const ULTRA_PRO_MONTHLY_PRICE = 10000; // monthly billing only
+const ULTRA_PRO_MONTHLY_PRICE = 9999;
+const ULTRA_PRO_YEARLY_PRICE = 99999;
 const YEARLY_DISCOUNT = 10;
 const YEARLY_PRICE = Math.round(MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
 const GROWTH_YEARLY_PRICE = Math.round(GROWTH_MONTHLY_PRICE * 12 * (1 - YEARLY_DISCOUNT / 100));
@@ -800,7 +801,7 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
     paid("starter", MONTHLY_PRICE, YEARLY_PRICE, "Start free month"),
     paid("growth", GROWTH_MONTHLY_PRICE, GROWTH_YEARLY_PRICE, "Start free month", { cls: "hl", badge: "Most popular" }),
     paid("scale", SCALE_MONTHLY_PRICE, SCALE_YEARLY_PRICE, "Get started"),
-    { key: "ultra", price: ULTRA_PRO_MONTHLY_PRICE, period: "/month", day: "Monthly billing only", cta: "Get started", cls: "up" },
+    paid("ultra", ULTRA_PRO_MONTHLY_PRICE, ULTRA_PRO_YEARLY_PRICE, "Get started", { cls: "up" }),
   ];
 
   return (
@@ -812,7 +813,7 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
             <Heading>
               Simple plans. <em className="s">No surprises.</em>
             </Heading>
-            <p className="lead">Your first month is free. Pay monthly, or save {YEARLY_DISCOUNT}% on Starter, Growth and Scale with a yearly plan.</p>
+            <p className="lead">Your first month is free. Pay monthly, or save with a yearly plan.</p>
           </div>
           <div className="tog" role="group" aria-label="Billing period">
             <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)}>

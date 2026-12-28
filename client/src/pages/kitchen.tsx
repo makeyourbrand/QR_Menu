@@ -150,7 +150,7 @@ function KitchenBoard() {
       const since = new Date(Date.now() - 12 * 3600_000).toISOString();
       const { data, error } = await (supabase as any)
         .from("orders")
-        .select("id, order_token, table_number, order_type, status, customer_notes, created_at, updated_at, order_items(id, product_id, product_name, quantity)")
+        .select("*, order_items(id, product_id, product_name, quantity)")
         .eq("restaurant_id", restaurantId)
         .gte("created_at", since)
         .in("status", ["pending", "confirmed", "preparing", "completed"])
@@ -161,13 +161,29 @@ function KitchenBoard() {
   });
 
   // Station filter: only the items of the picked categories.
+  // A QR order joins the board when the guest's 30-second "add more" window ends.
+  const nextReveal = useMemo(() => {
+    const times = (ticketsQ.data ?? [])
+      .map((t: any) => (t.confirm_at ? new Date(t.confirm_at).getTime() : 0))
+      .filter((x) => x > Date.now());
+    return times.length ? Math.min(...times) : 0;
+  }, [ticketsQ.data, now]);
+  useEffect(() => {
+    if (!nextReveal) return;
+    const t = setTimeout(() => {
+      setNow(Date.now());
+      qc.invalidateQueries({ queryKey: ["kitchen", restaurantId] });
+    }, Math.max(nextReveal - Date.now(), 0) + 300);
+    return () => clearTimeout(t);
+  }, [nextReveal]);
+
   const tickets = useMemo(() => {
-    const all = ticketsQ.data ?? [];
+    const all = (ticketsQ.data ?? []).filter((t: any) => !t.confirm_at || new Date(t.confirm_at).getTime() <= Date.now());
     if (!settings.stations.length) return all;
     return all
       .map((t) => ({ ...t, order_items: t.order_items.filter((i) => settings.stations.includes(productCat.get(i.product_id ?? "") as string)) }))
       .filter((t) => t.order_items.length > 0);
-  }, [ticketsQ.data, settings.stations, productCat]);
+  }, [ticketsQ.data, settings.stations, productCat, now]);
 
   // ---- speaking
   const speakNext = useCallback(() => {

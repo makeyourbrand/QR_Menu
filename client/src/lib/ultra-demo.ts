@@ -28,7 +28,7 @@ function fixtures() {
   const restaurant = {
     id: RID, name: "Spice House", owner_id: "local-user-id", plan_type: "pro",
     plan_start_date: ago(60 * 24 * 10), plan_end_date: new Date(Date.now() + 200 * 86_400_000).toISOString(),
-    last_payment_amount: 10000, created_at: ago(60 * 24 * 30), theme_preset: null, use_custom_theme: false,
+    last_payment_amount: 9999, created_at: ago(60 * 24 * 30), theme_preset: null, use_custom_theme: false,
     banner_url: null, logo_url: null, cover_image_url: null, qr_tables: 12,
   };
   const categories = [
@@ -215,6 +215,9 @@ export function installUltraDemo() {
         guest_offer: { pct: 10, kind: "welcome", valid_until: day(60) },
         guest_join: { ok: true, new: true, welcome_pct: 10, valid_from: day(1), valid_until: day(60) },
         guest_apply_offer: {},
+        guest_order_add_items: { ok: true },
+        guest_order_confirm: true,
+        guest_order_details: { ok: true },
         create_outlet: "00000000-0000-4000-a000-0000000000d3",
         owner_add_staff: "st-new",
         owner_reset_staff_password: true,

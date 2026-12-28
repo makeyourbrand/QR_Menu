@@ -347,7 +347,7 @@ function UpgradePrompt({ planType }: { planType?: string | null }) {
           <p className="text-sm text-muted-foreground">
             {planType === "pro"
               ? "Your Ultra Pro plan has expired. Renew to keep using the AI Assistant."
-              : `Upgrade for ₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}/month to get an AI helper for daily decisions.`}
+              : `Upgrade for ₹${ULTRA_PRO_MONTHLY_PRICE.toLocaleString("en-IN")}/month (or ₹99,999/year) to get an AI helper for daily decisions.`}
           </p>
         </div>
       </div>

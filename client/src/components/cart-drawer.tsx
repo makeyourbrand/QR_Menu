@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ShoppingCart, Minus, Plus, Trash2, X, Phone, Hash, CreditCard, Banknote, Loader2, Utensils, ShoppingBag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ShoppingCart, Minus, Plus, Trash2, X, Hash, CreditCard, Banknote, Loader2, Utensils, ShoppingBag, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -15,9 +15,13 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { useCart } from '@/lib/cart-context';
-import { createOrder } from '@/lib/api';
-import { cleanPhone, guestOffer, isUltraRestaurant } from '@/lib/ultra';
-import { rememberedGuestPhone } from '@/components/ultra/guest-join';
+import { createOrder, addItemsToGuestOrder, confirmGuestOrder, saveGuestOrderDetails, sendOrderBill } from '@/lib/api';
+import { cleanPhone, guestCard, isUltraRestaurant } from '@/lib/ultra';
+import { rememberedGuestPhone, rememberGuest } from '@/components/ultra/guest-join';
+import { OrderPlacedPanel, useSecondsLeft, type GuestDetails, type PlacedOrder } from '@/components/order-placed-panel';
+
+/** Seconds a guest can still add items after ordering, before the kitchen sees the ticket. */
+export const ADD_WINDOW_SECONDS = 30;
 import { useToast } from '@/hooks/use-toast';
 import { getOptimizedImageUrl } from '@/lib/cloudinary';
 import { decryptTableNumber } from '@/lib/table-cipher';
@@ -38,30 +42,103 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
     const decrypted = decryptTableNumber(rawTable, restaurantId);
     return decrypted ? String(decrypted) : '';
   });
-  const [customerPhone, setCustomerPhone] = useState(() => rememberedGuestPhone(restaurantId));
-  // A guest who joined on this menu doesn't need to type their number again.
-  useEffect(() => {
-    if (isOpen && !customerPhone) {
-      const saved = rememberedGuestPhone(restaurantId);
-      if (saved) setCustomerPhone(saved);
-    }
-  }, [isOpen]);
-  // Ultra Pro: the guest's saved offer for this number (welcome / birthday / campaign)
-  const [offer, setOffer] = useState<{ pct?: number; kind?: string }>({});
-  useEffect(() => {
-    const phone = cleanPhone(customerPhone);
-    if (!phone) { setOffer({}); return; }
-    let live = true;
-    const t = setTimeout(async () => {
-      if (!(await isUltraRestaurant(restaurantId))) return;
-      const o = await guestOffer(restaurantId, phone);
-      if (live) setOffer(o);
-    }, 400);
-    return () => { live = false; clearTimeout(t); };
-  }, [customerPhone, restaurantId]);
   const [customerNotes, setCustomerNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderSuccess, setOrderSuccess] = useState<{ token: string; saved?: number; pct?: number } | null>(null);
+
+  // After ordering: the 30-second "add more" window and the optional details form.
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const placedRef = useRef<PlacedOrder | null>(null);
+  placedRef.current = placed;
+  const left = useSecondsLeft(placed?.confirmAt ?? null);
+  const windowOpen = !!placed?.confirmAt && left > 0;
+  const adding = windowOpen && items.length > 0;
+  const finalized = useRef(false);
+  const billPhone = useRef('');
+  const billSent = useRef(false);
+  const [details, setDetails] = useState<Partial<GuestDetails>>({});
+  const [ultra, setUltra] = useState<{ on: boolean; welcomePct?: number }>({ on: false });
+  useEffect(() => {
+    let live = true;
+    isUltraRestaurant(restaurantId).then(async (on) => {
+      if (!on || !live) return;
+      const c = await guestCard(restaurantId).catch(() => ({} as any));
+      if (live) setUltra({ on: true, welcomePct: c?.enabled ? c.welcome_pct : undefined });
+    });
+    return () => { live = false; };
+  }, [restaurantId]);
+
+  const sendBill = () => {
+    const o = placedRef.current;
+    if (!o || billSent.current || !billPhone.current) return;
+    billSent.current = true;
+    sendOrderBill({ phone: billPhone.current, orderToken: o.token, restaurantName: restaurantName || 'Restaurant', totalAmount: Number(o.total), tableNumber: o.table })
+      .catch((err) => console.error('Bill not sent:', err));
+  };
+  const finalize = () => {
+    if (finalized.current) return;
+    finalized.current = true;
+    sendBill();
+  };
+  // The window ran out: the order is final, so the bill can go out.
+  useEffect(() => {
+    if (placed?.confirmAt && left === 0) finalize();
+  }, [left, placed?.confirmAt]);
+
+  const sendNow = async () => {
+    const o = placedRef.current;
+    if (!o) return;
+    await confirmGuestOrder(o.id).catch(() => {});
+    setPlaced({ ...o, confirmAt: new Date().toISOString() });
+    finalize();
+  };
+
+  const saveDetails = async (d: GuestDetails): Promise<string | null> => {
+    const o = placedRef.current;
+    if (!o) return null;
+    const r = await saveGuestOrderDetails(o.id, d);
+    if (!r.ok) {
+      if (r.error === 'bad_phone') return 'Please enter a 10-digit WhatsApp number.';
+      if (r.error === 'phone_locked') return 'This order already has a different number.';
+      if (/guest_order_details/.test(r.error || '')) return null; // database not updated yet: carry on quietly
+      return 'Could not save right now. You can skip this.';
+    }
+    const phone = cleanPhone(d.phone) || '';
+    const next = { ...o, total: r.total ?? o.total, saved: r.discount ?? o.saved, pct: r.discount_pct ?? o.pct };
+    placedRef.current = next;
+    setPlaced(next);
+    setDetails(d);
+    if (phone) {
+      billPhone.current = phone;
+      rememberGuest(restaurantId, phone);
+      if (finalized.current) sendBill();
+    }
+    return null;
+  };
+
+  const addToPlaced = async () => {
+    const o = placedRef.current;
+    if (!o) return;
+    setIsSubmitting(true);
+    try {
+      const r = await addItemsToGuestOrder(o.id, items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })));
+      if (!r.ok) {
+        if (r.error === 'closed') {
+          toast({ title: "Time's up", description: 'Your first order has gone to the kitchen. Tap Place Order to send these as a new order.' });
+          setPlaced({ ...o, confirmAt: new Date().toISOString() });
+          finalize();
+        } else {
+          toast({ title: 'Could not add items', description: 'Please try again or ask the staff.', variant: 'destructive' });
+        }
+        return;
+      }
+      placedRef.current = { ...o, total: r.total ?? o.total };
+      setPlaced(placedRef.current);
+      clearCart();
+      toast({ title: 'Added to your order', description: `Same ticket ${o.token}, one bill.` });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmitOrder = async () => {
     // Validation
@@ -69,15 +146,6 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
       toast({
         title: 'Table number required',
         description: 'Please enter a valid table number.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    if (customerPhone && customerPhone.length < 10) {
-      toast({
-        title: 'Invalid phone number',
-        description: 'Please enter a valid phone number (10+ digits).',
         variant: 'destructive',
       });
       return;
@@ -97,7 +165,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
     try {
       const order = await createOrder(restaurantId, {
         table_number: orderType === 'dine_in' ? parseInt(tableNumber) : 0,
-        customer_phone: customerPhone,
+        customer_phone: '',
         items: items.map((item) => ({
           product_id: item.product.id,
           product_name: item.product.name,
@@ -106,20 +174,26 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
         })),
         customer_notes: customerNotes || undefined,
         order_type: orderType,
+        add_window_seconds: ADD_WINDOW_SECONDS,
       }, restaurantName);
 
-      setOrderSuccess({ token: order.order_token, saved: (order as any).discount_amount, pct: (order as any).discount_pct });
+      finalized.current = false;
+      billSent.current = false;
+      billPhone.current = '';
+      const remembered = rememberedGuestPhone(restaurantId);
+      setDetails({ ...details, phone: details.phone || remembered });
+      setPlaced({
+        id: order.id,
+        token: order.order_token,
+        total: Number(order.total_amount),
+        table: orderType === 'dine_in' ? parseInt(tableNumber) : 0,
+        confirmAt: (order as any).confirm_at ?? null,
+      });
+      if (!(order as any).confirm_at) finalized.current = true; // old database: no window
       clearCart();
       setOrderType('dine_in');
-      setTableNumber('');
-      setCustomerPhone(rememberedGuestPhone(restaurantId));
       setCustomerNotes('');
-      setOffer({});
 
-      toast({
-        title: 'Order placed successfully!',
-        description: `Your order token is ${order.order_token}. Show this at the counter.`,
-      });
     } catch (error) {
       console.error('Order creation failed:', error);
       toast({
@@ -133,7 +207,8 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
   };
 
   const resetOrderSuccess = () => {
-    setOrderSuccess(null);
+    // Keep the order on screen while the guest can still add to it.
+    if (!windowOpen) setPlaced(null);
   };
 
   return (
@@ -143,7 +218,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
         setIsOpen(open);
         if (!open) resetOrderSuccess();
       }}>
-        {totalItems > 0 && (
+        {(totalItems > 0 || windowOpen) && (
           <SheetTrigger asChild>
             <div 
               className="fixed bottom-0 left-0 right-0 z-50 p-3 md:max-w-md md:mx-auto md:left-0 md:right-0"
@@ -163,14 +238,25 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                     <div className="flex items-center justify-center w-9 h-9 bg-white/15 rounded-xl">
                       <ShoppingCart className="h-4.5 w-4.5" />
                     </div>
-                    <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center">
-                      <span className="text-[10px] font-bold">{totalItems}</span>
+                    {totalItems > 0 && (
+                      <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 rounded-full flex items-center justify-center">
+                        <span className="text-[10px] font-bold">{totalItems}</span>
+                      </div>
+                    )}
+                  </div>
+                  {windowOpen ? (
+                    <div data-testid="window-bar">
+                      <p className="text-sm font-bold">
+                        {totalItems > 0 ? `${totalItems} more · ₹${totalAmount.toFixed(0)}` : `Order ${placed!.token} placed`}
+                      </p>
+                      <p className="text-[11px] text-white/80">Add more within 0:{String(left).padStart(2, '0')} · same bill</p>
                     </div>
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold">{totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹{totalAmount.toFixed(0)}</p>
-                    <p className="text-[11px] text-white/70">You're saving ₹{Math.round(totalAmount * 0.1)} on this order</p>
-                  </div>
+                  ) : (
+                    <div>
+                      <p className="text-sm font-bold">{totalItems} {totalItems === 1 ? 'item' : 'items'} · ₹{totalAmount.toFixed(0)}</p>
+                      <p className="text-[11px] text-white/70">You're saving ₹{Math.round(totalAmount * 0.1)} on this order</p>
+                    </div>
+                  )}
                 </div>
                 
                 {/* Right: View Cart button */}
@@ -178,7 +264,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                   className="flex items-center gap-1.5 bg-white px-4 py-2 rounded-xl font-bold text-sm"
                   style={{ color: 'var(--theme-primary, #2C5F2D)' }}
                 >
-                  <span>View Cart</span>
+                  <span>{windowOpen ? (totalItems > 0 ? 'Add' : 'View') : 'View Cart'}</span>
                   <span>→</span>
                 </div>
               </div>
@@ -197,38 +283,23 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
             </SheetDescription>
           </SheetHeader>
 
-          {orderSuccess ? (
-            // Order Success View
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-              <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-bold mb-2">Order Placed!</h3>
-              <p className="text-muted-foreground mb-4">Your order has been sent to {restaurantName}</p>
-              
-              <div className="bg-primary/10 rounded-lg p-6 mb-4">
-                <p className="text-sm text-muted-foreground mb-1">Your Order Token</p>
-                <p className="text-4xl font-bold tracking-widest text-primary">{orderSuccess.token}</p>
-              </div>
-              {!!orderSuccess.saved && (
-                <p className="mb-4 rounded-lg bg-green-50 text-green-800 px-4 py-2 text-sm font-medium">
-                  🎁 {orderSuccess.pct}% off applied: you saved ₹{Number(orderSuccess.saved).toFixed(0)}
-                </p>
-              )}
-              
-              <p className="text-sm text-muted-foreground mb-6">
-                Show this token at the counter when paying. A WhatsApp confirmation will be sent to your phone.
-              </p>
-              
-              <Button onClick={() => {
-                resetOrderSuccess();
+          {placed && !(items.length > 0) ? (
+            <OrderPlacedPanel
+              key={placed.id}
+              order={placed}
+              restaurantName={restaurantName}
+              windowSeconds={ADD_WINDOW_SECONDS}
+              offersEnabled={ultra.on}
+              welcomePct={ultra.welcomePct}
+              initial={details}
+              onAddMore={() => setIsOpen(false)}
+              onSendNow={sendNow}
+              onSaveDetails={saveDetails}
+              onDone={() => {
+                setPlaced(windowOpen ? placedRef.current : null);
                 setIsOpen(false);
-              }} className="w-full">
-                Done
-              </Button>
-            </div>
+              }}
+            />
           ) : items.length === 0 ? (
             // Empty Cart View
             <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
@@ -242,6 +313,17 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
             // Cart Items View
             <>
               <div className="flex-1 overflow-y-auto py-4 space-y-4">
+                {adding && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900" data-testid="adding-banner">
+                    <span>Adding to order <b>{placed!.token}</b>: same ticket, one bill</span>
+                    <span className="flex items-center gap-1 font-mono font-bold tabular-nums"><Clock className="h-3.5 w-3.5" />0:{String(left).padStart(2, '0')}</span>
+                  </div>
+                )}
+                {!adding && placed?.confirmAt && (
+                  <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                    Order {placed.token} has gone to the kitchen. These items will be a new order.
+                  </p>
+                )}
                 {items.map((item) => (
                   <div
                     key={item.product.id}
@@ -295,6 +377,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                 ))}
 
                 {/* Order Details Form */}
+                {!adding && (
                 <div className="space-y-4 pt-4 border-t">
                   {/* Order Type Selection */}
                   <div className="space-y-2">
@@ -327,7 +410,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4">
                     {orderType === 'dine_in' ? (
                       <div className="space-y-2">
                         <Label htmlFor="table" className="flex items-center gap-2">
@@ -357,24 +440,7 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                       </div>
                     )}
 
-                    <div className="space-y-2">
-                      <Label htmlFor="phone" className="flex items-center gap-2">
-                        <Phone className="h-4 w-4" />
-                        Phone Number
-                      </Label>
-                      <Input
-                        id="phone"
-                        type="tel"
-                        placeholder="Phone #"
-                        value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
-                      />
-                    </div>
                   </div>
-
-                  <p className="text-[11px] text-gray-400 mt-1 leading-normal">
-                    If you don't enter your number, you won't receive the order details on your device.
-                  </p>
 
                   <div className="space-y-2">
                     <Label htmlFor="notes">Special Instructions (Optional)</Label>
@@ -414,6 +480,8 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                     </div>
                   </div>
                 </div>
+                )}
+
               </div>
 
               <SheetFooter className="border-t pt-4">
@@ -428,41 +496,31 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                         <span>Packaging Fee</span>
                         <span>₹20.00</span>
                       </div>
-                      {!!offer.pct && (
-                        <div className="flex justify-between text-green-700">
-                          <span>{offer.kind === 'birthday' ? 'Birthday offer' : offer.kind === 'campaign' ? 'Your offer' : 'Welcome offer'} ({offer.pct}% off)</span>
-                          <span>−₹{((totalAmount + 20) * offer.pct / 100).toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex justify-between text-lg font-bold border-t pt-2 mt-1">
+                                            <div className="flex justify-between text-lg font-bold border-t pt-2 mt-1">
                         <span>Grand Total</span>
-                        <span>₹{((totalAmount + 20) * (1 - (offer.pct ?? 0) / 100)).toFixed(2)}</span>
+                        <span>₹{(totalAmount + 20).toFixed(2)}</span>
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-1.5 w-full">
-                      {!!offer.pct && (
-                        <div className="flex justify-between text-sm text-green-700">
-                          <span>{offer.kind === 'birthday' ? 'Birthday offer' : offer.kind === 'campaign' ? 'Your offer' : 'Welcome offer'} ({offer.pct}% off)</span>
-                          <span>−₹{(totalAmount * offer.pct / 100).toFixed(2)}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between text-lg font-bold">
+                                            <div className="flex items-center justify-between text-lg font-bold">
                         <span>Total</span>
-                        <span>₹{(totalAmount * (1 - (offer.pct ?? 0) / 100)).toFixed(2)}</span>
+                        <span>₹{totalAmount.toFixed(2)}</span>
                       </div>
                     </div>
                   )}
                   <Button
                     className="w-full h-12 text-base"
-                    onClick={handleSubmitOrder}
+                    onClick={adding ? addToPlaced : handleSubmitOrder}
                     disabled={isSubmitting || items.length === 0}
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Placing Order...
+                        {adding ? 'Adding...' : 'Placing Order...'}
                       </>
+                    ) : adding ? (
+                      `Add to order ${placed!.token}`
                     ) : (
                       'Place Order'
                     )}

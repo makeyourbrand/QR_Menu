@@ -1201,6 +1201,14 @@ export default function OrdersPage() {
                                 </span>
                               )}
                             </div>
+                            {(order as any).customer_name && (
+                              <p className="-mt-2 mb-1 text-xs text-muted-foreground">{(order as any).customer_name}</p>
+                            )}
+                            {(order as any).confirm_at && new Date((order as any).confirm_at).getTime() > Date.now() && (
+                              <p className="mt-1 inline-block rounded bg-amber-100 text-amber-800 px-2 py-0.5 text-[11px] font-medium">
+                                Guest can still add items (kitchen sees it in under 30 s)
+                              </p>
+                            )}
 
                             {/* Dashed line */}
                             <div className="border-t border-dashed my-3 border-border dark:border-stone-700" />

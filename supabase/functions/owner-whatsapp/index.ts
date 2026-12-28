@@ -125,6 +125,10 @@ export async function botReply(admin: SupabaseClient, outlets: Outlet[], text: s
 
 // --------------------------------------------------------------------------- handlers
 async function handleOrder(admin: SupabaseClient, orderId: string) {
+  // QR orders have a 30-second "add more" window: wait for it so the alert lists the final items.
+  const { data: win } = await admin.from("orders").select("confirm_at").eq("id", orderId).maybeSingle();
+  const waitMs = (win as any)?.confirm_at ? new Date((win as any).confirm_at).getTime() - Date.now() : 0;
+  if (waitMs > 0) await new Promise((res) => setTimeout(res, Math.min(waitMs + 1500, 45_000)));
   const alert = await orderAlertText(admin, orderId);
   if (!alert) return { ok: false };
   // only very recent orders (this is a public endpoint)

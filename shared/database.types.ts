@@ -81,6 +81,8 @@ export type Database = {
           total_amount: number
           customer_notes: string | null
           order_type: string
+          confirm_at?: string | null
+          customer_name?: string | null
           created_at: string
           updated_at: string
         }
@@ -96,6 +98,8 @@ export type Database = {
           total_amount: number
           customer_notes?: string | null
           order_type?: string
+          confirm_at?: string | null
+          customer_name?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -111,6 +115,8 @@ export type Database = {
           total_amount?: number
           customer_notes?: string | null
           order_type?: string
+          confirm_at?: string | null
+          customer_name?: string | null
           created_at?: string
           updated_at?: string
         }

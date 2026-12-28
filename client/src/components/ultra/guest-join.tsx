@@ -18,6 +18,13 @@ export function rememberedGuestPhone(restaurantId: string): string {
   }
 }
 
+/** Remember the guest's number on this phone so they don't type it again. */
+export function rememberGuest(restaurantId: string, phone: string) {
+  try {
+    localStorage.setItem(storeKey(restaurantId), JSON.stringify({ joined: true, phone }));
+  } catch {}
+}
+
 export function GuestJoin({ restaurantId, restaurantName }: { restaurantId: string; restaurantName: string }) {
   const [card, setCard] = useState<Awaited<ReturnType<typeof guestCard>> | null>(null);
   const [open, setOpen] = useState(false);
@@ -31,13 +38,10 @@ export function GuestJoin({ restaurantId, restaurantName }: { restaurantId: stri
     try {
       state = JSON.parse(localStorage.getItem(storeKey(restaurantId)) || "{}");
     } catch {}
-    if (state.joined || (state.dismissed && Date.now() - state.dismissed < 7 * 86400_000)) return;
-    let t: ReturnType<typeof setTimeout>;
-    guestCard(restaurantId).then((c) => {
-      setCard(c);
-      if (c.enabled) t = setTimeout(() => setOpen(true), 2500);
-    });
-    return () => clearTimeout(t);
+    // The details form now comes after the order, so this card no longer pops up by itself;
+    // the small offer button stays for guests who want to join without ordering.
+    if (state.joined) return;
+    guestCard(restaurantId).then(setCard);
   }, [restaurantId]);
 
   const save = (v: object) => {
