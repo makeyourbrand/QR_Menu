@@ -34,6 +34,9 @@ export interface UltraSettings {
   daily_brief: boolean;
   daily_brief_hour: number;
   bot_enabled: boolean;
+  whatsapp_alerts?: boolean; // master switch for all WhatsApp alerts to the owner
+  payment_alerts?: boolean;
+  stock_alerts?: boolean;
 }
 export interface InventoryItem {
   id: string;
@@ -666,3 +669,58 @@ export function parseStockList(text: string): { name: string; qty: number; unit:
 }
 
 export const ROLE_LABEL: Record<MyRole, string> = { owner: "Owner", manager: "Manager", kitchen: "Kitchen", cashier: "Cashier" };
+
+// ---------------------------------------------------------------- in-app order & payment alerts
+/** New orders and online payments for this outlet, live. */
+export function subscribeOrderEvents(
+  restaurantId: string,
+  on: (e: { type: "new" | "paid"; order: { id: string; order_token: string; table_number: number | null; order_type: string | null; total_amount: number; paid_amount?: number | null } }) => void,
+) {
+  const paidSeen = new Set<string>();
+  const ch = supabase
+    .channel(`order-events-${restaurantId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders", filter: `restaurant_id=eq.${restaurantId}` }, (p: any) => on({ type: "new", order: p.new }))
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders", filter: `restaurant_id=eq.${restaurantId}` }, (p: any) => {
+      if (p.new?.payment_status === "paid" && p.new?.payment_mode === "online" && p.new?.paid_at && !paidSeen.has(p.new.id)) {
+        // only payments made in the last 2 minutes (ignore old rows being edited)
+        if (Date.now() - new Date(p.new.paid_at).getTime() < 120_000) {
+          paidSeen.add(p.new.id);
+          on({ type: "paid", order: p.new });
+        }
+      }
+    })
+    .subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
+export const orderSoundOn = () => {
+  try {
+    return localStorage.getItem("mab_order_sound") !== "off";
+  } catch {
+    return true;
+  }
+};
+
+/** A short two-tone chime (no audio file needed). */
+export function playChime() {
+  try {
+    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [880, 1320].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      o.type = "sine";
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.18 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.35);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + i * 0.18);
+      o.stop(ctx.currentTime + i * 0.18 + 0.4);
+    });
+    setTimeout(() => ctx.close(), 1200);
+  } catch {}
+}

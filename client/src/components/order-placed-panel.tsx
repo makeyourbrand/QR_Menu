@@ -2,7 +2,7 @@
 //  - 30-second window: add more items to the same ticket (one ticket, one bill) or send it now.
 //  - Optional details: name, WhatsApp number (bill goes there), birthday, offers only if ticked.
 import { useEffect, useRef, useState } from "react";
-import { Check, Clock, Loader2, Plus, Send } from "lucide-react";
+import { Check, Clock, CreditCard, Gift, Loader2, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ export type PlacedOrder = {
   confirmAt: string | null; // null = no window (sent straight away)
   saved?: number;
   pct?: number;
+  paid?: boolean;
 };
 
 export type GuestDetails = { name: string; phone: string; dob: string; optIn: boolean };
@@ -43,6 +44,9 @@ export function OrderPlacedPanel({
   onAddMore,
   onSendNow,
   onSaveDetails,
+  payAvailable = false,
+  onRedeem,
+  onPay,
   onDone,
 }: {
   order: PlacedOrder;
@@ -54,6 +58,9 @@ export function OrderPlacedPanel({
   onAddMore: () => void;
   onSendNow: () => Promise<void> | void;
   onSaveDetails: (d: GuestDetails) => Promise<string | null>; // returns an error message or null
+  payAvailable?: boolean;
+  onRedeem?: (code: string) => Promise<string | null>; // error message or null
+  onPay?: () => Promise<string | null>; // error message or null
   onDone: () => void;
 }) {
   const left = useSecondsLeft(order.confirmAt);
@@ -66,6 +73,20 @@ export function OrderPlacedPanel({
   const savedPhone = useRef("");
   const pctLeft = windowSeconds ? (left / windowSeconds) * 100 : 0;
   const today = new Date().toISOString().slice(0, 10);
+  const [code, setCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const [codeMsg, setCodeMsg] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [payMsg, setPayMsg] = useState("");
+  const applyCode = async () => {
+    if (!code.trim() || !onRedeem) return;
+    setCodeBusy(true);
+    setCodeMsg("");
+    const err = await onRedeem(code.trim());
+    setCodeBusy(false);
+    if (err) setCodeMsg(err);
+    else setCode("");
+  };
 
   const save = async () => {
     setError("");
@@ -153,6 +174,56 @@ export function OrderPlacedPanel({
           )}
         </div>
       )}
+
+      {/* Offer code + payment */}
+      <div className="rounded-xl border p-3 space-y-3" data-testid="pay-card">
+        {order.paid ? (
+          <p className="flex items-center gap-2 text-sm font-semibold text-green-700" data-testid="paid">
+            <Check className="h-4 w-4" /> Paid ₹{Number(order.total).toFixed(0)} online. Thank you!
+          </p>
+        ) : (
+          <>
+            {!order.pct && onRedeem && (
+              <div className="space-y-1.5">
+                <Label htmlFor="offer-code" className="text-xs flex items-center gap-1.5"><Gift className="h-3.5 w-3.5" /> Have an offer code? (birthday, welcome or festival offer)</Label>
+                <div className="flex gap-2">
+                  <Input id="offer-code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. BDAY-7KQ3MX" autoCapitalize="characters" className="uppercase" />
+                  <Button variant="outline" onClick={applyCode} disabled={!code.trim() || codeBusy}>
+                    {codeBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}
+                  </Button>
+                </div>
+                {codeMsg && <p className="text-xs text-destructive">{codeMsg}</p>}
+              </div>
+            )}
+            {!!order.pct && (
+              <p className="text-sm text-green-700 flex items-center gap-1.5"><Gift className="h-4 w-4" /> {order.pct}% offer applied. You saved ₹{Number(order.saved || 0).toFixed(0)}.</p>
+            )}
+            {payAvailable && onPay ? (
+              <>
+                <Button
+                  className="w-full gap-2"
+                  disabled={open || paying}
+                  data-testid="pay-online"
+                  onClick={async () => {
+                    setPaying(true);
+                    setPayMsg("");
+                    const err = await onPay();
+                    setPaying(false);
+                    if (err) setPayMsg(err);
+                  }}
+                >
+                  {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+                  {open ? `Pay online when the timer ends (${fmtTime(left)})` : `Pay ₹${Number(order.total).toFixed(0)} online (UPI / card)`}
+                </Button>
+                {payMsg && <p className="text-xs text-destructive">{payMsg}</p>}
+                <p className="text-center text-xs text-muted-foreground">Or pay at the counter.</p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">Pay at the counter. Show your token.</p>
+            )}
+          </>
+        )}
+      </div>
 
       {/* Optional details */}
       {detailsState === "form" && (

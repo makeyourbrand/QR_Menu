@@ -710,6 +710,10 @@ export async function createOrder(
         .catch((err) => console.error('Owner alert failed:', err));
     }
 
+    // QR orders with the add-more window: the server waits for the window, then sends the bill.
+    if (windowOn) {
+      supabase.functions.invoke('guest-order', { body: { action: 'placed', order_id: orderId } }).catch(() => {});
+    }
     // Send WhatsApp notification if a valid phone number is provided.
     // With an add-more window the bill goes out once, after the window closes (sendOrderBill).
     const cleanPhone = (orderData.customer_phone || '').replace(/\D/g, "");
@@ -794,9 +798,71 @@ export async function saveGuestOrderDetails(
   return data;
 }
 
-/** The bill on WhatsApp, sent once the order is final. */
-export function sendOrderBill(data: { phone: string; orderToken: string; restaurantName: string; totalAmount: number; tableNumber: number }) {
-  return sendOrderSMS(data);
+/** The bill (and a new guest's welcome code) on WhatsApp, once the order is final. The server checks everything. */
+export async function finalizeGuestOrder(orderId: string): Promise<void> {
+  await supabase.functions.invoke('guest-order', { body: { action: 'finalize', order_id: orderId } }).catch(() => {});
+}
+
+/** Birthday / welcome / campaign claim code typed at checkout. */
+export async function redeemOfferCode(orderId: string, code: string): Promise<{ ok: boolean; pct?: number; discount?: number; total?: number; error?: string; valid_from?: string }> {
+  const { data, error } = await (supabase as any).rpc('guest_redeem_code', { p_order: orderId, p_code: code });
+  if (error) return { ok: false, error: /guest_redeem_code/.test(error.message) ? 'unavailable' : 'network' };
+  return data;
+}
+
+/** Can guests pay online at this restaurant? */
+export async function guestPaymentAvailable(restaurantId: string): Promise<boolean> {
+  const { data, error } = await (supabase as any).rpc('guest_payment_available', { p_restaurant: restaurantId });
+  return !error && data === true;
+}
+
+function loadRazorpay(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if ((window as any).Razorpay) return resolve(true);
+    const s = document.createElement('script');
+    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.body.appendChild(s);
+  });
+}
+
+async function guestOrderCall<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('guest-order', { body });
+  if (error) {
+    let msg = 'Something went wrong. Please try again or pay at the counter.';
+    const ctx = (error as any).context;
+    if (ctx instanceof Response) {
+      try { msg = (await ctx.json())?.message || msg; } catch {}
+    }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+/** Pay the final total online (Razorpay: UPI, cards, wallets). Resolves 'paid' or 'cancelled'. */
+export async function payGuestOrder(orderId: string, guest: { name?: string; phone?: string }): Promise<'paid' | 'cancelled'> {
+  if (!(await loadRazorpay())) throw new Error('Could not load the payment window. Check your internet.');
+  const p = await guestOrderCall<{ key_id: string; razorpay_order_id: string; amount: number; currency: string; name: string; token: string }>({ action: 'pay_create', order_id: orderId });
+  const result = await new Promise<{ ok: boolean; r?: any }>((resolve) => {
+    const rz = new (window as any).Razorpay({
+      key: p.key_id,
+      order_id: p.razorpay_order_id,
+      amount: p.amount,
+      currency: p.currency,
+      name: p.name,
+      description: `Order #${p.token}`,
+      prefill: { name: guest.name || '', contact: guest.phone ? `+91${guest.phone}` : '' },
+      handler: (r: any) => resolve({ ok: true, r }),
+      modal: { ondismiss: () => resolve({ ok: false }) },
+      theme: { color: '#2f5d3a' },
+    });
+    rz.on('payment.failed', () => {});
+    rz.open();
+  });
+  if (!result.ok) return 'cancelled';
+  await guestOrderCall({ action: 'pay_verify', order_id: orderId, ...result.r });
+  return 'paid';
 }
 
 // Send WhatsApp notification for order (via Supabase Edge Function)
@@ -1159,6 +1225,21 @@ export async function updateRestaurantSubscription(
   planEndDate: string | null,
   lastPaymentAmount: number | null
 ): Promise<Restaurant> {
+  // Server-side admin function: checks the admin flag and updates every outlet of that owner.
+  const rpc = await (supabase as any).rpc('admin_set_plan', {
+    p_restaurant: restaurantId,
+    p_plan: planType,
+    p_end: planEndDate,
+    p_amount: lastPaymentAmount,
+    p_all_outlets: true,
+  });
+  if (!rpc.error) {
+    if (!rpc.data) throw new Error('No restaurant was updated. Please refresh and try again.');
+    const { data } = await supabase.from('restaurants').select('*').eq('id', restaurantId).single();
+    return data as Restaurant;
+  }
+  if (!/admin_set_plan/.test(rpc.error.message || '')) throw new Error(rpc.error.message);
+  // Older database without the function: direct update.
   const { data, error } = await supabase
     .from('restaurants')
     .update({
@@ -1179,6 +1260,25 @@ export async function updateRestaurantSubscription(
  * to create a new user profile directly in the auth schema with encrypted password
  * and registers their matching identity so they can log in.
  */
+// ---- Admin: each restaurant's own Razorpay account and WhatsApp number (secrets are write-only)
+export type Integrations = {
+  payments: { key_id: string; enabled: boolean; secret_saved: boolean } | null;
+  whatsapp: { display_number: string | null; enabled: boolean; config: any; api_key_saved: boolean; token_saved: boolean } | null;
+};
+export async function adminGetIntegrations(restaurantId: string): Promise<Integrations> {
+  const { data, error } = await (supabase as any).rpc('admin_get_integrations', { p_restaurant: restaurantId });
+  if (error) throw new Error(/admin_get_integrations/.test(error.message) ? 'Run the latest database update (SQL) first.' : error.message);
+  return data;
+}
+export async function adminSetPaymentAccount(restaurantId: string, keyId: string, keySecret: string, enabled: boolean) {
+  const { error } = await (supabase as any).rpc('admin_set_payment_account', { p_restaurant: restaurantId, p_key_id: keyId, p_key_secret: keySecret, p_enabled: enabled });
+  if (error) throw new Error(error.message);
+}
+export async function adminSetWaSender(restaurantId: string, display: string, config: any | null, enabled: boolean) {
+  const { error } = await (supabase as any).rpc('admin_set_wa_sender', { p_restaurant: restaurantId, p_display: display, p_config: config, p_enabled: enabled });
+  if (error) throw new Error(error.message);
+}
+
 export async function adminCreateUser(
   email: string,
   password: string,

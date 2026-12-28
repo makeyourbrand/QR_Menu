@@ -53,8 +53,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { hasOrdering, planName } from "@/lib/plans";
+import { IntegrationsDialog } from "@/components/admin/integrations-dialog";
 
 export default function AdminPage() {
+  const [integrationsFor, setIntegrationsFor] = useState<{ id: string; name: string } | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -724,6 +726,14 @@ export default function AdminPage() {
                                 </Button>
                                 <Button
                                   size="sm"
+                                  variant="outline"
+                                  onClick={() => setIntegrationsFor({ id: restaurant.id, name: restaurant.name })}
+                                  className="h-8 text-xs font-semibold rounded-lg bg-white border-stone-200 hover:bg-stone-50"
+                                >
+                                  Payments & WhatsApp
+                                </Button>
+                                <Button
+                                  size="sm"
                                   variant="secondary"
                                   onClick={() => handleImpersonate(restaurant.id, restaurant.name)}
                                   className="h-8 text-xs font-semibold rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
@@ -1179,6 +1189,7 @@ export default function AdminPage() {
           </form>
         </DialogContent>
       </Dialog>
+      <IntegrationsDialog restaurant={integrationsFor} onClose={() => setIntegrationsFor(null)} />
     </DashboardLayout>
   );
 }

@@ -129,8 +129,11 @@ async function handleOrder(admin: SupabaseClient, orderId: string) {
   const { count } = await admin.from("message_log").select("id", { count: "exact", head: true }).eq("kind", "owner_order").like("body", `%#${alert.order.order_token} %`).eq("restaurant_id", r.id).gte("created_at", new Date(Date.now() - 3600_000).toISOString());
   if (count) return { ok: true, skipped: "duplicate" };
   const s = await settingsFor(admin, r.id);
-  if (!s.order_alerts || !s.owner_whatsapp) return { ok: true, skipped: "off" };
+  if (!s.owner_whatsapp || s.whatsapp_alerts === false) return { ok: true, skipped: "off" };
   if (s.alerts_paused_until && new Date(s.alerts_paused_until) > new Date()) return { ok: true, skipped: "paused" };
+  // Low-stock alerts raised by this order (or earlier and not yet sent).
+  if (s.stock_alerts !== false) await sendStockAlerts(admin, r as any, s.owner_whatsapp);
+  if (!s.order_alerts) return { ok: true, skipped: "order_alerts_off" };
   const res = await sendTemplate(admin, {
     restaurantId: r.id,
     kind: "owner_order",
@@ -141,11 +144,27 @@ async function handleOrder(admin: SupabaseClient, orderId: string) {
   return { ok: true, status: res.status };
 }
 
+async function sendStockAlerts(admin: SupabaseClient, r: { id: string; name: string }, phone: string) {
+  const since = new Date(Date.now() - 6 * 3600_000).toISOString();
+  const { data } = await admin.from("alerts").select("id, title").eq("restaurant_id", r.id)
+    .in("kind", ["low_stock", "out_of_stock"]).is("wa_sent_at", null).gte("created_at", since).limit(20);
+  const rows = (data ?? []) as { id: string; title: string }[];
+  if (!rows.length) return;
+  // claim first so two orders at once don't send the same alert twice
+  const { data: claimed } = await admin.from("alerts").update({ wa_sent_at: new Date().toISOString() })
+    .in("id", rows.map((x) => x.id)).is("wa_sent_at", null).select("id, title");
+  const list = ((claimed ?? []) as { title: string }[]).map((x) => x.title);
+  if (!list.length) return;
+  const text = `⚠️ ${r.name}: running low\n${list.map((t) => `• ${t}`).join("\n")}`;
+  await sendTemplate(admin, { restaurantId: r.id, kind: "stock_alert", phone, values: [r.name, list.join(", ")], preview: text });
+}
+
 async function handleBriefCron(admin: SupabaseClient) {
   const { hour, date } = istNow();
-  const { data } = await admin.from("ultra_settings").select("restaurant_id, owner_whatsapp, daily_brief, daily_brief_hour").eq("daily_brief", true).eq("daily_brief_hour", hour).not("owner_whatsapp", "is", null);
+  const { data } = await admin.from("ultra_settings").select("*").eq("daily_brief", true).eq("daily_brief_hour", hour).not("owner_whatsapp", "is", null);
   let sent = 0;
   for (const s of (data ?? []) as any[]) {
+    if (s.whatsapp_alerts === false) continue;
     const { data: r } = await admin.from("restaurants").select("id, name, plan_type, plan_end_date").eq("id", s.restaurant_id).maybeSingle();
     if (!r || !isUltra(r as any)) continue;
     const { count } = await admin.from("message_log").select("id", { count: "exact", head: true }).eq("restaurant_id", r.id).eq("kind", "daily_brief").gte("created_at", `${date}T00:00:00+05:30`);

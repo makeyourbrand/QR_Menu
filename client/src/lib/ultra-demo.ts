@@ -218,6 +218,8 @@ export function installUltraDemo() {
         guest_order_add_items: { ok: true },
         guest_order_confirm: true,
         guest_order_details: { ok: true },
+        guest_payment_available: false,
+        guest_redeem_code: { ok: false, error: "not_found" },
         create_outlet: "00000000-0000-4000-a000-0000000000d3",
         owner_add_staff: "st-new",
         owner_reset_staff_password: true,

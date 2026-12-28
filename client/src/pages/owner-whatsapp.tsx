@@ -104,9 +104,15 @@ function Settings() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-base">Order alerts</CardTitle><CardDescription>A message for every new order: table, items and total.</CardDescription></CardHeader>
+        <CardHeader><CardTitle className="text-base">What to send me on WhatsApp</CardTitle><CardDescription>These come from the Make a Brand WhatsApp number. You always see orders and payments in the app.</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          <label className="flex items-center justify-between gap-3 text-sm"><span>Send me order alerts</span><Switch checked={v.order_alerts} onCheckedChange={(order_alerts) => save.mutate({ order_alerts })} /></label>
+          <label className="flex items-center justify-between gap-3 text-sm font-medium" data-testid="wa-master"><span>WhatsApp alerts</span><Switch checked={v.whatsapp_alerts !== false} onCheckedChange={(whatsapp_alerts) => save.mutate({ whatsapp_alerts })} /></label>
+          <div className={`space-y-3 border-l-2 pl-3 ${v.whatsapp_alerts === false ? "opacity-50 pointer-events-none" : ""}`}>
+            <label className="flex items-center justify-between gap-3 text-sm"><span>New orders <span className="block text-xs text-muted-foreground">Table, items and total</span></span><Switch checked={v.order_alerts} onCheckedChange={(order_alerts) => save.mutate({ order_alerts })} /></label>
+            <label className="flex items-center justify-between gap-3 text-sm"><span>Online payments <span className="block text-xs text-muted-foreground">When a guest pays on the QR menu</span></span><Switch checked={v.payment_alerts !== false} onCheckedChange={(payment_alerts) => save.mutate({ payment_alerts })} /></label>
+            <label className="flex items-center justify-between gap-3 text-sm"><span>Low stock <span className="block text-xs text-muted-foreground">When an item runs low after orders</span></span><Switch checked={v.stock_alerts !== false} onCheckedChange={(stock_alerts) => save.mutate({ stock_alerts })} /></label>
+            <label className="flex items-center justify-between gap-3 text-sm"><span>Daily brief <span className="block text-xs text-muted-foreground">Time is set below</span></span><Switch checked={v.daily_brief} onCheckedChange={(daily_brief) => save.mutate({ daily_brief })} /></label>
+          </div>
           <div className="rounded-lg border p-3 space-y-2">
             <p className="text-sm font-medium flex items-center gap-2"><BellOff className="h-4 w-4" /> Day off</p>
             {paused ? (

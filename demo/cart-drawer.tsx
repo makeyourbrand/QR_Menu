@@ -122,6 +122,19 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
                 await new Promise((r) => setTimeout(r, 400));
                 return null;
               }}
+              payAvailable
+              onRedeem={async (code) => {
+                await new Promise((r) => setTimeout(r, 400));
+                if (code.replace(/[^A-Z0-9]/g, '') !== 'BDAYDEMO20') return 'Try the demo code BDAY-DEMO20';
+                const saved = Math.round(placed.total * 0.2);
+                setPlaced({ ...placed, total: placed.total - saved, saved, pct: 20 });
+                return null;
+              }}
+              onPay={async () => {
+                await new Promise((r) => setTimeout(r, 900));
+                setPlaced((p) => (p ? { ...p, paid: true } : p));
+                return null;
+              }}
               onDone={() => {
                 setPlaced(windowOpen ? placedRef.current : null);
                 setIsOpen(false);
@@ -201,7 +214,7 @@ export function DemoCartDrawer({ restaurantId, restaurantName }: DemoCartDrawerP
                 {/* Demo Notice */}
                 <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                   <p className="text-sm text-yellow-800">
-                    <strong>Demo Mode:</strong> nothing is sent. After you order you get 30 seconds to add more items to the same ticket, then an optional form for your name, WhatsApp number (for the bill) and birthday.
+                    <strong>Demo Mode:</strong> nothing is sent or charged. After you order you get 30 seconds to add more items to the same ticket, then you can pay online (try offer code BDAY-DEMO20 for 20% off) and leave your WhatsApp number for the bill.
                   </p>
                 </div>
               </div>

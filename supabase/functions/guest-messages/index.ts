@@ -8,7 +8,7 @@
 //
 // Only guests who ticked "send me offers" (marketing_opt_in) are ever messaged.
 import { adminClient, assertOutletAccess, corsHeaders, getCallerId, HttpError, json } from "../_shared/auth.ts";
-import { isCron, istNow, sendTemplate, templateReady } from "../_shared/wa.ts";
+import { isCron, istNow, sendTemplate } from "../_shared/wa.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.89.0";
 
 const isUltra = (r: { plan_type: string | null; plan_end_date: string | null }) =>
@@ -33,19 +33,25 @@ async function sendCampaign(admin: SupabaseClient, r: { id: string; name: string
   const list = (guests ?? []) as { id: string; phone: string; name: string | null }[];
   const pct = (c as any).offer_pct as number | null;
   const until = ((c as any).valid_until as string | null) ?? addDays(date, 14);
+  // Each guest gets their own claim code.
+  const codes = new Map<string, { id: string; code: string }>();
   if (pct && list.length) {
-    await admin.from("guest_rewards").insert(
+    const { data: rows } = await admin.from("guest_rewards").insert(
       list.map((g) => ({ restaurant_id: r.id, guest_id: g.id, kind: "campaign", pct, valid_from: date, valid_until: until, campaign_id: campaignId })),
-    );
+    ).select("id, guest_id, code");
+    for (const x of (rows ?? []) as any[]) codes.set(x.guest_id, { id: x.id, code: x.code });
   }
-  const offerLine = pct ? `🎁 ${pct}% off your next order till ${fmt(until)}. Order with this WhatsApp number.` : "";
   let sent = 0;
+  let test = false;
   for (const g of list) {
+    const code = codes.get(g.id);
+    const offerLine = pct && code ? `🎁 ${pct}% off till ${fmt(until)}. Code: ${code.code} (enter it when you pay on our QR menu)` : "";
     const preview = `${(c as any).message}${offerLine ? `\n${offerLine}` : ""}\nReply STOP to stop offers.`;
     const res = await sendTemplate(admin, { restaurantId: r.id, kind: "campaign", phone: g.phone, values: [r.name, (c as any).message, offerLine || "See you soon!"], preview });
     if (res.status !== "failed") sent++;
+    if (res.status === "test") test = true;
+    if (code && res.status !== "failed") await admin.from("guest_rewards").update({ sent_at: new Date().toISOString() }).eq("id", code.id);
   }
-  const test = !templateReady("campaign");
   await admin.from("campaigns").update({ sent_count: sent, test_mode: test }).eq("id", campaignId);
   return { sent, test_mode: test };
 }
@@ -59,6 +65,7 @@ async function birthdays(admin: SupabaseClient, onlyRestaurant?: string) {
   if (onlyRestaurant) q = q.eq("id", onlyRestaurant);
   const { data: pros } = await q;
   let sent = 0;
+  let test = false;
   for (const r of ((pros ?? []) as any[]).filter(isUltra)) {
     const s = ((settings ?? []) as any[]).find((x) => x.restaurant_id === r.id) ?? { birthday_pct: 20, birthday_valid_days: 7 };
     if (!s.birthday_pct) continue;
@@ -71,14 +78,19 @@ async function birthdays(admin: SupabaseClient, onlyRestaurant?: string) {
       const { count } = await admin.from("guest_rewards").select("id", { count: "exact", head: true }).eq("guest_id", g.id).eq("kind", "birthday").gte("created_at", `${date.slice(0, 4)}-01-01`);
       if (count) continue;
       const until = addDays(date, s.birthday_valid_days - 1);
-      await admin.from("guest_rewards").insert({ restaurant_id: r.id, guest_id: g.id, kind: "birthday", pct: s.birthday_pct, valid_from: date, valid_until: until });
+      const { data: rw } = await admin.from("guest_rewards")
+        .insert({ restaurant_id: r.id, guest_id: g.id, kind: "birthday", pct: s.birthday_pct, valid_from: date, valid_until: until })
+        .select("id, code").single();
+      const code = (rw as any)?.code ?? "";
       const name = (g.name || "there").split(" ")[0];
-      const preview = `Happy birthday, ${name}! 🎂 Enjoy ${s.birthday_pct}% off at ${r.name}, valid till ${fmt(until)}. Just order with this WhatsApp number. Reply STOP to stop offers.`;
-      await sendTemplate(admin, { restaurantId: r.id, kind: "birthday", phone: g.phone, values: [name, r.name, String(s.birthday_pct), fmt(until)], preview });
+      const preview = `Happy birthday, ${name}! 🎂 Enjoy ${s.birthday_pct}% off at ${r.name}, valid till ${fmt(until)}. Your code: ${code}. Enter it when you pay on our QR menu. Reply STOP to stop offers.`;
+      const res = await sendTemplate(admin, { restaurantId: r.id, kind: "birthday", phone: g.phone, values: [name, r.name, String(s.birthday_pct), fmt(until), code], preview });
+      if (res.status !== "failed" && rw) await admin.from("guest_rewards").update({ sent_at: new Date().toISOString() }).eq("id", (rw as any).id);
+      if (res.status === "test") test = true;
       sent++;
     }
   }
-  return { ok: true, sent };
+  return { ok: true, sent, test_mode: test };
 }
 const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
@@ -97,7 +109,7 @@ Deno.serve(async (req) => {
       const uid = await getCallerId(req, admin);
       const r = await assertOutletAccess(admin, uid, String(body.restaurant_id));
       if (!isUltra(r)) throw new HttpError(403, "upgrade_required", "Birthday offers are part of Ultra Pro");
-      return json({ ...(await birthdays(admin, r.id)), test_mode: !templateReady("birthday") });
+      return json(await birthdays(admin, r.id));
     }
     if (body?.action === "campaign") {
       const uid = await getCallerId(req, admin);

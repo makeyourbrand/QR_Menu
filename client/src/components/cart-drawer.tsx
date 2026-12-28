@@ -15,7 +15,7 @@ import {
   SheetDescription,
 } from '@/components/ui/sheet';
 import { useCart } from '@/lib/cart-context';
-import { createOrder, addItemsToGuestOrder, confirmGuestOrder, saveGuestOrderDetails, sendOrderBill } from '@/lib/api';
+import { createOrder, addItemsToGuestOrder, confirmGuestOrder, saveGuestOrderDetails, finalizeGuestOrder, redeemOfferCode, guestPaymentAvailable, payGuestOrder } from '@/lib/api';
 import { cleanPhone, guestCard, isUltraRestaurant } from '@/lib/ultra';
 import { rememberedGuestPhone, rememberGuest } from '@/components/ultra/guest-join';
 import { OrderPlacedPanel, useSecondsLeft, type GuestDetails, type PlacedOrder } from '@/components/order-placed-panel';
@@ -67,12 +67,51 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
     return () => { live = false; };
   }, [restaurantId]);
 
+  // The server sends the bill (once) to the number saved on the order.
   const sendBill = () => {
     const o = placedRef.current;
     if (!o || billSent.current || !billPhone.current) return;
     billSent.current = true;
-    sendOrderBill({ phone: billPhone.current, orderToken: o.token, restaurantName: restaurantName || 'Restaurant', totalAmount: Number(o.total), tableNumber: o.table })
-      .catch((err) => console.error('Bill not sent:', err));
+    finalizeGuestOrder(o.id);
+  };
+  const [payAvailable, setPayAvailable] = useState(false);
+  useEffect(() => {
+    guestPaymentAvailable(restaurantId).then(setPayAvailable).catch(() => {});
+  }, [restaurantId]);
+  const redeem = async (code: string): Promise<string | null> => {
+    const o = placedRef.current;
+    if (!o) return null;
+    const r = await redeemOfferCode(o.id, code);
+    if (r.ok) {
+      placedRef.current = { ...o, total: r.total ?? o.total, saved: r.discount, pct: r.pct };
+      setPlaced(placedRef.current);
+      return null;
+    }
+    const msg: Record<string, string> = {
+      not_found: "That code doesn't match any offer here. Please check it.",
+      used: 'This code has already been used.',
+      expired: 'This code has expired.',
+      not_yet: r.valid_from ? `This code works from ${new Date(r.valid_from + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}.` : "This code isn't valid yet.",
+      already_applied: 'An offer is already applied to this order.',
+      paid: 'This order is already paid.',
+      too_many: 'Too many tries. Please ask the staff.',
+      unavailable: 'Offer codes are not available here yet.',
+    };
+    return msg[r.error || ''] || 'Could not check the code. Please try again.';
+  };
+  const pay = async (): Promise<string | null> => {
+    const o = placedRef.current;
+    if (!o) return null;
+    try {
+      const r = await payGuestOrder(o.id, { name: details.name, phone: billPhone.current || cleanPhone(details.phone || '') || '' });
+      if (r === 'paid') {
+        placedRef.current = { ...placedRef.current!, paid: true };
+        setPlaced(placedRef.current);
+      }
+      return null;
+    } catch (e: any) {
+      return e?.message || 'Payment failed. Please try again or pay at the counter.';
+    }
   };
   const finalize = () => {
     if (finalized.current) return;
@@ -295,6 +334,9 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
               onAddMore={() => setIsOpen(false)}
               onSendNow={sendNow}
               onSaveDetails={saveDetails}
+              payAvailable={payAvailable}
+              onRedeem={redeem}
+              onPay={pay}
               onDone={() => {
                 setPlaced(windowOpen ? placedRef.current : null);
                 setIsOpen(false);
@@ -459,25 +501,17 @@ export function CartDrawer({ restaurantId, restaurantName }: CartDrawerProps) {
                       <CreditCard className="h-4 w-4" />
                       Payment Method
                     </Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant="default"
-                        className="justify-start gap-2"
-                        disabled
-                      >
-                        <Banknote className="h-4 w-4" />
-                        Pay at Counter
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="justify-start gap-2 opacity-50"
-                        disabled
-                      >
-                        <CreditCard className="h-4 w-4" />
-                        Online
-                        <Badge variant="secondary" className="ml-auto text-xs">Soon</Badge>
-                      </Button>
+                    <div className="grid grid-cols-2 gap-2" data-testid="pay-methods">
+                      <div className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                        <Banknote className="h-4 w-4" /> At the counter
+                      </div>
+                      <div className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${payAvailable ? '' : 'opacity-50'}`}>
+                        <CreditCard className="h-4 w-4" /> {payAvailable ? 'Online (UPI / card)' : 'Online not set up'}
+                      </div>
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      {payAvailable ? 'You can pay online or at the counter after you place the order.' : 'Please pay at the counter after you order.'} Have an offer code? You can enter it after ordering.
+                    </p>
                   </div>
                 </div>
                 )}

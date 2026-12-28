@@ -16,6 +16,8 @@ import {
   BarChart3,
   Sun,
   Moon,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
   RefreshCw,
@@ -37,7 +39,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { listAlerts, roleOf, setActiveOutletId, subscribeAlerts, ROLE_LABEL, type MyRole } from "@/lib/ultra";
+import { listAlerts, roleOf, setActiveOutletId, subscribeAlerts, subscribeOrderEvents, orderSoundOn, playChime, ROLE_LABEL, type MyRole } from "@/lib/ultra";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BrandLogo } from "@/components/brand";
 import { useState, useEffect } from "react";
@@ -60,6 +62,28 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { hasOrdering } from "@/lib/plans";
+
+/** Turns the in-app order chime on or off (the pop-ups always show). */
+export function SoundToggle() {
+  const [on, setOn] = useState(orderSoundOn);
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-9 w-9"
+      aria-label={on ? "Mute order sound" : "Turn on order sound"}
+      title={on ? "Order sound on" : "Order sound off"}
+      onClick={() => {
+        const v = !on;
+        setOn(v);
+        try { localStorage.setItem("mab_order_sound", v ? "on" : "off"); } catch {}
+        if (v) playChime();
+      }}
+    >
+      {on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+    </Button>
+  );
+}
 
 export function ThemeToggle() {
   const [theme, setTheme] = useState(() => {
@@ -138,6 +162,22 @@ export function Sidebar() {
       toast({ title: a.title, description: a.body ?? undefined });
     });
   }, [restaurant?.id, isUltraOutlet, isLocalMode]);
+
+  // New orders and online payments: a pop-up (and a chime) wherever the owner or staff is in the app.
+  useEffect(() => {
+    if (!restaurant?.id || isLocalMode || role === "kitchen") return;
+    return subscribeOrderEvents(restaurant.id, (e) => {
+      const o = e.order;
+      const where = o.order_type === "takeaway" || !o.table_number ? "Takeaway" : `Table ${o.table_number}`;
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      if (e.type === "new") {
+        toast({ title: `🛎️ New order #${o.order_token}`, description: `${where} · ₹${Math.round(Number(o.total_amount))}` });
+      } else {
+        toast({ title: `💳 Paid online · #${o.order_token}`, description: `₹${Math.round(Number(o.paid_amount ?? o.total_amount))} · ${where}` });
+      }
+      if (orderSoundOn()) playChime();
+    });
+  }, [restaurant?.id, isLocalMode, role]);
 
   const switchOutlet = (id: string) => {
     setActiveOutletId(id);
@@ -366,6 +406,7 @@ export function Sidebar() {
           <LogOut className="h-4 w-4" />
           Sign Out
         </Button>
+        <SoundToggle />
         <ThemeToggle />
       </div>
     </>
@@ -382,6 +423,7 @@ export function Sidebar() {
         </Link>
         <div className="flex items-center gap-1.5">
           <OfflineStatusPill />
+          <SoundToggle />
           <ThemeToggle />
           <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
             <SheetTrigger asChild>
