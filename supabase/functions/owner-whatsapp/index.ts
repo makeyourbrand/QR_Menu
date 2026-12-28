@@ -9,6 +9,7 @@
 // GET  ?hub.mode=subscribe…                 Meta webhook verification (WA_VERIFY_TOKEN)
 // POST (Meta webhook payload)               incoming WhatsApp messages → bot reply / guest STOP
 import { adminClient, assertOutletAccess, corsHeaders, getCallerId, HttpError, json } from "../_shared/auth.ts";
+import { aiChat, aiConfigured } from "../_shared/llm.ts";
 import { cleanPhone, isCron, istNow, logMessage, sendTemplate, sendText } from "../_shared/wa.ts";
 import {
   briefText,
@@ -43,29 +44,18 @@ async function settingsFor(admin: SupabaseClient, rid: string) {
 
 // --------------------------------------------------------------------------- AI answers
 async function askAI(admin: SupabaseClient, o: Outlet, question: string): Promise<string | null> {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return null;
+  if (!aiConfigured()) return null;
   try {
     const ctx = await buildAskContext(admin, o);
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: Deno.env.get("ANTHROPIC_MODEL") || "claude-sonnet-5-5",
-        max_tokens: 500,
-        system: BASE_SYSTEM_PROMPT + "\nYou are replying on WhatsApp: plain text, no markdown, short lines.",
-        messages: [{ role: "user", content: `${ASK_TASK}\n\nQuestion: ${question}\n\nData (JSON):\n${JSON.stringify(ctx.data)}` }],
-      }),
-      signal: AbortSignal.timeout(45_000),
+    const r = await aiChat({
+      system: BASE_SYSTEM_PROMPT + "\nYou are replying on WhatsApp: plain text, no markdown, short lines.",
+      user: `${ASK_TASK}\n\nQuestion: ${question}\n\nData (JSON):\n${JSON.stringify(ctx.data)}`,
+      maxTokens: 500,
+      timeoutMs: 45_000,
     });
-    if (!res.ok) {
-      console.error("Anthropic error", res.status, (await res.text()).slice(0, 300));
-      return null;
-    }
-    const body = (await res.json()) as { content?: { type: string; text?: string }[] };
-    return (body.content ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim() || null;
+    return r.text || null;
   } catch (e) {
-    console.error("AI failed", e);
+    console.error("AI failed", e instanceof Error ? e.message : e);
     return null;
   }
 }

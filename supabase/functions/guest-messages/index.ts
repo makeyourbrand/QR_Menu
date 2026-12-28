@@ -3,6 +3,8 @@
 // POST JSON { action, ... }
 //   campaign   { restaurant_id, campaign_id }   owner: send a campaign to every opted-in guest
 //   daily_cron {}                               cron (x-cron-secret): birthday offers (run once each morning)
+//   birthdays_now { restaurant_id }             owner: run today's birthday wishes for one outlet now
+//                                               (safe to repeat: one birthday offer per guest per year)
 //
 // Only guests who ticked "send me offers" (marketing_opt_in) are ever messaged.
 import { adminClient, assertOutletAccess, corsHeaders, getCallerId, HttpError, json } from "../_shared/auth.ts";
@@ -48,11 +50,14 @@ async function sendCampaign(admin: SupabaseClient, r: { id: string; name: string
   return { sent, test_mode: test };
 }
 
-async function birthdays(admin: SupabaseClient) {
+async function birthdays(admin: SupabaseClient, onlyRestaurant?: string) {
   const { month, day, date } = istNow();
-  const { data: settings } = await admin.from("ultra_settings").select("restaurant_id, birthday_pct, birthday_valid_days").gt("birthday_pct", 0);
+  // All rows, so an outlet that set the birthday offer to 0% (off) is skipped, not given the default.
+  const { data: settings } = await admin.from("ultra_settings").select("restaurant_id, birthday_pct, birthday_valid_days");
   // outlets without a settings row use the defaults (20% for 7 days)
-  const { data: pros } = await admin.from("restaurants").select("id, name, plan_type, plan_end_date").eq("plan_type", "pro");
+  let q = admin.from("restaurants").select("id, name, plan_type, plan_end_date").eq("plan_type", "pro");
+  if (onlyRestaurant) q = q.eq("id", onlyRestaurant);
+  const { data: pros } = await q;
   let sent = 0;
   for (const r of ((pros ?? []) as any[]).filter(isUltra)) {
     const s = ((settings ?? []) as any[]).find((x) => x.restaurant_id === r.id) ?? { birthday_pct: 20, birthday_valid_days: 7 };
@@ -86,6 +91,13 @@ Deno.serve(async (req) => {
     if (body?.action === "daily_cron") {
       if (!isCron(req)) throw new HttpError(401, "unauthorized", "Cron secret required");
       return json(await birthdays(admin));
+    }
+    if (body?.action === "birthdays_now") {
+      // Owner button: send today's birthday wishes for this outlet now (the same check runs each morning).
+      const uid = await getCallerId(req, admin);
+      const r = await assertOutletAccess(admin, uid, String(body.restaurant_id));
+      if (!isUltra(r)) throw new HttpError(403, "upgrade_required", "Birthday offers are part of Ultra Pro");
+      return json({ ...(await birthdays(admin, r.id)), test_mode: !templateReady("birthday") });
     }
     if (body?.action === "campaign") {
       const uid = await getCallerId(req, admin);

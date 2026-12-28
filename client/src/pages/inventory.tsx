@@ -22,6 +22,8 @@ import {
   Package,
   History,
   BookOpen,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { DashboardLayout } from "@/components/layout";
 import { UltraGate, useOutlet } from "@/components/ultra/ultra-gate";
@@ -36,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { parseStockWithAi, type StockRow } from "@/lib/ai-assistant";
 import * as api from "@/lib/api";
 import {
   UNITS,
@@ -156,14 +159,16 @@ function stockTone(it: InventoryItem) {
 }
 
 // =========================================================== Dictate / paste a list
-function useSpeech(onText: (t: string) => void) {
+function useSpeech(onText: (t: string) => void, lang: string, onStop?: () => void) {
   const [listening, setListening] = useState(false);
   const rec = useRef<any>(null);
+  const stopCb = useRef(onStop);
+  stopCb.current = onStop;
   const SR = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
   const start = () => {
     if (!SR) return;
     const r = new SR();
-    r.lang = "en-IN";
+    r.lang = lang;
     r.interimResults = false;
     r.continuous = true;
     r.onresult = (e: any) => {
@@ -171,7 +176,10 @@ function useSpeech(onText: (t: string) => void) {
       for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript + ", ";
       if (t) onText(t);
     };
-    r.onend = () => setListening(false);
+    r.onend = () => {
+      setListening(false);
+      stopCb.current?.();
+    };
     r.onerror = () => setListening(false);
     rec.current = r;
     r.start();
@@ -184,25 +192,53 @@ function useSpeech(onText: (t: string) => void) {
   return { supported: !!SR, listening, start, stop };
 }
 
+const SPEECH_LANGS = [
+  { v: "en-IN", label: "English" },
+  { v: "hi-IN", label: "हिन्दी" },
+  { v: "bn-IN", label: "বাংলা" },
+];
+
 function AddItemsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { restaurantId } = useInv();
   const qc = useQueryClient();
   const { toast } = useToast();
   const [text, setText] = useState("");
+  const [lang, setLang] = useState("en-IN");
   const [asStock, setAsStock] = useState(true);
-  const rows = useMemo(() => parseStockList(text), [text]);
-  const [edits, setEdits] = useState<Record<number, Partial<{ name: string; qty: number; unit: Unit }>>>({});
-  const merged = rows.map((r, i) => ({ ...r, ...(edits[i] || {}) }));
-  const speech = useSpeech((t) => setText((x) => (x ? x.trim().replace(/,?$/, ", ") : "") + t));
+  const [step, setStep] = useState<"say" | "check">("say");
+  const [rows, setRows] = useState<StockRow[]>([]);
+  const [source, setSource] = useState<"ai" | "basic">("ai");
+  const [making, setMaking] = useState(false);
+  const textRef = useRef(text);
+  textRef.current = text;
+
+  const makeList = async (t = textRef.current) => {
+    if (!t.trim() || making) return;
+    setMaking(true);
+    const r = await parseStockWithAi(t);
+    setMaking(false);
+    if (!r.items.length) {
+      toast({ title: "Couldn't find any items", description: "Say or type the item with its amount, like: 3 kg paneer, 2 litre milk.", variant: "destructive" });
+      return;
+    }
+    setRows(r.items);
+    setSource(r.source);
+    setStep("check");
+  };
+  const speech = useSpeech((t) => setText((x) => (x ? x.trim().replace(/,?$/, ", ") : "") + t), lang, () => makeList());
   useEffect(() => {
     if (!open) {
       setText("");
-      setEdits({});
+      setRows([]);
+      setStep("say");
       speech.stop();
     }
   }, [open]);
+  const setRow = (i: number, p: Partial<StockRow>) => setRows((x) => x.map((r, k) => (k === i ? { ...r, ...p, unsure: false } : r)));
+  const good = rows.filter((r) => r.name.trim() && r.qty > 0);
+  const unsure = rows.filter((r) => r.unsure).length;
   const save = useMutation({
-    mutationFn: () => addItems(restaurantId, merged.map((r) => ({ name: r.name, unit: r.unit, daily_par: r.qty, opening: asStock ? r.qty : 0 }))),
+    mutationFn: () => addItems(restaurantId, good.map((r) => ({ name: r.name.trim(), unit: r.unit, daily_par: r.qty, opening: asStock ? r.qty : 0 }))),
     onSuccess: (c) => {
       qc.invalidateQueries({ queryKey: keys.items(restaurantId) });
       toast({ title: `${c.length} item${c.length === 1 ? "" : "s"} added` });
@@ -214,61 +250,98 @@ function AddItemsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Add stock items</DialogTitle>
-          <DialogDescription>Say or type your daily needs, for example: 2 kilo mushroom, 3 kg paneer, 5 kilo onion, 30 eggs.</DialogDescription>
+          <DialogTitle>{step === "say" ? "Add stock items" : "Check the list"}</DialogTitle>
+          <DialogDescription>
+            {step === "say"
+              ? "Say or type your daily needs in English, Hindi or Bengali, for example: 2 kilo mushroom, teen kilo paneer, 30 eggs. AI turns it into a list for you to check."
+              : "Nothing is saved yet. Fix anything that's wrong, then add."}
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="relative">
-            <Textarea rows={4} value={text} onChange={(e) => { setText(e.target.value); setEdits({}); }} placeholder="2 kilo mushroom, 3 kg paneer, 5 kilo onion, 2 litre milk, 30 eggs" />
+        {step === "say" ? (
+          <div className="space-y-3">
+            <Textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="2 kilo mushroom, 3 kg paneer, 5 kilo onion, 2 litre milk, 30 eggs" data-testid="stock-text" />
+            <div className="flex flex-wrap items-center gap-2">
+              {speech.supported ? (
+                <>
+                  <Select value={lang} onValueChange={setLang} disabled={speech.listening}>
+                    <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>{SPEECH_LANGS.map((l) => <SelectItem key={l.v} value={l.v}>{l.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <Button type="button" variant={speech.listening ? "destructive" : "outline"} onClick={speech.listening ? speech.stop : speech.start} className="gap-2">
+                    {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    {speech.listening ? "Stop" : "Dictate"}
+                  </Button>
+                </>
+              ) : (
+                <span className="text-xs text-muted-foreground">Voice dictation works in Chrome, Edge and on Android. You can type or paste the list here.</span>
+              )}
+              {speech.listening && <span className="text-sm text-red-600 animate-pulse">Listening… speak your list, then tap Stop</span>}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {speech.supported ? (
-              <Button type="button" variant={speech.listening ? "destructive" : "outline"} onClick={speech.listening ? speech.stop : speech.start} className="gap-2">
-                {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                {speech.listening ? "Stop listening" : "Dictate"}
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">Voice dictation works in Chrome, Edge and on Android. You can type or paste the list here.</span>
+        ) : (
+          <div className="space-y-3">
+            {source === "basic" && (
+              <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">Read with the basic list reader (AI isn't connected yet). Please check each row.</p>
             )}
-            {speech.listening && <span className="text-sm text-red-600 animate-pulse">Listening… speak your list</span>}
-          </div>
-          {merged.length > 0 && (
+            {unsure > 0 && (
+              <p className="rounded-md bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900">
+                {unsure} row{unsure === 1 ? "" : "s"} marked in amber: the amount or unit wasn't clear. Please check {unsure === 1 ? "it" : "them"}.
+              </p>
+            )}
             <div className="rounded-lg border overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm" data-testid="stock-check">
                 <thead className="bg-muted/50 text-left">
                   <tr>
                     <th className="p-2 font-medium">Item</th>
                     <th className="p-2 font-medium w-24">Daily need</th>
                     <th className="p-2 font-medium w-28">Unit</th>
+                    <th className="w-9" />
                   </tr>
                 </thead>
                 <tbody>
-                  {merged.map((r, i) => (
-                    <tr key={i} className="border-t">
-                      <td className="p-1.5"><Input value={r.name} onChange={(e) => setEdits((x) => ({ ...x, [i]: { ...x[i], name: e.target.value } }))} /></td>
-                      <td className="p-1.5"><Input type="number" min={0} step="any" value={r.qty} onChange={(e) => setEdits((x) => ({ ...x, [i]: { ...x[i], qty: +e.target.value } }))} /></td>
+                  {rows.map((r, i) => (
+                    <tr key={i} className={`border-t ${r.unsure ? "bg-amber-50 dark:bg-amber-950/30" : ""}`}>
+                      <td className="p-1.5"><Input value={r.name} onChange={(e) => setRow(i, { name: e.target.value })} /></td>
+                      <td className="p-1.5"><Input type="number" min={0} step="any" value={r.qty} onChange={(e) => setRow(i, { qty: +e.target.value })} /></td>
                       <td className="p-1.5">
-                        <Select value={r.unit} onValueChange={(unit) => setEdits((x) => ({ ...x, [i]: { ...x[i], unit: unit as Unit } }))}>
+                        <Select value={r.unit} onValueChange={(unit) => setRow(i, { unit: unit as Unit })}>
                           <SelectTrigger><SelectValue /></SelectTrigger>
                           <SelectContent>{UNITS.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}</SelectContent>
                         </Select>
+                      </td>
+                      <td className="p-1">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => setRows((x) => x.filter((_, k) => k !== i))} aria-label="Remove row">
+                          <X className="h-4 w-4" />
+                        </Button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+            <Button variant="outline" size="sm" onClick={() => setRows((x) => [...x, { name: "", qty: 1, unit: "kg" }])} className="gap-1"><Plus className="h-3.5 w-3.5" /> Add a row</Button>
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={asStock} onCheckedChange={setAsStock} /> Also set today's stock to these amounts
+            </label>
+            <p className="text-xs text-muted-foreground">Low-stock alerts start at 30% of the daily need. You can change that per item.</p>
+          </div>
+        )}
+        <DialogFooter className="gap-2">
+          {step === "say" ? (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button disabled={!text.trim() || making || speech.listening} onClick={() => makeList()} className="gap-1.5">
+                {making ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {making ? "Making the list…" : "Make the list"}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={() => setStep("say")}>Back</Button>
+              <Button disabled={!good.length || save.isPending} onClick={() => save.mutate()} data-testid="stock-confirm">
+                {save.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Looks right, add {good.length} item{good.length === 1 ? "" : "s"}
+              </Button>
+            </>
           )}
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={asStock} onCheckedChange={setAsStock} /> Also set today's stock to these amounts
-          </label>
-          <p className="text-xs text-muted-foreground">Low-stock alerts start at 30% of the daily need. You can change that per item.</p>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!merged.length || save.isPending} onClick={() => save.mutate()}>
-            {save.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />} Add {merged.length || ""} item{merged.length === 1 ? "" : "s"}
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

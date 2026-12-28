@@ -419,6 +419,9 @@ async function invoke<T = any>(fn: string, body: Record<string, unknown>): Promi
 /** Send a campaign to every opted-in guest (test mode logs only until WhatsApp templates are set). */
 export const sendCampaign = (restaurantId: string, campaignId: string) =>
   invoke<{ sent: number; test_mode: boolean }>("guest-messages", { action: "campaign", restaurant_id: restaurantId, campaign_id: campaignId });
+/** Send today's birthday wishes for this outlet now (also runs by itself each morning). */
+export const sendBirthdaysNow = (restaurantId: string) =>
+  invoke<{ ok: boolean; sent: number; test_mode: boolean }>("guest-messages", { action: "birthdays_now", restaurant_id: restaurantId });
 /** Ask the owner bot something, exactly as if it came from WhatsApp. */
 export const askOwnerBot = (restaurantId: string, text: string) =>
   invoke<{ reply: string }>("owner-whatsapp", { action: "test", restaurant_id: restaurantId, text });

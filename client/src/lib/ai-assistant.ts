@@ -136,3 +136,39 @@ export function writeDescription(input: {
 export function askAssistant(question: string): Promise<AiResponse> {
   return invoke<AiResponse>({ action: "ask", question });
 }
+
+// ---------------------------------------------------------------------------
+// Stock dictation: AI turns what was said into rows; the owner checks them before saving.
+// Without an AI key (or offline) the built-in list reader is used instead.
+// ---------------------------------------------------------------------------
+export type StockRow = { name: string; qty: number; unit: "kg" | "g" | "l" | "ml" | "pcs" | "pack" | "dozen"; unsure?: boolean };
+
+export async function parseStockWithAi(text: string): Promise<{ items: StockRow[]; source: "ai" | "basic" }> {
+  const { parseStockList } = await import("@/lib/ultra");
+  const basic = () => ({ items: parseStockList(text) as StockRow[], source: "basic" as const });
+  try {
+    const outlet = getActiveOutletId();
+    const { data, error } = await supabase.functions.invoke("ai-assistant", {
+      body: { action: "parse_stock", text, ...(outlet ? { restaurant_id: outlet } : {}) },
+    });
+    if (error || !Array.isArray((data as any)?.items)) return basic();
+    const items = (data as any).items as StockRow[];
+    return items.length ? { items, source: "ai" } : basic();
+  } catch {
+    return basic();
+  }
+}
+
+/** A short festive WhatsApp text for a campaign. Falls back to the template's own text. */
+export async function writeCampaignMessage(input: { occasion: string; offerPct?: number; language?: DescriptionLanguage }): Promise<string | null> {
+  try {
+    const outlet = getActiveOutletId();
+    const { data, error } = await supabase.functions.invoke("ai-assistant", {
+      body: { action: "campaign_message", occasion: input.occasion, offer_pct: input.offerPct ?? 0, language: input.language ?? "en", ...(outlet ? { restaurant_id: outlet } : {}) },
+    });
+    if (error) return null;
+    return ((data as any)?.text as string) || null;
+  } catch {
+    return null;
+  }
+}
