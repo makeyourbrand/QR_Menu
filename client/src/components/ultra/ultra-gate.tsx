@@ -29,11 +29,11 @@ export function UpgradeCard({ feature }: { feature: string }) {
         <div className="flex-1">
           <h2 className="text-lg font-semibold">{feature} is part of Ultra Pro</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Ultra Pro adds staff accounts, a kitchen screen, inventory with low-stock alerts, guest offers on WhatsApp and more than one outlet.
+            Ultra Pro adds staff logins, a kitchen screen, live inventory with low-stock alerts, guest offers on WhatsApp and more than one outlet.
           </p>
         </div>
         <Button asChild className="bg-amber-600 hover:bg-amber-700 text-white shrink-0">
-          <Link href="/dashboard/subscription">See Ultra Pro plan</Link>
+          <Link href="/dashboard/subscription?plan=ultra">Unlock Ultra Pro</Link>
         </Button>
       </CardContent>
     </Card>

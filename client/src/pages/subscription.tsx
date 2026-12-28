@@ -17,13 +17,14 @@ import {
   Sparkles,
   Gift,
   ArrowRight,
-} from "lucide-react";
-import { useState } from "react";
+ Crown } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import { UltraProPlanCard, ULTRA_PRO_MONTHLY_PRICE } from "@/components/ultra-pro-plan-card";
+import { SalesContact } from "@/components/sales-contact";
 import { ScalePlanCard } from "@/components/scale-plan-card";
 import { PLAN_PRICES, planName } from "@/lib/plans";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
@@ -67,6 +68,13 @@ export default function SubscriptionPage() {
   };
 
   const daysRemaining = getDaysRemaining();
+  // Came from "Unlock Ultra Pro": show the Ultra pitch first and jump to its card.
+  const wantsUltra = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("plan") === "ultra";
+  useEffect(() => {
+    if (!wantsUltra || isLoading) return;
+    const t = setTimeout(() => document.getElementById("ultra")?.scrollIntoView({ behavior: "smooth", block: "start" }), 600);
+    return () => clearTimeout(t);
+  }, [wantsUltra, isLoading]);
   const isGrowthPlan = restaurant?.plan_type === "standard";
   const isStarterPlan = restaurant?.plan_type === "basic";
   const isUltraProPlan = restaurant?.plan_type === "pro"; // Ultra Pro
@@ -161,6 +169,25 @@ export default function SubscriptionPage() {
       description="Manage your plan and payment details"
     >
       <div className="grid gap-4 md:gap-6 max-w-3xl">
+        {wantsUltra && !isUltraProPlan && (
+          <Card className="border-amber-300 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20">
+            <CardContent className="p-4 sm:p-5 space-y-3">
+              <div className="flex items-start gap-3">
+                <Crown className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
+                <div>
+                  <p className="font-semibold">Unlock Ultra Pro</p>
+                  <p className="text-sm text-muted-foreground">Staff logins, kitchen screen, live inventory, more than one outlet, guest offers on WhatsApp and the AI assistant. Pay below and they appear in your menu straight away.</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button className="bg-amber-600 hover:bg-amber-700 text-white" onClick={() => document.getElementById("ultra")?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+                  See Ultra Pro and pay
+                </Button>
+              </div>
+              <SalesContact plan="Ultra Pro" />
+            </CardContent>
+          </Card>
+        )}
         <Card className="overflow-hidden">
           <CardHeader className="pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

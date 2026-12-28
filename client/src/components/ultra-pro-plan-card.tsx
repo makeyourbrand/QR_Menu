@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useSubscription } from "@/hooks/use-subscription";
 import { startVerifiedCheckout } from "@/lib/verified-checkout";
 import { PLAN_CARDS } from "@/lib/plan-features";
+import { SalesContact } from "@/components/sales-contact";
 
 export const ULTRA_PRO_MONTHLY_PRICE = 10000;
 
@@ -58,11 +59,11 @@ export function UltraProPlanCard() {
   if (!restaurant) return null;
 
   return (
-    <Card className="border-amber-300 overflow-hidden">
+    <Card id="ultra" className="border-amber-300 overflow-hidden scroll-mt-20">
       <div className="bg-gradient-to-r from-amber-500/15 to-orange-500/5 px-4 py-2 border-b border-amber-200">
         <div className="flex items-center gap-2">
           <Bot className="h-4 w-4 text-amber-700" />
-          <span className="text-sm font-medium text-amber-800">New! AI Assistant</span>
+          <span className="text-sm font-medium text-amber-800">New: staff, kitchen screen, inventory, outlets and guest offers</span>
         </div>
       </div>
       <CardHeader className="pb-4">
@@ -72,7 +73,7 @@ export function UltraProPlanCard() {
               <Crown className="h-5 w-5 text-amber-600" />
               Ultra Pro Plan
             </CardTitle>
-            <CardDescription>Everything in Scale + an AI helper for daily decisions</CardDescription>
+            <CardDescription>Everything in Scale, plus the tools to run a busy kitchen or several outlets</CardDescription>
           </div>
           {isUltraPro && (
             <Badge className="bg-amber-600 hover:bg-amber-700 w-fit">
@@ -132,6 +133,7 @@ export function UltraProPlanCard() {
             1-month Ultra Pro period from today.
           </p>
         )}
+        {!isUltraPro && <SalesContact plan="Ultra Pro" compact />}
       </CardContent>
     </Card>
   );

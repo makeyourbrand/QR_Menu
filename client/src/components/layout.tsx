@@ -188,16 +188,25 @@ export function Sidebar() {
     ...(isLocalMode ? [{ href: "/dashboard/signin", icon: Cloud, label: "Connect Cloud / Sign In" }] : []),
     { href: "/dashboard/menu", icon: Menu, label: "Menu Management", locked: !isActive && !isAdmin, roles: ["owner", "manager"] },
     { href: "/dashboard/orders", icon: ShoppingCart, label: "Orders", locked: !isStandardOrHigher && !isAdmin, roles: ["owner", "manager", "cashier"] },
-    { href: "/dashboard/kitchen", icon: ChefHat, label: "Kitchen Screen", locked: ultraLocked, ultra: true, roles: ["owner", "manager", "kitchen", "cashier"] },
-    { href: "/dashboard/inventory", icon: Boxes, label: "Inventory", locked: ultraLocked, ultra: true, badge: unreadAlerts, roles: ["owner", "manager", "kitchen"] },
-    { href: "/dashboard/guests", icon: Users, label: "Guests & Offers", locked: ultraLocked, ultra: true, roles: ["owner", "manager"] },
+    // Ultra Pro pages: only Ultra Pro outlets (and admins) see them. Everyone else gets one "Unlock Ultra Pro".
+    ...(ultraLocked
+      ? []
+      : [
+          { href: "/dashboard/kitchen", icon: ChefHat, label: "Kitchen Screen", roles: ["owner", "manager", "kitchen", "cashier"] },
+          { href: "/dashboard/inventory", icon: Boxes, label: "Inventory", badge: unreadAlerts, roles: ["owner", "manager", "kitchen"] },
+          { href: "/dashboard/guests", icon: Users, label: "Guests & Offers", roles: ["owner", "manager"] },
+        ]),
     { href: "/dashboard/analytics", icon: BarChart3, label: "Analytics", locked: !isStandardOrHigher && !isAdmin, roles: ["owner", "manager"] },
     { href: "/dashboard/themes", icon: Palette, label: "Themes", locked: !isStandardOrHigher && !isAdmin },
-    { href: "/dashboard/ai", icon: Bot, label: "AI Assistant" }, // Ultra Pro; page shows upgrade prompt otherwise
+    ...(ultraLocked ? [] : [{ href: "/dashboard/ai", icon: Bot, label: "AI Assistant" }]),
     { href: "/dashboard/qr", icon: QrCode, label: "QR Codes", locked: !isActive && !isAdmin, roles: ["owner", "manager"] },
-    { href: "/dashboard/staff", icon: UserCog, label: "Staff", locked: ultraLocked, ultra: true },
-    { href: "/dashboard/outlets", icon: Store, label: "Outlets", locked: ultraLocked, ultra: true },
-    { href: "/dashboard/whatsapp", icon: MessageCircle, label: "Owner WhatsApp", locked: ultraLocked, ultra: true },
+    ...(ultraLocked
+      ? []
+      : [
+          { href: "/dashboard/staff", icon: UserCog, label: "Staff" },
+          { href: "/dashboard/outlets", icon: Store, label: "Outlets" },
+          { href: "/dashboard/whatsapp", icon: MessageCircle, label: "Owner WhatsApp" },
+        ]),
     { href: "/dashboard/profile", icon: User, label: "Restaurant Profile", locked: !isActive && !isAdmin },
     ...(!isAdmin
       ? [
@@ -288,6 +297,19 @@ export function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Not on Ultra Pro: one way in, straight to the payment page */}
+        {ultraLocked && isOwner && (
+          <Link href="/dashboard/subscription?plan=ultra">
+            <div
+              onClick={onNavigate}
+              className="mt-3 flex items-center gap-3 h-11 px-3 text-sm font-semibold rounded-md cursor-pointer bg-gradient-to-r from-amber-500/15 to-orange-500/10 text-amber-800 dark:text-amber-300 ring-1 ring-amber-300/60 hover:from-amber-500/25 hover:to-orange-500/15 transition-colors"
+            >
+              <Crown className="h-4 w-4 shrink-0 text-amber-600" />
+              <span className="truncate">Unlock Ultra Pro</span>
+            </div>
+          </Link>
+        )}
       </nav>
 
       {/* Subscription Status Card */}
