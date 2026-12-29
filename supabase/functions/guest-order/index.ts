@@ -57,7 +57,8 @@ async function finalize(admin: SupabaseClient, id: string) {
         restaurantId: r.id,
         kind: "order_confirm",
         phone,
-        values: [name, r.name, o.order_token, where(o), String(Math.round(Number(o.total_amount)))],
+        // Same order as the approved bill template: name, restaurant, token, table number, total
+        values: [name, r.name, o.order_token, o.order_type === "takeaway" || !o.table_number ? "Takeaway" : String(o.table_number), String(Math.round(Number(o.total_amount)))],
         preview,
       });
       out.bill = res.status;
