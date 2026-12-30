@@ -677,7 +677,7 @@ export default function PublicMenu() {
                   animate={{ width: 'auto', opacity: 1, scale: 1 }}
                   exit={{ width: 0, opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.2 }}
-                  className="flex items-center gap-2 overflow-hidden shrink-0"
+                  className="flex items-center gap-1.5 min-[360px]:gap-2 overflow-hidden shrink-0"
                 >
                   {/* Veg Toggle Pill */}
                   <button
@@ -723,11 +723,11 @@ export default function PublicMenu() {
                         }`}
                     >
                       <Flame className="h-3.5 w-3.5 text-orange-500" />
-                      Sort
+                      <span className="max-[359px]:sr-only">Sort</span>
                       {sortBy !== "default" && (
                         <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: primaryColor }} aria-label="sort on" />
                       )}
-                      <ChevronDown className="h-3 w-3" />
+                      <ChevronDown className="h-3 w-3 max-[359px]:hidden" />
                     </button>
 
                     {showSortDropdown && (

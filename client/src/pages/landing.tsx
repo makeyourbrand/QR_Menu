@@ -116,7 +116,7 @@ const FAQS: [string, string][] = [
   ["If I change a price, do I need new QR codes?", "No. Your QR codes keep working. Change a price, add a dish or mark something sold out, and guests see it right away."],
   ["Can I use the menu I already have?", "Yes. Type it in, or fill in our Excel template and import every dish at once. You can add photos to each dish later."],
   ["Which plan do I need for table ordering?", "Table ordering, the live order board, quick bills and WhatsApp updates come with Growth, Scale and Ultra Pro. Starter gives you the digital QR menu."],
-  ["How do guests pay?", "Guests order from the table and pay at the counter. You mark each order as paid from your order screen."],
+  ["How do guests pay?", "Guests can pay at the counter as usual, and you mark the order as paid on your order screen. On Growth and above you can also let them pay online by UPI or card from their phone; that money goes straight to your own Razorpay account, not to us."],
   ["What does the AI assistant do?", "It is part of Ultra Pro. It writes a daily brief from your orders, suggests what to promote, re-price or remove, writes menu descriptions in English, Hindi or Bengali, and answers questions about your sales. A fair-use monthly limit applies."],
   ["What happens after the free month?", "Your first month is free and you don't need a card to start. To keep going, pick a plan from your dashboard. You can cancel anytime."],
 ];
@@ -872,6 +872,8 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
           Swipe to see all plans →
         </p>
 
+        <CustomPlanCard asPage={asPage} />
+
         <p className="plans-note">
           Prices in Indian rupees. {asPage ? <Jump to="compare">Compare every feature below</Jump> : <Link href="/pricing">Compare plans in detail</Link>}
         </p>
@@ -906,6 +908,45 @@ export function Pricing({ asPage = false }: { asPage?: boolean } = {}) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** "Custom" plan: for anyone whose needs don't fit the four plans. */
+export function CustomPlanCard({ asPage = false }: { asPage?: boolean }) {
+  const cta = asPage ? (
+    <Jump to="custom" className="btn p">
+      Ask for a custom price
+    </Jump>
+  ) : (
+    <Link href="/pricing#custom" className="btn p">
+      Ask for a custom price
+    </Link>
+  );
+  return (
+    <div className="custom-plan">
+      <div>
+        <h3>
+          Custom <span className="tagp">Made for you</span>
+        </h3>
+        <p className="for">Need something the plans above don't cover? Tell us what you need and we'll build a plan, and a price, around it.</p>
+        <ul className="chk">
+          <li>Many outlets, a chain or a franchise</li>
+          <li>Your own branded app or website</li>
+          <li>Connect your billing or POS software</li>
+          <li>More WhatsApp messages or campaigns</li>
+          <li>A feature built just for your business</li>
+          <li>Setup and staff training at your place</li>
+        </ul>
+      </div>
+      <div className="cp-side">
+        <div className="price">
+          Your price
+          <small>based on what you need</small>
+        </div>
+        {cta}
+        <p className="micro">We reply within one working day.</p>
+      </div>
+    </div>
   );
 }
 

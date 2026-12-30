@@ -383,7 +383,7 @@ function DemoMenuContent() {
       {/* Veg Toggle Pill */}
       <button
         onClick={() => setDietFilter(dietFilter === "veg" ? "all" : "veg")}
-        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
+        className={`flex items-center gap-1.5 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "veg"
             ? "bg-green-50 border-green-600 text-green-700"
             : "bg-white border-gray-200 text-gray-600"
           }`}
@@ -400,7 +400,7 @@ function DemoMenuContent() {
       {/* Non-Veg Toggle Pill */}
       <button
         onClick={() => setDietFilter(dietFilter === "nonveg" ? "all" : "nonveg")}
-        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
+        className={`flex items-center gap-1.5 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${dietFilter === "nonveg"
             ? "bg-red-50 border-red-500 text-red-700"
             : "bg-white border-gray-200 text-gray-600"
           }`}
@@ -418,17 +418,19 @@ function DemoMenuContent() {
       <div className="relative">
         <button
           onClick={() => setShowSortDropdown(!showSortDropdown)}
-          className={`flex items-center gap-1 px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
+          className={`flex items-center gap-1 px-2 min-[380px]:px-3 py-2 rounded-xl border-2 transition-all text-xs font-medium whitespace-nowrap ${sortBy !== "default"
               ? "bg-orange-50 border-orange-400 text-orange-700"
               : "bg-white border-gray-200 text-gray-600"
             }`}
         >
           <Flame className="h-3.5 w-3.5 text-orange-500" />
-          {sortBy === "default" && "Sort"}
-          {sortBy === "popular" && "Popular"}
-          {sortBy === "price_low" && "Price: Low to High"}
-          {sortBy === "price_high" && "Price: High to Low"}
-          <ChevronDown className="h-3 w-3" />
+          <span className="max-[379px]:sr-only">
+            {sortBy === "default" && "Sort"}
+            {sortBy === "popular" && "Popular"}
+            {sortBy === "price_low" && "Price ↑"}
+            {sortBy === "price_high" && "Price ↓"}
+          </span>
+          <ChevronDown className="h-3 w-3 max-[379px]:hidden" />
         </button>
 
         {showSortDropdown && (

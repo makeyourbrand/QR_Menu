@@ -39,7 +39,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
-import { listAlerts, roleOf, setActiveOutletId, subscribeAlerts, subscribeOrderEvents, orderSoundOn, playChime, ROLE_LABEL, type MyRole } from "@/lib/ultra";
+import { listAlerts, roleOf, setActiveOutletId, subscribeAlerts, subscribeOrderEvents, subscribeRestaurantRow, orderSoundOn, playChime, ROLE_LABEL, type MyRole } from "@/lib/ultra";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BrandLogo } from "@/components/brand";
 import { useState, useEffect } from "react";
@@ -162,6 +162,22 @@ export function Sidebar() {
       toast({ title: a.title, description: a.body ?? undefined });
     });
   }, [restaurant?.id, isUltraOutlet, isLocalMode]);
+
+  // Plan changed by the admin (or a payment): reload it at once, so an upgrade shows
+  // without signing out. Also re-check whenever the app comes back to the screen.
+  useEffect(() => {
+    if (!restaurant?.id || isLocalMode) return;
+    const refresh = () => queryClient.invalidateQueries({ queryKey: ["restaurants"] });
+    const unsub = subscribeRestaurantRow(restaurant.id, refresh);
+    const onVis = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onVis);
+    const t = window.setInterval(refresh, 5 * 60_000);
+    return () => {
+      unsub();
+      document.removeEventListener("visibilitychange", onVis);
+      window.clearInterval(t);
+    };
+  }, [restaurant?.id, isLocalMode]);
 
   // New orders and online payments: a pop-up (and a chime) wherever the owner or staff is in the app.
   useEffect(() => {

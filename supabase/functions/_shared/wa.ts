@@ -19,10 +19,10 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.89.0";
 
 export type TemplateKind =
   // guest side (restaurant number)
-  | "order_confirm" | "payment_receipt" | "birthday" | "welcome" | "campaign" | "restock"
+  | "order_confirm" | "order_bill" | "payment_receipt" | "birthday" | "welcome" | "campaign" | "restock"
   // owner side (company number)
   | "owner_order" | "owner_payment" | "daily_brief" | "stock_alert";
-const GUEST_KINDS: TemplateKind[] = ["order_confirm", "payment_receipt", "birthday", "welcome", "campaign", "restock"];
+const GUEST_KINDS: TemplateKind[] = ["order_confirm", "order_bill", "payment_receipt", "birthday", "welcome", "campaign", "restock"];
 const AUTHKEY_ENDPOINT = "https://console.authkey.io/restapi/requestjson.php";
 const envKey = (kind: TemplateKind) => kind.toUpperCase();
 
@@ -111,7 +111,12 @@ async function deliver(route: Route, phone: string, values: string[]) {
       }),
       signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok) throw new Error(`Authkey ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const text = (await res.text()).slice(0, 300);
+    if (!res.ok) throw new Error(`Authkey ${res.status}: ${text}`);
+    // Authkey answers 200 even when it refuses a message, so read the reply.
+    if (!/logid|submitted|success/i.test(text) || /invalid|insufficient|error|fail/i.test(text)) {
+      throw new Error(`Authkey refused: ${text}`);
+    }
     return;
   }
   const res = await fetch(`https://graph.facebook.com/v21.0/${route.phoneNumberId}/messages`, {

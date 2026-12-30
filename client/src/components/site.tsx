@@ -88,7 +88,7 @@ export function SiteNav({ home }: { home?: boolean }) {
   const sectionLinks = home ? (
     <>
       <Jump to="features">Features</Jump>
-      <Jump to="pricing">Pricing</Jump>
+      <Link href="/pricing">Pricing</Link>
       <Jump to="faq">FAQ</Jump>
     </>
   ) : (

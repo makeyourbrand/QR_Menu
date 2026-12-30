@@ -1,3 +1,4 @@
+import { supabase } from "@/lib/supabase";
 import { scrollToEl } from "@/lib/smooth-scroll";
 import { SitePage, PageHead, SIGN_UP } from "@/components/site";
 import { Link } from "wouter";
@@ -39,6 +40,14 @@ export default function ContactPage() {
       return;
     }
     setSending(true);
+    // Save call requests as a sales lead too, so they reach the admin panel even if
+    // the visitor has no email app set up on this phone.
+    const digits = form.phone.replace(/\D/g, "").slice(-10);
+    if (isCall && /^[6-9]\d{9}$/.test(digits)) {
+      (supabase as any)
+        .rpc("submit_sales_lead", { p_name: form.name, p_business: form.business || "(not given)", p_phone: digits, p_page: `/contact · call ${form.when || "any time"}` })
+        .then(() => {}, () => {});
+    }
     const subject = encodeURIComponent(
       isCall ? `[CALL REQUEST] ${form.name} – ${form.business || "cafe"}` : `[${form.inquiryType.toUpperCase()}] Inquiry from ${form.name}`,
     );

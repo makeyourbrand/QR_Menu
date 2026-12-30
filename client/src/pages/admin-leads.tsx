@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 
-type Lead = { id: string; name: string; business_name: string; phone: string; page: string | null; status: string; note: string | null; created_at: string };
+type Lead = { id: string; name: string; business_name: string; phone: string; page: string | null; status: string; note: string | null; created_at: string; kind?: string | null; request?: string | null; email?: string | null; outlets?: number | null };
 const STATUS: Record<string, string> = { new: "New", called: "Called", interested: "Interested", signed_up: "Signed up", not_interested: "Not interested" };
 const db = supabase as any;
 
@@ -35,7 +35,7 @@ export default function AdminLeadsPage() {
   const shown = leads.filter((l) => filter === "all" || l.status === filter);
   const fresh = leads.filter((l) => l.status === "new").length;
   const download = () => {
-    const rows = [["Date", "Name", "Business", "Phone", "Status", "Note", "Page"], ...leads.map((l) => [l.created_at.slice(0, 16).replace("T", " "), l.name, l.business_name, l.phone, STATUS[l.status] ?? l.status, l.note ?? "", l.page ?? ""])];
+    const rows = [["Date", "Type", "Name", "Business", "Phone", "Email", "Outlets", "Request", "Status", "Note", "Page"], ...leads.map((l) => [l.created_at.slice(0, 16).replace("T", " "), l.kind === "custom" ? "Custom plan" : "Call back", l.name, l.business_name, l.phone, l.email ?? "", l.outlets ?? "", l.request ?? "", STATUS[l.status] ?? l.status, l.note ?? "", l.page ?? ""])];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
@@ -59,16 +59,26 @@ export default function AdminLeadsPage() {
         {isLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : error ? (
           <p className="text-sm text-destructive">{(error as Error).message}</p>
         ) : !shown.length ? (
-          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground"><PhoneCall className="h-8 w-8 mx-auto mb-2" />No leads yet. They appear here when visitors fill in the pop-up on makeabrand.in.</CardContent></Card>
+          <Card><CardContent className="p-8 text-center text-sm text-muted-foreground"><PhoneCall className="h-8 w-8 mx-auto mb-2" />No leads yet. They appear here when visitors fill in the pop-up or ask for a custom plan on makeabrand.in.</CardContent></Card>
         ) : (
           <Card className="overflow-hidden">
             <div className="divide-y">
               {shown.map((l) => (
                 <div key={l.id} className={`flex flex-wrap items-center gap-3 p-3 sm:p-4 ${l.status === "new" ? "bg-amber-50/60 dark:bg-amber-950/20" : ""}`}>
                   <div className="min-w-[180px] flex-1">
-                    <p className="font-medium">{l.business_name}</p>
+                    <p className="font-medium">
+                      {l.business_name}
+                      {l.kind === "custom" && <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 align-middle">Custom plan</span>}
+                    </p>
                     <p className="text-sm text-muted-foreground">{l.name} · {new Date(l.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
                   </div>
+                  {l.kind === "custom" && l.request && (
+                    <p className="order-last w-full whitespace-pre-wrap rounded-lg bg-muted/60 p-3 text-sm">
+                      {l.outlets ? <b>{l.outlets} outlet{l.outlets > 1 ? "s" : ""} · </b> : null}
+                      {l.email ? <span className="text-muted-foreground">{l.email} · </span> : null}
+                      {l.request}
+                    </p>
+                  )}
                   <a href={`tel:+91${l.phone}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary"><Phone className="h-4 w-4" />{l.phone}</a>
                   <a href={`https://wa.me/91${l.phone}`} target="_blank" rel="noreferrer" className="text-sm text-emerald-700 underline">WhatsApp</a>
                   <Select value={l.status} onValueChange={(status) => update(l.id, { status })}>

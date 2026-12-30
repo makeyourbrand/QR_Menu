@@ -95,7 +95,7 @@ export const COMPARE: { group: string; rows: { label: string; cells: Record<Plan
       { label: "Order tickets and tokens", cells: { starter: false, growth: true, scale: true, ultra: true } },
       { label: "WhatsApp order updates", cells: { starter: false, growth: true, scale: true, ultra: true } },
       { label: "Kitchen screen with read-aloud", cells: { starter: false, growth: false, scale: false, ultra: true } },
-      { label: "Counter-only items on the bill", cells: { starter: false, growth: true, scale: true, ultra: true } },
+      { label: "Counter-only items on the bill", cells: { starter: false, growth: false, scale: true, ultra: true } },
       { label: "Online payment options", cells: { starter: false, growth: true, scale: true, ultra: true } },
     ],
   },

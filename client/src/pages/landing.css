@@ -101,7 +101,7 @@
 .mab .logo { flex: none; display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; text-decoration: none; letter-spacing: -.02em; white-space: nowrap }
 .mab .logo i { flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--g-700); color: #fff; display: grid; place-items: center; font: italic 500 19px var(--serif) }
 .mab .links { display: flex; gap: 4px; margin-left: auto }
-.mab .links a { text-decoration: none; font-size: 15px; font-weight: 500; color: var(--mute); padding: 10px 14px; border-radius: var(--r-pill) }
+.mab .links a { white-space: nowrap; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--mute); padding: 10px 14px; border-radius: var(--r-pill) }
 .mab .links a:hover { background: var(--g-50); color: var(--ink) }
 .mab .bar .signin { text-decoration: none; font-size: 15px; font-weight: 600; padding: 10px 6px; white-space: nowrap }
 .mab .bar .btn { min-height: 44px; padding: 0 20px; font-size: 15px; flex: none }
@@ -121,13 +121,14 @@
 .mab .menu a.strong { color: var(--g-800); font-weight: 700 }
 .mab .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 8px }
 @keyframes mabMenu { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
-@media (max-width: 820px) {
+@media (max-width: 1099px) {
   .mab .links, .mab .bar .signin, .mab .bar .desk-only { display: none }
   .mab .bar .mob-only { display: inline-flex }
   .mab .bar .btn.mob-only { margin-left: auto }
   .mab .bar { gap: 8px; padding-left: 16px }
 }
-@media (max-width: 360px) { .mab .bar .btn.mob-only { padding: 0 14px; font-size: 14px } .mab .logo { font-size: 16px } }
+@media (max-width: 400px) { .mab .bar .btn.mob-only { padding: 0 14px; font-size: 14px } .mab .logo { font-size: 16px } .mab .bar { padding-left: 12px; gap: 6px } }
+@media (max-width: 340px) { .mab .logo .mark { display: none } .mab .bar .btn.mob-only { padding: 0 12px; font-size: 13px; min-height: 40px } }
 
 /* hero */
 .mab .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; text-align: center; padding-top: 132px; overflow: hidden;
@@ -477,7 +478,7 @@
   .mab .split { grid-template-columns: minmax(0, 1fr) }
 }
 @media (max-width: 600px) { .mab .cards.four, .mab .form .row2 { grid-template-columns: minmax(0, 1fr) } }
-@media (max-width: 1080px) and (min-width: 821px) { .mab .links a { padding: 10px 10px } .mab .bar { gap: 14px } }
+@media (max-width: 1240px) and (min-width: 1100px) { .mab .links { gap: 0 } .mab .links a { padding: 10px 10px } .mab .bar { gap: 12px } }
 .mab .sec-h .eyb { justify-self: start; margin-bottom: 4px }
 .mab .panelx p.eyb, .mab .panelx.lt p.eyb { color: var(--g-950); font-size: 15px; line-height: 1.6; margin-top: 0; max-width: none }
 /* brand mark (cloche + QR) */
@@ -681,3 +682,61 @@
 @keyframes leadIn { from { opacity: 0 } to { opacity: 1 } }
 @keyframes leadUp { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .mab .leadpop, .mab .leadpop-card { animation: none } }
+
+/* custom plan card (pricing section) */
+.mab .custom-plan { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 40px; align-items: center; margin-top: 20px; padding: 30px clamp(24px, 3vw, 36px); background: var(--card); border: 2px dashed var(--g-300); border-radius: var(--r-lg) }
+.mab .custom-plan h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.mab .custom-plan .for { color: var(--mute); font-size: 16px; margin-top: 6px; max-width: 620px }
+.mab .custom-plan .chk { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; font-size: 15px; margin-top: 16px }
+.mab .custom-plan .cp-side { display: grid; gap: 14px; justify-items: start; min-width: 240px }
+.mab .custom-plan .price { font-size: clamp(28px, 3vw, 36px) }
+.mab .custom-plan .micro { margin-top: 0; font-size: 14px }
+@media (max-width: 820px) { .mab .custom-plan { grid-template-columns: minmax(0, 1fr) } .mab .custom-plan .cp-side { min-width: 0 } }
+@media (max-width: 520px) { .mab .custom-plan .chk { grid-template-columns: minmax(0, 1fr) } }
+
+/* pricing page: which plan fits you */
+.mab .chooser { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 44px }
+.mab .chooser .card { padding: 24px; gap: 12px }
+.mab .chooser .you { font-size: 18px; font-weight: 700; color: var(--ink); line-height: 1.3 }
+.mab .chooser .card.dk .you { color: #fff }
+.mab .chooser .pick { margin-top: auto; padding-top: 6px }
+.mab .chooser .pick a { font-weight: 700; color: var(--g-800); text-decoration: none }
+.mab .chooser .card.dk .pick a { color: var(--y-300) }
+.mab .chooser .pick a:hover { text-decoration: underline }
+@media (max-width: 1100px) { .mab .chooser { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+@media (max-width: 820px) { .mab .chooser { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 540px) { .mab .chooser { grid-template-columns: minmax(0, 1fr) } }
+
+/* pricing page: every feature explained */
+.mab .exg { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 24px 48px; padding-top: 48px; margin-top: 48px; border-top: 1px solid var(--line); scroll-margin-top: 110px }
+.mab .exg:first-of-type { border-top: 0 }
+.mab .exg-h { display: grid; gap: 10px; align-content: start; position: sticky; top: 110px }
+.mab .exg-h .tagp { justify-self: start }
+.mab .exg-h h3 { font-size: clamp(24px, 2.4vw, 30px); line-height: 1.15 }
+.mab .exg-h p { color: var(--mute) }
+.mab .exl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
+.mab .ex { display: grid; gap: 8px; align-content: start; padding: 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md, 18px); box-shadow: var(--sh-1) }
+.mab .ex h4 { font-size: 18px; font-weight: 700 }
+.mab .ex p { color: var(--mute); font-size: 15px; line-height: 1.5 }
+.mab .ex .why { color: var(--ink) }
+.mab .ex .why b { color: var(--g-800) }
+.mab .ex .note { font-size: 14px; color: var(--g-800); background: var(--g-50); border-radius: 10px; padding: 8px 12px }
+@media (max-width: 960px) { .mab .exg { grid-template-columns: minmax(0, 1fr) } .mab .exg-h { position: static } }
+@media (max-width: 600px) { .mab .exl { grid-template-columns: minmax(0, 1fr) } }
+
+/* pricing page: custom plan request */
+.mab .custom-req { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; align-items: start }
+.mab .custom-req .lead { margin-top: 14px }
+.mab .cr-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 28px }
+.mab .cr-contact p { width: 100%; font-weight: 600 }
+.mab .form .needs { border: 0; padding: 0; margin: 0; display: grid; gap: 10px }
+.mab .form .needs legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0 }
+.mab .form .needs div { display: flex; flex-wrap: wrap; gap: 8px }
+.mab .form .needs button { font: 500 14px var(--sans); padding: 8px 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer }
+.mab .form .needs button[aria-pressed="true"] { background: var(--g-900); border-color: var(--g-900); color: #fff }
+.mab .form .ferr { color: var(--r-700); font-size: 15px; font-weight: 600 }
+.mab .form.done p { color: var(--mute) }
+.mab .form.done a { color: var(--g-800); font-weight: 600 }
+@media (max-width: 900px) { .mab .custom-req { grid-template-columns: minmax(0, 1fr) } }
+@media (min-width: 640px) and (max-width: 1099px) { .mab .bar .signin { display: inline-flex; margin-left: auto } .mab .bar .btn.mob-only { margin-left: 0 } }
+.mab .custom-plan .price { flex-direction: column; align-items: flex-start; gap: 4px }

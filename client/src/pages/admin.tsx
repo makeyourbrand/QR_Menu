@@ -55,6 +55,12 @@ import {
 import { hasOrdering, planName } from "@/lib/plans";
 import { IntegrationsDialog } from "@/components/admin/integrations-dialog";
 
+const ymd = (d: Date) => {
+  const z = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+};
+const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 86_400_000);
+
 export default function AdminPage() {
   const [integrationsFor, setIntegrationsFor] = useState<{ id: string; name: string } | null>(null);
   const { user } = useAuth();
@@ -158,14 +164,11 @@ export default function AdminPage() {
     setSelectedProfile(profile);
     setSelectedRestaurant(restaurant);
     setNewPlanType(restaurant?.plan_type || "free");
-    
-    // Format expiration date for HTML input type="date"
-    if (restaurant?.plan_end_date) {
-      const dateStr = new Date(restaurant.plan_end_date).toISOString().split("T")[0];
-      setNewExpiryDate(dateStr);
-    } else {
-      setNewExpiryDate("");
-    }
+
+    // Expiry date for the date input. An old date that has already passed would
+    // save the new plan as expired, so start from 30 days from today instead.
+    const end = restaurant?.plan_end_date ? new Date(restaurant.plan_end_date) : null;
+    setNewExpiryDate(end && end.getTime() > Date.now() ? ymd(end) : ymd(addDays(new Date(), 30)));
     
     setNewPaymentAmount(restaurant?.last_payment_amount?.toString() || "0");
     setIsEditModalOpen(true);
@@ -173,7 +176,17 @@ export default function AdminPage() {
 
   const handleSaveClick = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedRestaurant) return;
+    if (!selectedRestaurant) {
+      toast({ title: "No restaurant yet", description: "This user has not created a restaurant, so there is no plan to change.", variant: "destructive" });
+      return;
+    }
+    if (newPlanType !== "free") {
+      const end = newExpiryDate ? new Date(`${newExpiryDate}T23:59:59`) : null;
+      if (!end || end.getTime() <= Date.now()) {
+        toast({ title: "Pick a future expiry date", description: "A paid plan with a past or empty date stays expired. Use +1 month or +1 year.", variant: "destructive" });
+        return;
+      }
+    }
     setIsEditModalOpen(false);
     setIsConfirmModalOpen(true);
   };
@@ -205,7 +218,7 @@ export default function AdminPage() {
       await updateSubscriptionMutation.mutateAsync({
         restaurantId: selectedRestaurant.id,
         planType: newPlanType,
-        planEndDate: newExpiryDate ? new Date(newExpiryDate).toISOString() : null,
+        planEndDate: newPlanType === "free" || !newExpiryDate ? null : new Date(`${newExpiryDate}T23:59:59`).toISOString(),
         lastPaymentAmount: newPaymentAmount ? parseInt(newPaymentAmount, 10) : 0,
       });
 
@@ -706,6 +719,9 @@ export default function AdminPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-right space-x-1.5 whitespace-nowrap">
+                            {!restaurant && (
+                              <span className="text-xs text-stone-400">No restaurant yet, so no plan to edit</span>
+                            )}
                             {restaurant && (
                               <>
                                 <Button
@@ -836,7 +852,31 @@ export default function AdminPage() {
                 value={newExpiryDate}
                 onChange={(e) => setNewExpiryDate(e.target.value)}
                 className="bg-stone-50 border-stone-200 rounded-xl"
+                disabled={newPlanType === "free"}
               />
+              {newPlanType !== "free" && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {[
+                    ["+1 month", 30],
+                    ["+3 months", 90],
+                    ["+1 year", 365],
+                  ].map(([label, days]) => (
+                    <button
+                      key={label as string}
+                      type="button"
+                      onClick={() => setNewExpiryDate(ymd(addDays(new Date(), days as number)))}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50"
+                    >
+                      {label} from today
+                    </button>
+                  ))}
+                </div>
+              )}
+              {selectedRestaurant && restaurants.filter((r) => r.owner_id === selectedRestaurant.owner_id).length > 1 && (
+                <p className="text-xs text-stone-500 pt-1">
+                  This owner has {restaurants.filter((r) => r.owner_id === selectedRestaurant.owner_id).length} outlets. All of them get this plan.
+                </p>
+              )}
             </div>
             <div className="space-y-1">
               <Label className="text-stone-500 text-xs uppercase tracking-wider font-semibold">Payment Amount Logged (INR)</Label>

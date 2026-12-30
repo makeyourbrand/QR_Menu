@@ -9,7 +9,7 @@
 //   pay_verify  { razorpay_order_id, razorpay_payment_id, razorpay_signature } -> mark the order paid,
 //               WhatsApp receipt to the guest, payment alert to the owner (if he wants it)
 import { adminClient, corsHeaders, HttpError, json } from "../_shared/auth.ts";
-import { cleanPhone, sendTemplate } from "../_shared/wa.ts";
+import { cleanPhone, sendTemplate, templateReady } from "../_shared/wa.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.89.0";
 
 const MAX_AGE_MS = 3 * 3600_000;
@@ -53,14 +53,24 @@ async function finalize(admin: SupabaseClient, id: string) {
       const name = (o.customer_name || "Guest").split(" ")[0];
       const paid = o.payment_status === "paid";
       const preview = `Hi ${name}, thanks for ordering at ${r.name}!\nOrder #${o.order_token} · ${where(o)}\n${itemsText(o)}\nTotal ${inr(o.total_amount)}${o.discount_amount ? ` (saved ${inr(o.discount_amount)})` : ""} · ${paid ? "Paid online" : "Pay at the counter"}`;
-      const res = await sendTemplate(admin, {
-        restaurantId: r.id,
-        kind: "order_confirm",
-        phone,
-        // Same order as the approved bill template: name, restaurant, token, table number, total
-        values: [name, r.name, o.order_token, o.order_type === "takeaway" || !o.table_number ? "Takeaway" : String(o.table_number), String(Math.round(Number(o.total_amount)))],
-        preview,
-      });
+      const total = String(Math.round(Number(o.total_amount)));
+      // The itemised bill template (AUTHKEY_WID_ORDER_BILL) lists what was ordered:
+      //   {{1}} name, {{2}} restaurant, {{3}} order no., {{4}} table/takeaway, {{5}} items, {{6}} total
+      // Until it is approved, the older 5-value bill template is used (no item list).
+      const res = templateReady("order_bill")
+        ? await sendTemplate(admin, {
+            restaurantId: r.id, kind: "order_bill", phone,
+            values: [name, r.name, o.order_token, where(o), itemsText(o) || "-", total],
+            preview,
+          })
+        : await sendTemplate(admin, {
+            restaurantId: r.id,
+            kind: "order_confirm",
+            phone,
+            // Same order as the approved bill template: name, restaurant, token, table number, total
+            values: [name, r.name, o.order_token, o.order_type === "takeaway" || !o.table_number ? "Takeaway" : String(o.table_number), total],
+            preview,
+          });
       out.bill = res.status;
     }
     // A new Ultra Pro guest who agreed to offers gets the welcome code now.

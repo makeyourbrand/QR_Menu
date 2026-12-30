@@ -724,3 +724,15 @@ export function playChime() {
     setTimeout(() => ctx.close(), 1200);
   } catch {}
 }
+
+// ---------------------------------------------------------------- plan changes
+/** Calls back when an admin (or a payment) changes this outlet's row, e.g. its plan. */
+export function subscribeRestaurantRow(restaurantId: string, onChange: () => void): () => void {
+  const ch = db
+    .channel(`restaurant-row-${restaurantId}`)
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "restaurants", filter: `id=eq.${restaurantId}` }, () => onChange())
+    .subscribe();
+  return () => {
+    db.removeChannel(ch);
+  };
+}

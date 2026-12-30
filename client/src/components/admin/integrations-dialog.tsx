@@ -14,7 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import * as api from "@/lib/api";
 
 const GUEST_TEMPLATES: { kind: string; label: string; vars: string }[] = [
-  { kind: "order_confirm", label: "Order bill", vars: "name, restaurant, token, table, total" },
+  { kind: "order_bill", label: "Order bill with items", vars: "name, restaurant, order no., table, items, total" },
+  { kind: "order_confirm", label: "Order bill (old, no items)", vars: "name, restaurant, token, table, total" },
   { kind: "payment_receipt", label: "Payment receipt", vars: "name, amount, restaurant, token, payment ref" },
   { kind: "birthday", label: "Birthday offer", vars: "name, restaurant, %, valid till, code" },
   { kind: "welcome", label: "Welcome offer", vars: "name, restaurant, %, dates, code" },
