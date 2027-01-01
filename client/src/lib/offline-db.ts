@@ -25,11 +25,13 @@ export interface SyncQueueItem {
 // NETWORK DETECTION & SIMULATION
 // -------------------------------------------------------------
 
-// "Simulate offline" lasts only until the page is reloaded or closed. It used to be kept
-// for good, so an owner who switched it on once kept seeing an old saved copy of their
-// restaurant (old plan, old menu) and reloading never fixed it.
+// "Simulate offline" is kept in memory only, so reloading or closing the page always turns it
+// off. Don't move it to localStorage or sessionStorage: both survive a reload, and owners then
+// keep seeing an old saved copy of their restaurant (old plan, old menu).
+let offlineSimulation = false;
 try {
   localStorage.removeItem('simulate_offline');
+  sessionStorage.removeItem('simulate_offline');
 } catch {}
 
 export function isOffline(): boolean {
@@ -38,20 +40,13 @@ export function isOffline(): boolean {
 }
 
 export function setOfflineSimulation(simulate: boolean) {
-  try {
-    if (simulate) sessionStorage.setItem('simulate_offline', 'true');
-    else sessionStorage.removeItem('simulate_offline');
-  } catch {}
+  offlineSimulation = simulate;
   // Dispatch custom event to notify listeners
   window.dispatchEvent(new Event('connection-status-change'));
 }
 
 export function getOfflineSimulation(): boolean {
-  try {
-    return sessionStorage.getItem('simulate_offline') === 'true';
-  } catch {
-    return false;
-  }
+  return offlineSimulation;
 }
 
 // -------------------------------------------------------------
