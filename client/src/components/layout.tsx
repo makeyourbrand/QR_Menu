@@ -1,3 +1,4 @@
+import { queryClient as appQueryClient } from "@/lib/queryClient";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
@@ -694,6 +695,8 @@ export function OfflineStatusPill() {
 
   const handleSimulateToggle = (checked: boolean) => {
     setOfflineSimulation(checked);
+    // Back online: reload plan, menu and orders from the server instead of the saved copy.
+    if (!checked) appQueryClient.invalidateQueries();
     toast({
       title: checked ? "Offline Simulation Enabled" : "Offline Simulation Disabled",
       description: checked
@@ -810,7 +813,7 @@ export function OfflineStatusPill() {
             <div className="space-y-0.5">
               <Label className="text-sm font-semibold">Simulate Offline Mode</Label>
               <p className="text-xs text-muted-foreground">
-                Force application to run offline for testing.
+                Force the app to run offline for testing. Turns itself off when you reload.
               </p>
             </div>
             <Switch checked={simulated} onCheckedChange={handleSimulateToggle} />

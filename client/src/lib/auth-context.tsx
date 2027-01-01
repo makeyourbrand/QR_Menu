@@ -65,6 +65,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const syncUserAndProfile = async (currentSession: Session | null) => {
+      // Local mode on top of a real signed-in account, with the saved copy being that
+      // account's own cloud restaurant: that is a stale leftover, not a local-only cafe.
+      // Use the real account so plan changes and new orders show up.
+      if (localStorage.getItem("is_local_mode") === "true" && currentSession?.user) {
+        const cached = getLocalRestaurant() as any;
+        const demo = (() => {
+          try {
+            return sessionStorage.getItem("mab_ultra_demo") === "1";
+          } catch {
+            return false;
+          }
+        })();
+        if (!demo && cached && cached.id !== "local-restaurant-id" && cached.owner_id === currentSession.user.id) {
+          localStorage.removeItem("is_local_mode");
+          setIsLocalMode(false);
+        }
+      }
+
       // If we are in local mode, ignore the Supabase session and use local mock
       if (localStorage.getItem("is_local_mode") === "true") {
         setSession(mockSession);
